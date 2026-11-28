@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Search, Send, ShoppingBag, Star, Tag, Wrench } from 'lucide-react';
 import { ServiceRequest, AvailabilityStatus } from '../types';
 import { request } from '../api/client';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
+import { ApConfirm, ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
+import { naira, timeAgo } from '../utils/time';
 
 interface MyRequestsPageProps {
   requests: ServiceRequest[];
@@ -10,12 +13,21 @@ interface MyRequestsPageProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({
-  requests,
-  onRefresh,
-  onNavigate,
-  onToast,
-}) => {
+const TYPE: Record<string, { label: string; icon: React.ReactNode }> = {
+  SERVICE: { label: 'Service', icon: <Wrench size={13} /> },
+  REQUEST: { label: 'Service', icon: <Wrench size={13} /> },
+  PRODUCT: { label: 'Product', icon: <ShoppingBag size={13} /> },
+  PREOWNED_REQUEST: { label: 'Used item wanted', icon: <Search size={13} /> },
+  PREOWNED_SALE: { label: 'For sale', icon: <Tag size={13} /> },
+};
+
+type Filter = 'all' | 'open' | 'closed';
+
+export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefresh, onNavigate, onToast }) => {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [closing, setClosing] = useState<ServiceRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const handleMarkFulfilled = async (requestId: string) => {
     try {
       await request(`/requests/${requestId}/close`, 'PATCH');
@@ -38,121 +50,181 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({
     }
   };
 
-  return (
-    <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <div>
-          <h1 style={{ margin: 0 }}>My Requests</h1>
-          <p style={{ margin: '4px 0 0 0', color: 'var(--text-muted)', fontSize: 13.5 }}>
-            Track the status of your requests and view quotes submitted by local providers.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn-lime btn-sm" onClick={() => onNavigate('Post What I Need')}>
-            📢 Post What I Need
-          </button>
-          <button className="btn-outline btn-sm" onClick={() => onNavigate('Account')}>
-            Dashboard
-          </button>
-        </div>
-      </div>
+  const sorted = useMemo(
+    () => [...requests].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    [requests]
+  );
+  const openCount = requests.filter(r => r.status === 'OPEN').length;
+  const quoteCount = requests.reduce((sum, r) => sum + (Number(r.response_count) || 0), 0);
+  const shown = sorted.filter(r => (filter === 'all' ? true : filter === 'open' ? r.status === 'OPEN' : r.status !== 'OPEN'));
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {requests.map(req => (
-          <div key={req.id} className="item-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
-              <div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
-                  <span className="card-badge" style={{ background: req.status === 'OPEN' ? '#dbeafe' : '#f3f4f6', color: req.status === 'OPEN' ? '#1d4ed8' : '#555' }}>
-                    {req.status}
+  const confirmClose = async () => {
+    if (!closing) return;
+    setBusy(true);
+    await handleMarkFulfilled(closing.id);
+    setBusy(false);
+    setClosing(null);
+  };
+
+  return (
+    <section className="ap" aria-labelledby="ap-title">
+      <ApHead
+        icon={<Send size={26} />}
+        title="My requests"
+        sub="Everything you have asked for or put up for sale, with the quotes providers sent you."
+        onBack={() => onNavigate('Account')}
+        actions={
+          <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+            <Plus size={17} aria-hidden="true" /> Post what I need
+          </button>
+        }
+        stats={[
+          { value: requests.length, label: 'Posted' },
+          { value: openCount, label: 'Still open' },
+          { value: quoteCount, label: 'Quotes received' },
+        ]}
+      />
+
+      {requests.length > 0 && (
+        <div className="ap-toolbar">
+          <ApTabs<Filter>
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All', count: requests.length },
+              { value: 'open', label: 'Open', count: openCount },
+              { value: 'closed', label: 'Closed', count: requests.length - openCount },
+            ]}
+          />
+        </div>
+      )}
+
+      {requests.length === 0 ? (
+        <ApEmpty
+          icon={<Send size={30} />}
+          title="You have not posted anything yet"
+          text="Tell providers around LAUTECH and Ogbomoso what you need. They reply with quotes, and you pick the best one."
+        >
+          <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+            <Plus size={17} aria-hidden="true" /> Post what I need
+          </button>
+          <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Home')}>
+            Browse the marketplace
+          </button>
+        </ApEmpty>
+      ) : shown.length === 0 ? (
+        <ApEmpty
+          icon={filter === 'open' ? <Hourglass size={30} /> : <CheckCircle2 size={30} />}
+          title={filter === 'open' ? 'Nothing open right now' : 'Nothing closed yet'}
+          text={filter === 'open' ? 'All your requests are closed. Post a new one any time.' : 'Requests you mark as done show up here.'}
+        />
+      ) : (
+        <div className="ap-list">
+          {shown.map(req => {
+            const isOpen = req.status === 'OPEN';
+            const isSale = req.request_type === 'PREOWNED_SALE';
+            const type = TYPE[String(req.request_type || 'SERVICE')] || TYPE.SERVICE;
+            const quotes = Number(req.response_count) || 0;
+            return (
+              <article key={req.id} className="ap-card">
+                <div className="ap-row">
+                  <span className={`ap-tag${isSale ? ' is-sale' : ''}`}>
+                    {type.icon} {type.label}
                   </span>
-                  {req.request_type === 'PREOWNED_SALE' && (
-                    <span style={{ fontSize: 11, background: '#10b981', color: '#fff', padding: '2px 7px', borderRadius: 4, fontWeight: 700 }}>
-                      🏷️ Pre-owned Sale
+                  <span className={`ap-status ${isOpen ? 'is-open' : 'is-closed'}`}>{isOpen ? 'Open' : 'Closed'}</span>
+                  {isSale && (
+                    <AvailabilityBadge
+                      status={req.availability_status || 'AVAILABLE'}
+                      interactive
+                      size="sm"
+                      onStatusChange={newStatus => handleUpdateAvailability(req.id, newStatus)}
+                    />
+                  )}
+                  <span className="ap-when">{timeAgo(req.created_at)}</span>
+                </div>
+
+                <div className="ap-req-body">
+                  <div>
+                    <h3>{req.title}</h3>
+                    {req.description && <p className="ap-desc">{req.description}</p>}
+                    <div className="ap-meta">
+                      <span>
+                        <MapPin size={14} aria-hidden="true" /> {req.location_area || req.location}
+                      </span>
+                      {(req.category_name || req.custom_category) && (
+                        <span>
+                          <Tag size={14} aria-hidden="true" /> {req.custom_category || req.category_name}
+                        </span>
+                      )}
+                    </div>
+                    {req.private_address && (
+                      <span className="ap-private">
+                        <Lock size={13} aria-hidden="true" /> {req.private_address} · only you can see this
+                      </span>
+                    )}
+                  </div>
+                  {req.budget ? (
+                    <div className="ap-price">
+                      <span>{isSale ? 'Price' : 'Budget'}</span>
+                      <strong>{naira(req.budget)}</strong>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="ap-foot">
+                  {!isSale && (
+                    <span className={`ap-foot-note${quotes > 0 ? ' is-good' : ''}`}>
+                      <MessageSquareQuote size={16} aria-hidden="true" />
+                      {quotes > 0
+                        ? `${quotes} quote${quotes === 1 ? '' : 's'} received`
+                        : isOpen
+                        ? 'Waiting for quotes. Providers nearby can see it.'
+                        : 'No quotes'}
                     </span>
                   )}
-                  {req.request_type === 'PREOWNED_SALE' && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Item Status:</span>
-                      <AvailabilityBadge
-                        status={req.availability_status || 'AVAILABLE'}
-                        interactive
-                        size="sm"
-                        onStatusChange={(newStatus) => handleUpdateAvailability(req.id, newStatus)}
-                      />
-                    </div>
+                  {isSale && (
+                    <span className="ap-foot-note">
+                      {isOpen ? 'Buyers can call or WhatsApp you.' : 'This listing is closed.'}
+                    </span>
                   )}
-                  <span
-                    className="card-badge"
-                    style={{
-                      background: Number(req.response_count) > 0 ? '#dcfce7' : '#f3f4f6',
-                      color: Number(req.response_count) > 0 ? '#15803d' : '#666',
-                    }}
-                  >
-                    💬 {req.response_count || 0} Quotes Received
-                  </span>
+                  {quotes > 0 && (
+                    <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Responses')}>
+                      See quotes ({quotes})
+                    </button>
+                  )}
+                  {isOpen ? (
+                    <button type="button" className="ap-btn ap-btn-outline" onClick={() => setClosing(req)}>
+                      <CheckCircle2 size={16} aria-hidden="true" /> {isSale ? 'Close listing' : 'Mark as done'}
+                    </button>
+                  ) : (
+                    !isSale && (
+                      <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Responses')}>
+                        <Star size={16} aria-hidden="true" /> Review who helped you
+                      </button>
+                    )
+                  )}
                 </div>
-                <h3 style={{ margin: '4px 0' }}>{req.title}</h3>
-                <p className="description" style={{ margin: '6px 0', fontSize: 13.5, color: '#444' }}>
-                  {req.description}
-                </p>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                  📍 General Area: {req.location_area || req.location} · Posted {new Date(req.created_at).toLocaleDateString()}
-                </div>
-                {req.private_address && (
-                  <div style={{ fontSize: 12, color: '#166534', background: '#f0fdf4', padding: '3px 8px', borderRadius: 4, marginTop: 4, display: 'inline-block' }}>
-                    🔒 Private address: <strong>{req.private_address}</strong> (not shown publicly)
-                  </div>
-                )}
-              </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-              {req.budget && (
-                <div style={{ textAlign: 'right' }}>
-                  <small style={{ color: 'var(--text-muted)' }}>Budget:</small>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--brand-purple)' }}>
-                    ₦{Number(req.budget).toLocaleString()}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 14, borderTop: '1px solid #f0f0f0', paddingTop: 10 }}>
-              {Number(req.response_count) > 0 && (
-                <button className="btn-lime btn-sm" onClick={() => onNavigate('Responses')}>
-                  View Received Quotes ({req.response_count}) →
-                </button>
-              )}
-              {req.status === 'OPEN' ? (
-                <button
-                  className="btn-outline btn-sm"
-                  onClick={() => handleMarkFulfilled(req.id)}
-                >
-                  ✓ Mark as Fulfilled
-                </button>
-              ) : (
-                <button
-                  className="btn-outline btn-sm"
-                  style={{ background: '#fef3c7', color: '#92400e', borderColor: '#fde68a', fontWeight: 600 }}
-                  onClick={() => onNavigate('Responses')}
-                >
-                  ⭐ Review Vendor Hired for this Job
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {requests.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '50px 20px', background: '#fff', borderRadius: 12, border: '1px solid var(--border)' }}>
-            <p style={{ color: 'var(--text-muted)', fontSize: 15, margin: '0 0 16px 0' }}>
-              You haven't posted any requests yet.
-            </p>
-            <button className="btn-lime btn-sm" onClick={() => onNavigate('Post What I Need')}>
-              Post What I Need →
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+      {closing && (
+        <ApConfirm
+          title={closing.request_type === 'PREOWNED_SALE' ? 'Close this listing?' : 'Mark this request as done?'}
+          text={
+            closing.request_type === 'PREOWNED_SALE'
+              ? `"${closing.title}" will close and buyers will no longer see it.`
+              : `"${closing.title}" will close and providers can no longer send quotes. You can then review the provider who helped you.`
+          }
+          confirmLabel={closing.request_type === 'PREOWNED_SALE' ? 'Close listing' : 'Yes, mark as done'}
+          busy={busy}
+          onConfirm={confirmClose}
+          onCancel={() => setClosing(null)}
+        />
+      )}
+    </section>
   );
 };
