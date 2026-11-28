@@ -453,3 +453,372 @@
     animation: none;
   }
 }
+
+/* =====================================================================
+   Sections on phones, and a full preview before posting (all screens).
+   Larger screens keep all three sections on one page; phones show one
+   section at a time with Back and Continue, then the preview.
+   ===================================================================== */
+
+.pw-stepper,
+.pw-nav {
+  display: none;
+}
+
+/* ---------- Preview before posting ---------- */
+
+.pw-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-items: start;
+  gap: 24px;
+  margin: -36px 24px 0;
+}
+
+.pw-review-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pw-review-side {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pw-review .fl-preview-media {
+  height: 220px;
+}
+
+.pw-review .fl-preview-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pw-review .fl-preview-desc {
+  -webkit-line-clamp: 4;
+}
+
+.pw-summary .fl-step-title {
+  margin: 0 0 6px;
+}
+
+.pw-sum {
+  padding: 16px 0;
+}
+
+.pw-sum + .pw-sum {
+  border-top: 1px solid #f0edf3;
+}
+
+.pw-sum:last-child {
+  padding-bottom: 0;
+}
+
+.pw-sum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pw-sum-head h3 {
+  margin: 0;
+  color: var(--brand-royal);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fl button.pw-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-royal);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.fl button.pw-edit:hover {
+  border-color: var(--brand-royal);
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.pw-sum dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.pw-sum dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pw-sum dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.pw-sum dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--brand-charcoal);
+  overflow-wrap: anywhere;
+}
+
+.pw-sum-empty {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.pw-sum-desc {
+  display: block;
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.pw-sum-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #13794a;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+.pw-sum-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pw-sum-photos img {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.fl button.pw-back-edit {
+  min-height: 46px;
+}
+
+@media (max-width: 1180px) {
+  .pw-review {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+    gap: 18px;
+    margin: -36px 12px 0;
+  }
+}
+
+/* ---------- Phones and small tablets ---------- */
+
+@media (max-width: 900px) {
+  /* One section at a time */
+  .pw .fl-steps > .pw-sec:not(.is-current) {
+    display: none;
+  }
+  /* The preview and post box live on the preview screen instead */
+  .pw .fl-post > .fl-aside {
+    display: none;
+  }
+
+  .pw-stepper {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(30, 29, 27, 0.08);
+  }
+
+  .fl button.pw-stepper-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    height: auto;
+    min-height: 58px;
+    padding: 8px 2px;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .fl button.pw-stepper-item:hover {
+    background: #faf9fb;
+    color: var(--brand-charcoal);
+  }
+
+  .pw-stepper-item b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid #d9d2e0;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 900;
+  }
+
+  .fl button.pw-stepper-item.is-on,
+  .fl button.pw-stepper-item.is-on:hover {
+    background: var(--brand-royal-tint);
+    color: var(--brand-royal);
+  }
+
+  .pw-stepper-item.is-on b {
+    border-color: var(--brand-royal);
+    background: var(--brand-royal);
+    color: var(--brand-electric);
+  }
+
+  .pw-stepper-item.is-done b {
+    border-color: #22a559;
+    background: #22a559;
+    color: #fff;
+  }
+
+  /* Back / Continue, kept in reach at the bottom of the screen */
+  .pw-nav {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    gap: 10px;
+    margin: 20px -6px -6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 10px 30px rgba(30, 29, 27, 0.16);
+    backdrop-filter: blur(8px);
+  }
+
+  .pw-nav .fl-btn {
+    flex: 1;
+    min-height: 50px;
+  }
+
+  .pw-nav .fl-btn-outline {
+    flex: 0 0 auto;
+    padding: 0 18px;
+  }
+
+  /* Preview screen: one column, post box stuck to the bottom */
+  .pw-review {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin: -36px 0 0;
+  }
+  .pw-review-side {
+    display: contents;
+  }
+  .pw-review .fl-preview-media {
+    height: 170px;
+  }
+  .pw-review .fl-preview {
+    order: 0;
+  }
+  .pw-nav .fl-btn {
+    white-space: nowrap;
+  }
+  .pw-review .fl-how {
+    order: 2;
+  }
+  .pw-review .fl-submit-bar.pw-submit {
+    order: 3;
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    box-shadow: 0 10px 30px rgba(30, 29, 27, 0.18);
+  }
+}
+
+@media (max-width: 767px) {
+  .pw-review {
+    margin-top: -34px;
+  }
+  .pw-nav,
+  .pw-review .fl-submit-bar.pw-submit {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  .pw-sum dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .pw-review .fl-submit-bar.pw-submit {
+    padding: 10px;
+  }
+  /* Each part already has its own Edit button, so the stuck bar keeps just Post */
+  .fl .pw-review button.pw-back-edit {
+    display: none;
+  }
+  .pw-review .pw-submit .fl-submit-note {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .fl .pw-nav button.fl-btn {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .fl .pw-nav button.fl-btn {
+    gap: 6px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .pw-nav .fl-btn-outline svg,
+  .pw-nav .fl-btn-lime svg:first-child:not(:last-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .fl button.pw-stepper-item span {
+    font-size: 11.5px;
+  }
+}

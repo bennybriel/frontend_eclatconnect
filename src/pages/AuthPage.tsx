@@ -25,11 +25,13 @@ import { useAuth } from '../context/AuthContext';
 import { request } from '../api/client';
 import { RoleName, User } from '../types';
 import { EclatLogo } from '../components/EclatLogo';
+import { WelcomeFlow } from '../components/WelcomeFlow';
 import '../styles/flows.css';
 import '../styles/auth.css';
 
 interface AuthPageProps {
-  onSuccess: (user?: User) => void;
+  /** Signed in. `target` = the page to open next (from the welcome flow), else the app decides */
+  onSuccess: (user?: User, target?: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
@@ -204,6 +206,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const [loading, setLoading] = useState(false);
   const [registerStep, setRegisterStep] = useState<'role' | 'details'>('role');
+  // New customers get a short welcome flow before going anywhere
+  const [welcomeUser, setWelcomeUser] = useState<User | null>(null);
   // Shown inside the form as well as in the toast, so the message stays next to the fields
   const [formError, setFormError] = useState('');
   const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean }>({});
@@ -273,7 +277,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         onToast(`${role === 'ARTISAN' ? 'Artisan' : 'Vendor'} registration received! Please check your email to activate your account.`, 'success');
       } else {
         onToast('Your account has been created.', 'success');
-        onSuccess(res.user);
+        setWelcomeUser(res.user);
+        window.scrollTo({ top: 0 });
       }
     } catch (err: any) {
       onToast(err.message, 'error');
@@ -452,7 +457,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         {/* The form */}
         <div className="au-card">
           <div className="au-card-inner" ref={formRef}>
-            {(tab === 'login' || tab === 'register') && (
+            {welcomeUser && <WelcomeFlow user={welcomeUser} onDone={target => onSuccess(welcomeUser, target)} />}
+
+            {!welcomeUser && (tab === 'login' || tab === 'register') && (
               <div className="fl-tabs" role="tablist" aria-label="Sign in or create an account">
                 <span className={`fl-tabs-pill${tab === 'register' ? ' is-right' : ''}`} aria-hidden="true" />
                 <button
@@ -476,14 +483,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
               </div>
             )}
 
-            {(tab === 'recover' || tab === 'activate') && (
+            {!welcomeUser && (tab === 'recover' || tab === 'activate') && (
               <button type="button" className="fl-back" style={{ color: 'var(--brand-royal)' }} onClick={() => setTab('login')}>
                 <ArrowLeft size={16} /> Back to sign in
               </button>
             )}
 
             {/* After registering as a vendor or artisan */}
-            {tab === 'login' && checkEmail && registeredVendorInfo && (() => {
+            {!welcomeUser && tab === 'login' && checkEmail && registeredVendorInfo && (() => {
               const inbox = inboxFor(registeredVendorInfo.email);
               return (
                 <div className="fl-anim au-check" key="check-email" role="status">
@@ -519,7 +526,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             })()}
 
             {/* 1. Sign in */}
-            {tab === 'login' && !(checkEmail && registeredVendorInfo) && (
+            {!welcomeUser && tab === 'login' && !(checkEmail && registeredVendorInfo) && (
               <form onSubmit={handleLogin} className="fl-anim" key="login">
                 <h2 className="fl-title">Sign in</h2>
                 <p className="fl-sub">Use the email and password for your ECLAT CONNECT account.</p>
@@ -601,7 +608,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             )}
 
             {/* 2a. Create account: what brings you here */}
-            {tab === 'register' && registerStep === 'role' && (
+            {!welcomeUser && tab === 'register' && registerStep === 'role' && (
               <div className="fl-anim" key="register-role">
                 <div className="au-steps" aria-label="Step 1 of 2">
                   <span className="is-on" /><span />
@@ -643,7 +650,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             )}
 
             {/* 2b. Create account: your details */}
-            {tab === 'register' && registerStep === 'details' && (
+            {!welcomeUser && tab === 'register' && registerStep === 'details' && (
               <form onSubmit={handleRegister} className="fl-anim" key="register-details">
                 <div className="au-steps" aria-label="Step 2 of 2">
                   <span className="is-done" /><span className="is-on" />
@@ -766,7 +773,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             )}
 
             {/* 3. Reset password */}
-            {tab === 'recover' && (
+            {!welcomeUser && tab === 'recover' && (
               <form onSubmit={handleRecover} className="fl-anim" key="recover">
                 <h2 className="fl-title">Reset your password</h2>
                 <p className="fl-sub">
@@ -884,7 +891,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             )}
 
             {/* 4. Activate with a code */}
-            {tab === 'activate' && (
+            {!welcomeUser && tab === 'activate' && (
               <form onSubmit={e => handleActivateToken(e)} className="fl-anim" key="activate">
                 <h2 className="fl-title">Activate your account</h2>
                 <p className="fl-sub">Paste the activation code from your email.</p>

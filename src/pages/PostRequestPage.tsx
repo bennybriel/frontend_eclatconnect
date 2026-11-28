@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Category, Location, RequestKind, AvailabilityStatus } from '../types';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { getCategoriesForType } from '../components/CategorySelect';
+import { readHomeArea } from '../utils/preferences';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Home, ImagePlus, Info, Lock, MapPin, Megaphone, Package, Phone, Plus, Search, ShoppingBag, Sparkles, Tag, Wrench } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Eye, Home, ImagePlus, Info, Lock, MapPin, Megaphone, Package, Pencil, Phone, Plus, Search, ShoppingBag, Sparkles, Tag, Wrench } from 'lucide-react';
 import '../styles/flows.css';
 import '../styles/post.css';
 
@@ -57,6 +58,11 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // On phones the form is three short sections, then a full preview before posting.
+  // On larger screens all three sections show together; the preview still comes before posting.
+  const [view, setView] = useState<1 | 2 | 3 | 'review'>(1);
+  const formTopRef = useRef<HTMLDivElement>(null);
+
   // Inline hint for the first missing field (presentation only; the request sent is unchanged)
   const [problem, setProblem] = useState<{ field: string; msg: string } | null>(null);
   useEffect(() => {
@@ -66,6 +72,17 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   useEffect(() => {
     setRequestType(resolveType());
   }, [currentPage, defaultMode, initialLookingForPreowned]);
+
+  // Start from the area the visitor chose when they joined (remembered on this device)
+  useEffect(() => {
+    if (locationId) return;
+    const home = readHomeArea();
+    if (home && locations.some(l => l.id === home.id)) {
+      setLocationId(home.id);
+      setGeneralArea(home.area);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locations]);
 
   // Restore a draft saved before the visitor was asked to sign in
   useEffect(() => {
@@ -155,8 +172,8 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     };
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
     if (!isAuthenticated) {
       onToast('Your details are saved. Sign in or create an account to publish.', 'info');
       saveDraftAndSignIn();
@@ -267,20 +284,48 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     return null;
   };
 
-  const onFormSubmit = (e: React.FormEvent) => {
-    // Signed-out visitors keep their draft and go to sign in, exactly as before.
-    if (isAuthenticated) {
+  const STEP_OF: Record<string, 1 | 2 | 3> = { title: 1, category: 1, area: 2, price: 2, desc: 3 };
+
+  const scrollToFormTop = () =>
+    requestAnimationFrame(() => {
+      const el = formTopRef.current;
+      if (!el) return;
+      const y = el.getBoundingClientRect().top + window.scrollY - 84;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    });
+
+  /** Show what is missing: open its section, scroll to it and put the cursor there. */
+  const showProblem = (p: { field: string; msg: string }) => {
+    setProblem(p);
+    setView(STEP_OF[p.field] || 1);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`pw-field-${p.field}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true });
+    });
+  };
+
+  /** Move to a section or to the preview. Going back is always free; going forward checks what comes before. */
+  const goTo = (target: 1 | 2 | 3 | 'review') => {
+    const current = view === 'review' ? 4 : view;
+    const wanted = target === 'review' ? 4 : target;
+    if (wanted > current || (wanted === 4 && current === 4)) {
       const p = firstProblem();
-      if (p) {
-        e.preventDefault();
-        setProblem(p);
-        const el = document.getElementById(`pw-field-${p.field}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el?.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true });
+      if (p && STEP_OF[p.field] < wanted) {
+        showProblem(p);
         return;
       }
     }
-    handleSubmit(e);
+    setView(target);
+    scrollToFormTop();
+  };
+
+  const onFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Pressing Enter moves on: to the next section on phones, to the preview elsewhere
+    const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+    if (phone && view !== 'review' && view < 3) goTo((view + 1) as 2 | 3);
+    else goTo('review');
   };
 
   const fieldError = (field: string) =>
@@ -315,15 +360,166 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
         ['You choose', 'Compare, pick one and get it done.'],
       ];
 
-  return (
-    <section className="fl pw" aria-labelledby="fl-post-title">
-      <header className="fl-head pw-head">
-        <button type="button" className="fl-back" onClick={() => onNavigate('Home')}>
-          <ArrowLeft size={16} /> Back to home
-        </button>
-        <h1 className="fl-head-title" id="fl-post-title">{pageHeading}</h1>
-        <p className="fl-head-note">{pageSubtitle}</p>
+  const isReview = view === 'review';
+  const stepDone = [step1Done, step2Done, step3Done];
+  const sectionClass = (n: 1 | 2 | 3, done: boolean) => `fl-step pw-sec${done ? ' is-done' : ''}${view === n ? ' is-current' : ''}`;
+  const stepLabels = ['What', isPreownedSale ? 'Price & area' : 'Area & budget', 'Details', 'Preview'];
+  const imageList = images.split(',').map(s => s.trim()).filter(Boolean);
+  const noun = isPreownedSale ? 'listing' : 'request';
 
+  /** Back and Continue at the end of each section (phones only) */
+  const sectionNav = (n: 1 | 2 | 3) => (
+    <div className="pw-nav">
+      {n > 1 && (
+        <button type="button" className="fl-btn fl-btn-outline" onClick={() => goTo((n - 1) as 1 | 2)}>
+          <ArrowLeft size={17} aria-hidden="true" /> Back
+        </button>
+      )}
+      <button type="button" className="fl-btn fl-btn-lime" onClick={() => goTo(n === 3 ? 'review' : ((n + 1) as 2 | 3))}>
+        {n === 3 ? (
+          <>
+            <Eye size={18} aria-hidden="true" /> View preview
+          </>
+        ) : (
+          <>
+            Continue <ArrowRight size={18} aria-hidden="true" />
+          </>
+        )}
+      </button>
+    </div>
+  );
+
+  const previewCard = (label: string) => (
+    <div className="fl-preview">
+      <div className="fl-preview-label">
+        <span className="fl-live" aria-hidden="true" />
+        {label}
+      </div>
+      <div className="fl-preview-media">
+        {previewImage ? <img src={previewImage} alt="" /> : isPreownedSale ? <Package size={44} /> : <Megaphone size={44} />}
+      </div>
+      <div className="fl-preview-body">
+        <div className="fl-preview-tags">
+          <span className="fl-preview-tag">{typeTag}</span>
+          {categoryLabel && <span className="fl-preview-tag is-muted">{categoryLabel}</span>}
+          {needsCondition && <span className="fl-preview-tag is-muted">{condition}</span>}
+          {isPreownedSale && availabilityStatus !== 'AVAILABLE' && (
+            <span className="fl-preview-tag is-muted">{statusText[availabilityStatus]}</span>
+          )}
+        </div>
+        <h3 className={`fl-preview-title${title.trim() ? '' : ' is-empty'}`}>{title.trim() || 'Your title shows here'}</h3>
+        <p className={`fl-preview-desc${description.trim() ? '' : ' is-empty'}`}>
+          {description.trim() || 'Your description shows here, so people know exactly what you mean.'}
+        </p>
+        <div className="fl-preview-meta">
+          <span>
+            <MapPin size={14} aria-hidden="true" /> {locationId ? generalArea : 'Your area'}
+          </span>
+          <span>
+            <Clock size={14} aria-hidden="true" /> Just now
+          </span>
+          {priceText && <span className="fl-preview-price">{isPreownedSale ? priceText : `Budget ${priceText}`}</span>}
+        </div>
+      </div>
+    </div>
+  );
+
+  const howBox = (
+    <div className="fl-how">
+      <h3 className="fl-how-title">What happens next</h3>
+      <ol>
+        {howSteps.map(([t, d], i) => (
+          <li key={t}>
+            <b>{i + 1}</b>
+            <span>
+              <strong>{t}</strong>
+              {d}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+
+  type Row = [string, React.ReactNode];
+  const summary: { n: 1 | 2 | 3; title: string; rows: Row[] }[] = [
+    {
+      n: 1,
+      title: isPreownedSale ? 'Your item' : 'What you need',
+      rows: [
+        [isPreownedSale ? 'Item' : 'Title', title.trim()],
+        ['Category', categoryLabel || '-'],
+        ...(needsCondition ? [[isPreownedSale ? 'Condition' : 'Condition you will accept', condition] as Row] : []),
+        ...(isPreownedSale ? [['Availability', statusText[availabilityStatus]] as Row] : []),
+      ],
+    },
+    {
+      n: 2,
+      title: isPreownedSale ? 'Price and area' : 'Area and budget',
+      rows: [
+        ['Area', generalArea],
+        [
+          isPreownedSale ? 'Asking price' : 'Budget',
+          priceText || <span className="pw-sum-empty">Not set. Providers will suggest a price.</span>,
+        ],
+        [
+          'Hostel, lodge or street',
+          privateAddress.trim() ? (
+            <>
+              {privateAddress.trim()}{' '}
+              <span className="pw-sum-lock">
+                <Lock size={12} aria-hidden="true" /> Private
+              </span>
+            </>
+          ) : (
+            <span className="pw-sum-empty">Not added</span>
+          ),
+        ],
+        ['Keep my details private', shareAddressAgreed ? 'On. Only your general area is public.' : 'Off'],
+        ...(isPreownedSale
+          ? [['Buyers can reach you on', user?.phone || <span className="pw-sum-empty">No phone number on your account</span>] as Row]
+          : []),
+      ],
+    },
+    {
+      n: 3,
+      title: 'Details',
+      rows: [
+        ['Description', <span className="pw-sum-desc">{description.trim()}</span>],
+        [
+          'Photos',
+          imageList.length ? (
+            <span className="pw-sum-photos">
+              {imageList.map((src, i) => (
+                <img key={src + i} src={src} alt={`Photo ${i + 1}`} />
+              ))}
+            </span>
+          ) : (
+            <span className="pw-sum-empty">No photos</span>
+          ),
+        ],
+      ],
+    },
+  ];
+
+  return (
+    <section className={`fl pw${isReview ? ' is-review' : ''}`} aria-labelledby="fl-post-title">
+      <header className="fl-head pw-head">
+        {isReview ? (
+          <button type="button" className="fl-back" onClick={() => goTo(3)}>
+            <ArrowLeft size={16} /> Back to edit
+          </button>
+        ) : (
+          <button type="button" className="fl-back" onClick={() => onNavigate('Home')}>
+            <ArrowLeft size={16} /> Back to home
+          </button>
+        )}
+        <h1 className="fl-head-title" id="fl-post-title">{isReview ? `Preview your ${noun}` : pageHeading}</h1>
+        <p className="fl-head-note">
+          {isReview ? `This is how your ${noun} will look. Check everything, then post it.` : pageSubtitle}
+        </p>
+
+        {!isReview && (
         <div className="pw-types" role="group" aria-label="What would you like to do?">
           {TYPES.map(t => (
             <button
@@ -341,12 +537,89 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
             </button>
           ))}
         </div>
+        )}
       </header>
 
+      {isReview ? (
+        <div className="pw-review" ref={formTopRef}>
+          <div className="pw-review-main">
+            {previewCard('How it will look')}
+
+            <div className="fl-step pw-summary">
+              <h2 className="fl-step-title">Check your details</h2>
+              {summary.map(sec => (
+                <div className="pw-sum" key={sec.n}>
+                  <div className="pw-sum-head">
+                    <h3>{sec.title}</h3>
+                    <button type="button" className="pw-edit" onClick={() => goTo(sec.n)}>
+                      <Pencil size={14} aria-hidden="true" /> Edit
+                    </button>
+                  </div>
+                  <dl>
+                    {sec.rows.map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <aside className="pw-review-side" aria-label="Post">
+            <div className="fl-submit-bar pw-submit">
+              <button type="button" className="fl-btn fl-btn-lime fl-btn-block" disabled={submitting} onClick={() => handleSubmit()}>
+                {submitting ? (
+                  <>
+                    <span className="fl-spinner" aria-hidden="true" /> Publishing…
+                  </>
+                ) : !isAuthenticated ? (
+                  <>
+                    Sign in to {isPreownedSale ? 'publish' : 'post'} <ArrowRight size={18} />
+                  </>
+                ) : (
+                  <>
+                    {submitText} <ArrowRight size={18} />
+                  </>
+                )}
+              </button>
+              <button type="button" className="fl-btn fl-btn-outline fl-btn-block pw-back-edit" onClick={() => goTo(3)} disabled={submitting}>
+                <Pencil size={16} aria-hidden="true" /> Make changes
+              </button>
+              <p className="fl-submit-note">
+                <Check size={14} aria-hidden="true" /> Free to post. You can close it any time.
+              </p>
+            </div>
+            {howBox}
+          </aside>
+        </div>
+      ) : (
       <form className="fl-post" onSubmit={onFormSubmit}>
-        <div className="fl-steps">
+        <div className="fl-steps" ref={formTopRef}>
+          <nav className="pw-stepper" aria-label="Your progress">
+            {stepLabels.map((label, i) => {
+              const n = i + 1;
+              const on = view === n;
+              const done = n < 4 && stepDone[i] && !on;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className={`pw-stepper-item${on ? ' is-on' : ''}${done ? ' is-done' : ''}`}
+                  aria-current={on ? 'step' : undefined}
+                  onClick={() => goTo(n === 4 ? 'review' : (n as 1 | 2 | 3))}
+                >
+                  <b>{done ? <Check size={13} strokeWidth={3.5} /> : n}</b>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
           {!isAuthenticated && (
-            <div className="fl-step pw-guest">
+            <div className={`fl-step pw-guest pw-sec${view === 1 ? ' is-current' : ''}`}>
               <Info size={20} aria-hidden="true" />
               <p>
                 <strong>No account yet? No problem.</strong>
@@ -359,7 +632,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
           )}
 
           {/* 1. What */}
-          <div className={`fl-step${step1Done ? ' is-done' : ''}`}>
+          <div className={sectionClass(1, step1Done)}>
             <div className="fl-step-head">
               <span className="fl-step-num">{step1Done ? <Check size={18} strokeWidth={3} /> : '1'}</span>
               <div>
@@ -485,10 +758,11 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                 </div>
               </div>
             )}
+            {sectionNav(1)}
           </div>
 
           {/* 2. Where and budget */}
-          <div className={`fl-step${step2Done ? ' is-done' : ''}`}>
+          <div className={sectionClass(2, step2Done)}>
             <div className="fl-step-head">
               <span className="fl-step-num">{step2Done ? <Check size={18} strokeWidth={3} /> : '2'}</span>
               <div>
@@ -600,10 +874,11 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                 </div>
               </div>
             )}
+            {sectionNav(2)}
           </div>
 
           {/* 3. Details and photos */}
-          <div className={`fl-step${step3Done ? ' is-done' : ''}`}>
+          <div className={sectionClass(3, step3Done)}>
             <div className="fl-step-head">
               <span className="fl-step-num">{step3Done ? <Check size={18} strokeWidth={3} /> : '3'}</span>
               <div>
@@ -672,42 +947,12 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                 </button>
               </div>
             )}
+            {sectionNav(3)}
           </div>
         </div>
 
         <aside className="fl-aside" aria-label="Preview and post">
-          <div className="fl-preview">
-            <div className="fl-preview-label">
-              <span className="fl-live" aria-hidden="true" />
-              What people will see
-            </div>
-            <div className="fl-preview-media">
-              {previewImage ? <img src={previewImage} alt="" /> : isPreownedSale ? <Package size={44} /> : <Megaphone size={44} />}
-            </div>
-            <div className="fl-preview-body">
-              <div className="fl-preview-tags">
-                <span className="fl-preview-tag">{typeTag}</span>
-                {categoryLabel && <span className="fl-preview-tag is-muted">{categoryLabel}</span>}
-                {needsCondition && <span className="fl-preview-tag is-muted">{condition}</span>}
-                {isPreownedSale && availabilityStatus !== 'AVAILABLE' && (
-                  <span className="fl-preview-tag is-muted">{statusText[availabilityStatus]}</span>
-                )}
-              </div>
-              <h3 className={`fl-preview-title${title.trim() ? '' : ' is-empty'}`}>{title.trim() || 'Your title shows here'}</h3>
-              <p className={`fl-preview-desc${description.trim() ? '' : ' is-empty'}`}>
-                {description.trim() || 'Your description shows here, so people know exactly what you mean.'}
-              </p>
-              <div className="fl-preview-meta">
-                <span>
-                  <MapPin size={14} aria-hidden="true" /> {locationId ? generalArea : 'Your area'}
-                </span>
-                <span>
-                  <Clock size={14} aria-hidden="true" /> Just now
-                </span>
-                {priceText && <span className="fl-preview-price">{isPreownedSale ? priceText : `Budget ${priceText}`}</span>}
-              </div>
-            </div>
-          </div>
+          {previewCard('What people will see')}
 
           <div className="fl-submit-bar pw-submit">
             <div className="pw-progress" aria-label={`${doneCount} of 3 parts done`}>
@@ -715,25 +960,13 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                 <span key={i} className={d ? 'is-done' : ''} />
               ))}
             </div>
-            <button type="submit" className="fl-btn fl-btn-lime fl-btn-block" disabled={submitting}>
-              {submitting ? (
-                <>
-                  <span className="fl-spinner" aria-hidden="true" /> Publishing…
-                </>
-              ) : !isAuthenticated ? (
-                <>
-                  Sign in to {isPreownedSale ? 'publish' : 'post'} <ArrowRight size={18} />
-                </>
-              ) : (
-                <>
-                  {submitText} <ArrowRight size={18} />
-                </>
-              )}
+            <button type="submit" className="fl-btn fl-btn-lime fl-btn-block">
+              <Eye size={18} aria-hidden="true" /> Preview my {noun}
             </button>
             <p className="fl-submit-note">
               {doneCount === 3 ? (
                 <>
-                  <Check size={14} aria-hidden="true" /> All set. Free to post.
+                  <Check size={14} aria-hidden="true" /> All set. Check it once more, then post.
                 </>
               ) : (
                 `${doneCount} of 3 parts done · Free to post`
@@ -741,22 +974,10 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
             </p>
           </div>
 
-          <div className="fl-how">
-            <h3 className="fl-how-title">What happens next</h3>
-            <ol>
-              {howSteps.map(([t, d], i) => (
-                <li key={t}>
-                  <b>{i + 1}</b>
-                  <span>
-                    <strong>{t}</strong>
-                    {d}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {howBox}
         </aside>
       </form>
+      )}
     </section>
   );
 };

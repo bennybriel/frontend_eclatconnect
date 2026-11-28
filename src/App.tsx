@@ -663,6 +663,8 @@ export const App: React.FC = () => {
             myRequestsCount={myRequests.length}
             unreadCount={unreadCount}
             favoritesCount={favoritesList.length}
+            quotesCount={responses.length}
+            locations={locations}
             onNavigate={handleNavigate}
             onToast={showToast}
           />
@@ -671,8 +673,13 @@ export const App: React.FC = () => {
         {/* 12. Authentication & Onboarding */}
         {page === 'Auth' && (
           <AuthPage
-            onSuccess={signedInUser => {
+            onSuccess={(signedInUser, chosenTarget) => {
               refreshUserData();
+              // The welcome flow picked where to go next
+              if (chosenTarget) {
+                handleNavigate(chosenTarget);
+                return;
+              }
               // Return visitors to what they were doing before signing in
               let target = 'Home';
               try {
