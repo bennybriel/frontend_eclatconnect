@@ -2842,3 +2842,75 @@ button.header-post-btn:hover {
     animation-duration: 2.4s;
   }
 }
+
+/* =====================================================================
+   Readability and touch fixes from the screen-size audit
+   (every page at 320 to 1920 px wide). Small labels go to at least
+   12px; anything tappable on a phone is at least 40px tall.
+   ===================================================================== */
+
+body .dx-card-cat,
+body .verified-pill,
+body .neutral-pill,
+body .card-badge,
+body .hs-post-text,
+body .rq-money-label,
+body .fl-preview-tag,
+body .vd-side-label,
+body .vd-side-badge,
+body .vd-nav-soon,
+body .vd-action-soon {
+  font-size: 12px;
+}
+
+body .bottom-nav-label {
+  font-size: 11.5px;
+}
+
+@media (max-width: 767px) {
+  body .fx-col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  body .hx button.hx-link {
+    min-height: 40px;
+  }
+  body .dx .dx-view button {
+    width: 44px;
+    height: 40px;
+  }
+  body .fl button.pw-chip.is-small {
+    height: 40px;
+  }
+  body button.btn-sm {
+    min-height: 40px;
+  }
+  body main select {
+    min-height: 44px;
+  }
+  body .vd .vd-tabs button,
+  body .vd button.vd-pill-btn {
+    height: 40px;
+  }
+  body .vd button.vd-link {
+    min-height: 40px;
+  }
+}
+
+body .hx-tile-badge {
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  body .fx-legal a,
+  body .fx-bottom a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  body .fl button.pw-tip {
+    height: 38px;
+    padding: 0 13px;
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
+  BarChart3,
   Bell,
   Box,
   Check,
@@ -10,6 +11,7 @@ import {
   Globe,
   Hourglass,
   Images,
+  Inbox,
   LayoutDashboard,
   LifeBuoy,
   Lightbulb,
@@ -17,6 +19,7 @@ import {
   LogOut,
   MapPin,
   Megaphone,
+  MessagesSquare,
   Menu,
   MessageCircle,
   MessageSquareQuote,
@@ -78,7 +81,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const { user, logout } = useAuth();
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>('dashboard');
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,6 +99,36 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       .then(d => setQuotesReceived(Array.isArray(d) ? d.length : 0))
       .catch(() => setQuotesReceived(0));
   }, []);
+  const mySales = myRequests.filter(r => r.request_type === 'PREOWNED_SALE' && r.status !== 'REMOVED');
+  const reloadMyRequests = () =>
+    request<ServiceRequest[]>('/me/requests')
+      .then(d => setMyRequests(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  const handleSaleAvailability = async (id: string, next: AvailabilityStatus) => {
+    try {
+      await request(`/requests/${id}/availability`, 'PATCH', { availability_status: next });
+      onToast(next === 'SOLD' ? 'Marked as sold' : next === 'RESERVED' ? 'Marked as reserved' : 'Marked as available', 'success');
+      reloadMyRequests();
+    } catch (err: any) {
+      onToast(err.message, 'error');
+    }
+  };
+  const [saleToRemove, setSaleToRemove] = useState<ServiceRequest | null>(null);
+  const [removingSale, setRemovingSale] = useState(false);
+  const handleRemoveSale = async () => {
+    if (!saleToRemove) return;
+    setRemovingSale(true);
+    try {
+      await request(`/requests/${saleToRemove.id}/close`, 'PATCH');
+      onToast('Listing removed', 'success');
+      setSaleToRemove(null);
+      reloadMyRequests();
+    } catch (err: any) {
+      onToast(err.message, 'error');
+    } finally {
+      setRemovingSale(false);
+    }
+  };
   const myOpenRequestCount = myRequests.filter(r => r.request_type !== 'PREOWNED_SALE' && (!r.status || r.status === 'OPEN')).length;
 
   // Reviews State
@@ -520,9 +553,14 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     leads: 'Customer requests',
     reviews: 'Reviews and ratings',
     settings: isArtisan ? 'My professional profile' : 'My business profile',
+    preowned: isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings',
+    enquiries: isArtisan ? 'Customer enquiries and bookings' : 'Customer enquiries',
+    insights: isArtisan ? 'Professional insights' : 'Business insights',
+    messages: 'Messages',
+    help: 'Help and support',
   };
   const initial = (primaryProvider.name || 'E').charAt(0).toUpperCase();
-  const NavBtn: React.FC<{ tab?: typeof activeTab; page?: string; icon: React.ReactNode; label: string; count?: number }> = ({ tab, page, icon, label, count }) => (
+  const NavBtn: React.FC<{ tab?: typeof activeTab; page?: string; icon: React.ReactNode; label: string; count?: number; soon?: boolean }> = ({ tab, page, icon, label, count, soon }) => (
     <button
       type="button"
       className={`vd-nav${tab && activeTab === tab ? ' is-on' : ''}`}
@@ -531,7 +569,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     >
       {icon}
       <span>{label}</span>
-      {count ? <span className="vd-nav-count">{count > 99 ? '99+' : count}</span> : null}
+      {soon ? <span className="vd-nav-soon">Soon</span> : count ? <span className="vd-nav-count">{count > 99 ? '99+' : count}</span> : null}
     </button>
   );
 
@@ -565,33 +603,46 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <p className="vd-side-label">What I offer</p>
         <nav aria-label="What I offer">
           <NavBtn tab="settings" icon={<Store size={19} />} label={isArtisan ? 'My professional profile' : 'My business profile'} />
-          {(!isArtisan || productCount > 0) && <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />}
-          <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />
-          <NavBtn tab="projects" icon={<Images size={19} />} label={isArtisan ? 'Portfolio / past work' : 'Work showcase'} count={projectCount} />
-          <NavBtn page="Sell Pre-owned Item" icon={<Tag size={19} />} label="Sell a used item" />
+          {isArtisan ? (
+            <>
+              <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />
+              <NavBtn tab="projects" icon={<Images size={19} />} label="Portfolio" count={projectCount} />
+              {productCount > 0 && <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />}
+              <NavBtn tab="preowned" icon={<Tag size={19} />} label="Sell pre-owned" count={mySales.length} />
+            </>
+          ) : (
+            <>
+              <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />
+              <NavBtn tab="preowned" icon={<Tag size={19} />} label="Pre-owned listings" count={mySales.length} />
+              {serviceCount > 0 && <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />}
+              {projectCount > 0 && <NavBtn tab="projects" icon={<Images size={19} />} label="Work showcase" count={projectCount} />}
+            </>
+          )}
         </nav>
 
         <p className="vd-side-label">What I need</p>
         <nav aria-label="What I need">
-          <NavBtn page="Products" icon={<Search size={19} />} label="Find products & services" />
-          <NavBtn page="Pre-owned" icon={<ShoppingCart size={19} />} label="Buy used items" />
+          <NavBtn page="Products" icon={<Search size={19} />} label="Find products" />
+          <NavBtn page="Artisans" icon={<Wrench size={19} />} label="Find professionals" />
+          <NavBtn page="Pre-owned" icon={<ShoppingCart size={19} />} label="Buy pre-owned" />
           <NavBtn page="My Requests" icon={<Send size={19} />} label="My requests" count={myOpenRequestCount} />
-          <NavBtn page="Responses" icon={<MessageSquareQuote size={19} />} label="Quotes I received" count={quotesReceived} />
+          <NavBtn page="Responses" icon={<MessageSquareQuote size={19} />} label="My responses" count={quotesReceived} />
         </nav>
 
         <p className="vd-side-label">Customers</p>
         <nav aria-label="Customers">
           <NavBtn tab="leads" icon={<Megaphone size={19} />} label="Customer requests" count={matchingLeadCount} />
+          <NavBtn tab="enquiries" icon={<Inbox size={19} />} label={isArtisan ? 'Bookings' : 'Enquiries'} soon />
+          <NavBtn tab="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
+          <NavBtn tab="insights" icon={<BarChart3 size={19} />} label="Insights" soon />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
         </nav>
 
         <div className="vd-side-foot">
           <nav aria-label="More">
             <NavBtn page="Home" icon={<Globe size={19} />} label="Back to marketplace" />
-            <a className="vd-nav-a" href="mailto:support@eclatconnect.com">
-              <LifeBuoy size={19} aria-hidden="true" /> <span>Help & support</span>
-            </a>
+            <NavBtn tab="help" icon={<LifeBuoy size={19} />} label="Help & support" />
             <NavBtn page="Account" icon={<Settings size={19} />} label="Account settings" />
             <button
               type="button"
@@ -689,6 +740,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               notifications={notifications}
               unreadCount={unreadCount}
               onTab={goTab}
+              mySales={mySales}
               onAdd={onAdd}
               onNavigate={onNavigate}
               onOpenPublicProfile={openPublicProfile}
@@ -704,12 +756,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           const word = activeTab === 'services' ? 'service' : activeTab === 'projects' ? 'past work' : 'product';
           const subTabs = [
             ...(!isArtisan || productCount > 0 ? [{ tab: 'products' as const, label: 'Products', count: productCount, icon: <Box size={16} /> }] : []),
-            { tab: 'services' as const, label: 'Services', count: serviceCount, icon: <Wrench size={16} /> },
-            { tab: 'projects' as const, label: isArtisan ? 'Past work' : 'Showcase', count: projectCount, icon: <Images size={16} /> },
+            ...(isArtisan || serviceCount > 0 ? [{ tab: 'services' as const, label: 'Services', count: serviceCount, icon: <Wrench size={16} /> }] : []),
+            ...(isArtisan || projectCount > 0 ? [{ tab: 'projects' as const, label: isArtisan ? 'Past work' : 'Showcase', count: projectCount, icon: <Images size={16} /> }] : []),
           ];
           return (
             <div className="vd-view">
-              <div className="vd-subtabs" role="tablist" aria-label="What you list">
+              {subTabs.length > 1 && <div className="vd-subtabs" role="tablist" aria-label="What you list">
                 {subTabs.map(t => (
                   <button
                     key={t.tab}
@@ -722,7 +774,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     {t.icon} {t.label} <span>{t.count}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
 
               <div className="vd-toolbar">
                 <label className="vd-field-inline">
@@ -853,11 +905,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           ) : (
             <div className="vd-form-wrap">
               <form className="vd-card vd-form" onSubmit={handleUploadSubmit}>
-                <div className="vd-field">
+                {isArtisan && <div className="vd-field">
                   <span className="vd-label">What are you adding?</span>
-                  <div className="vd-kinds" role="radiogroup" aria-label="What are you adding">
+                  <div className="vd-kinds is-two" role="radiogroup" aria-label="What are you adding">
                     {([
-                      { k: 'PRODUCT', icon: <Box size={22} />, t: 'A product', d: 'Phones, books, food, clothes, gadgets' },
                       { k: 'SERVICE', icon: <Wrench size={22} />, t: 'A service', d: 'Repairs, laundry, tailoring, hair, wiring' },
                       { k: 'PROJECT', icon: <Images size={22} />, t: 'Past work', d: 'Photos of jobs you have finished' },
                     ] as const).map(o => (
@@ -875,7 +926,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                       </button>
                     ))}
                   </div>
-                </div>
+                </div>}
 
                 <div className="vd-field">
                   <label className="vd-label" htmlFor="vd-item-name">
@@ -1252,6 +1303,163 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           </div>
         )}
 
+        {/* ======================================================== */}
+        {/* MY PRE-OWNED LISTINGS                                    */}
+        {/* ======================================================== */}
+        {activeTab === 'preowned' && (
+          <div className="vd-view">
+            <div className="vd-toolbar">
+              <p className="vd-toolbar-note">
+                Things you no longer use, for sale to people nearby. Mark them reserved or sold as buyers come.
+              </p>
+              <button type="button" className="vd-btn vd-btn-lime" onClick={() => goPage('Sell Pre-owned Item')}>
+                <Plus size={17} aria-hidden="true" /> Add used item
+              </button>
+            </div>
+
+            {mySales.length > 0 ? (
+              <ul className="vd-listings">
+                {mySales.map(r => {
+                  const thumb = r.image_url || (r.images ? String(r.images).split(',')[0].trim() : '');
+                  return (
+                    <li key={r.id} className="vd-listing">
+                      <div className="vd-listing-media">
+                        {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span aria-hidden="true"><Tag size={34} /></span>}
+                        {r.condition && <span className="vd-live is-off">{r.condition}</span>}
+                      </div>
+                      <div className="vd-listing-body">
+                        <p className="vd-listing-meta">
+                          {[r.custom_category || r.category_name || r.category, r.location_area || r.location].filter(Boolean).join(' · ') || 'Pre-owned'}
+                        </p>
+                        <h3 className="vd-listing-title">{r.title}</h3>
+                        {r.description && <p className="vd-listing-desc">{r.description}</p>}
+                        <div className="vd-listing-row">
+                          <strong className="vd-listing-price">
+                            {r.budget ? `₦${Number(r.budget).toLocaleString('en-NG')}` : 'Price on request'}
+                          </strong>
+                          <AvailabilityBadge
+                            status={r.availability_status || 'AVAILABLE'}
+                            size="sm"
+                            interactive
+                            onStatusChange={next => handleSaleAvailability(r.id, next)}
+                          />
+                        </div>
+                        <p className="vd-hint">Listed {new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      </div>
+                      <div className="vd-listing-actions is-one">
+                        <button type="button" className="is-danger" onClick={() => setSaleToRemove(r)}>
+                          <Trash2 size={16} aria-hidden="true" /> Remove listing
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="vd-empty-card">
+                <span className="vd-empty-icon" aria-hidden="true"><Tag size={30} /></span>
+                <h2>No used items listed yet</h2>
+                <p>A phone you upgraded, furniture, a fridge, textbooks: sell them to students and residents nearby.</p>
+                <button type="button" className="vd-btn vd-btn-lime" onClick={() => goPage('Sell Pre-owned Item')}>
+                  <Plus size={17} aria-hidden="true" /> Add your first used item
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* COMING SOON: needs new backend work                      */}
+        {/* ======================================================== */}
+        {(activeTab === 'enquiries' || activeTab === 'insights' || activeTab === 'messages') && (() => {
+          const soon = {
+            enquiries: {
+              icon: <Inbox size={30} />,
+              title: isArtisan ? 'Enquiries and bookings are coming soon' : 'Customer enquiries are coming soon',
+              text: isArtisan
+                ? 'You will get an inbox of customer enquiries and booking requests here, and accept, decline or ask for more details in one tap.'
+                : 'You will get an inbox of customer enquiries about your business and products here, and mark each one Contacted or Resolved.',
+            },
+            insights: {
+              icon: <BarChart3 size={30} />,
+              title: 'Insights are coming soon',
+              text: `You will see how many people viewed your profile and ${isArtisan ? 'services' : 'products'}, and how many tapped Call or WhatsApp, over the last 7, 30 and 90 days.`,
+            },
+            messages: {
+              icon: <MessagesSquare size={30} />,
+              title: 'Messages are coming soon',
+              text: 'ECLAT CONNECT is getting its own private messaging, so customers can reach you without leaving the app. You will chat, share photos and links, and block or report users here.',
+            },
+          }[activeTab as 'enquiries' | 'insights' | 'messages'];
+          return (
+            <div className="vd-empty-card vd-soon">
+              <span className="vd-empty-icon" aria-hidden="true">{soon.icon}</span>
+              <span className="vd-nav-soon">Coming soon</span>
+              <h2>{soon.title}</h2>
+              <p>{soon.text}</p>
+              <p className="vd-hint">Until then, customers reach you by phone or WhatsApp from your public page, and requests for you appear under Customer requests.</p>
+              <div className="vd-form-foot" style={{ justifyContent: 'center', borderTop: 0 }}>
+                <button type="button" className="vd-btn vd-btn-outline" onClick={() => goTab('leads')}>See customer requests</button>
+                <button type="button" className="vd-btn vd-btn-royal" onClick={openPublicProfile} disabled={!isApproved}>View my public page</button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ======================================================== */}
+        {/* HELP AND SUPPORT                                         */}
+        {/* ======================================================== */}
+        {activeTab === 'help' && (
+          <div className="vd-view">
+            <div className="vd-help">
+              {[
+                {
+                  q: isArtisan ? 'How do I set up my professional profile?' : 'How do I set up my business profile?',
+                  a: `Open ${isArtisan ? 'My professional profile' : 'My business profile'}, fill in your name, category, a short description, your phone and WhatsApp numbers, your area and a photo, then save. The ECLAT CONNECT team reviews new profiles before they go live.`,
+                },
+                isArtisan
+                  ? { q: 'How do I list a service?', a: 'Go to My services and tap Add service. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' }
+                  : { q: 'How do I list a product?', a: 'Go to My products and tap Add product. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' },
+                ...(isArtisan ? [{ q: 'How do I add to my portfolio?', a: 'Go to Portfolio / work gallery and tap Add past work. Add a title, photos of the finished job and a few words about it.' }] : []),
+                { q: 'How do I sell a used item?', a: `Open ${isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings'} and tap Add used item. Add photos, the condition and your asking price. Mark it Reserved or Sold when a buyer comes.` },
+                { q: 'How do I post something I need?', a: 'Tap Post what I need. Say what you need, pick a category and your area, add a budget if you like, and post. Quotes you receive appear under My responses.' },
+                { q: 'How do I respond to customer requests?', a: `Open Customer requests. Requests in your category show first. Tap Send a quote, write your offer and price, and send. Only approved ${isArtisan ? 'professionals' : 'vendors'} can send quotes.` },
+                { q: 'Why can I not add items yet?', a: 'New profiles are reviewed first. Once yours is approved, adding and editing items unlocks. Check Notifications for any message from the team.' },
+              ].map(item => (
+                <details key={item.q} className="vd-faq">
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+            <div className="vd-card vd-contact">
+              <span className="vd-empty-icon" aria-hidden="true"><LifeBuoy size={28} /></span>
+              <div>
+                <h2>Still need help?</h2>
+                <p>Email the ECLAT CONNECT team and we will get back to you.</p>
+              </div>
+              <a className="vd-btn vd-btn-lime vd-btn-link" href="mailto:support@eclatconnect.com">Email support</a>
+            </div>
+          </div>
+        )}
+
+        {/* Confirm removing a used item */}
+        {saleToRemove && (
+          <div className="vd-modal-backdrop" onClick={() => !removingSale && setSaleToRemove(null)}>
+            <div className="vd-modal vd-modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="vd-rm-title" onClick={e => e.stopPropagation()}>
+              <span className="vd-empty-icon is-danger" aria-hidden="true"><Trash2 size={26} /></span>
+              <h2 id="vd-rm-title">Remove “{saleToRemove.title}”?</h2>
+              <p>Buyers will no longer see it. If it has sold, you can mark it Sold instead.</p>
+              <div className="vd-form-foot">
+                <button type="button" className="vd-btn vd-btn-outline" onClick={() => setSaleToRemove(null)} disabled={removingSale}>Keep it</button>
+                <button type="button" className="vd-btn vd-btn-danger" onClick={handleRemoveSale} disabled={removingSale}>
+                  {removingSale ? 'Removing…' : 'Yes, remove'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Edit a listing */}
         {editingListing && (
           <div className="vd-modal-backdrop" onClick={() => setEditingListing(null)}>
@@ -1267,7 +1475,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <div className="vd-field">
                   <span className="vd-label">Type</span>
                   <div className="vd-seg" role="radiogroup" aria-label="Type">
-                    {(['PRODUCT', 'SERVICE', 'PROJECT'] as const).map(k => (
+                    {(['PRODUCT', 'SERVICE', 'PROJECT'] as const).filter(k => k === editingListing.kind || (isArtisan ? k !== 'PRODUCT' : k === 'PRODUCT')).map(k => (
                       <button key={k} type="button" role="radio" aria-checked={editKind === k} className={editKind === k ? 'is-on' : ''} onClick={() => setEditKind(k)}>
                         {k === 'PRODUCT' ? 'Product' : k === 'SERVICE' ? 'Service' : 'Past work'}
                       </button>

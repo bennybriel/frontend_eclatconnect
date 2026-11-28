@@ -786,3 +786,190 @@
     justify-content: flex-start;
   }
 }
+
+/* ---------- Welcome flow after sign-up ---------- */
+
+.wf-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.wf-top .wf-skip {
+  justify-self: end;
+}
+
+.wf-top .wf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+}
+
+.wf-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.wf-dots span {
+  width: 28px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ebe7ef;
+  transition: background-color 0.3s ease, width 0.3s ease;
+}
+
+.wf-dots span.is-on {
+  width: 40px;
+  background: var(--brand-royal);
+}
+
+.wf-dots span.is-done {
+  background: #22a559;
+}
+
+.wf-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 14px;
+  border-radius: 20px;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+  box-shadow: 0 14px 30px rgba(76, 1, 106, 0.25);
+}
+
+.wf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.wf-list li > span {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.wf-list strong {
+  display: block;
+  font-size: 14.5px;
+  color: var(--brand-charcoal);
+}
+
+.wf-areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.fl button.wf-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 12px 34px 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--brand-charcoal);
+  text-align: left;
+}
+
+.fl button.wf-area:hover {
+  border-color: var(--brand-royal);
+  background: #fff;
+  color: var(--brand-charcoal);
+}
+
+.fl button.wf-area.is-on,
+.fl button.wf-area.is-on:hover {
+  border-color: var(--brand-royal);
+  background: var(--brand-royal-tint);
+  box-shadow: inset 0 0 0 1px var(--brand-royal);
+}
+
+.wf-area strong {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.wf-area span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.wf-tick {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--brand-royal);
+}
+
+.wf-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.fl button.au-choice.wf-goal {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.fl button.au-choice.wf-goal.is-on .au-choice-arrow {
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+}
+
+@media (max-width: 380px) {
+  .wf-areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wf-goals {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.fl button.au-choice.wf-goal {
+  padding: 8px 12px 8px 10px;
+}
+
+.wf-goal .au-choice-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.wf .wf-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+}

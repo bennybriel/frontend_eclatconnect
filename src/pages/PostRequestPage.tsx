@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Category, Location, RequestKind, AvailabilityStatus } from '../types';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { getCategoriesForType } from '../components/CategorySelect';
+import { readHomeArea } from '../utils/preferences';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Home, ImagePlus, Info, Lock, MapPin, Megaphone, Package, Phone, Plus, Search, ShoppingBag, Sparkles, Tag, Wrench } from 'lucide-react';
@@ -66,6 +67,17 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   useEffect(() => {
     setRequestType(resolveType());
   }, [currentPage, defaultMode, initialLookingForPreowned]);
+
+  // Start from the area the visitor chose when they joined (remembered on this device)
+  useEffect(() => {
+    if (locationId) return;
+    const home = readHomeArea();
+    if (home && locations.some(l => l.id === home.id)) {
+      setLocationId(home.id);
+      setGeneralArea(home.area);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locations]);
 
   // Restore a draft saved before the visitor was asked to sign in
   useEffect(() => {

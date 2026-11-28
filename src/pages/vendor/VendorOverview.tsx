@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { Listing, NotificationItem, Provider, Review, ServiceRequest } from '../../types';
 
-export type VendorTab = 'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings';
+export type VendorTab = 'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help';
 
 interface VendorOverviewProps {
   provider: Provider;
@@ -49,6 +49,7 @@ interface VendorOverviewProps {
   leads: ServiceRequest[];
   isMatchingLead: (r: ServiceRequest) => boolean;
   myRequests: ServiceRequest[];
+  mySales: ServiceRequest[];
   quotesReceived: number;
   notifications: NotificationItem[];
   unreadCount: number;
@@ -153,6 +154,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   leads,
   isMatchingLead,
   myRequests,
+  mySales,
   quotesReceived,
   notifications,
   unreadCount,
@@ -172,7 +174,6 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const active = listings.filter(l => l.status === 'ACTIVE').length;
   const matching = leads.filter(isMatchingLead);
   const myOpen = myRequests.filter(r => r.request_type !== 'PREOWNED_SALE' && (!r.status || r.status === 'OPEN'));
-  const mySales = myRequests.filter(r => r.request_type === 'PREOWNED_SALE');
   const roleLabel = isArtisan ? 'Professional' : 'Vendor';
   const area = provider.location_area || provider.location;
   const category = provider.category_name || provider.category || provider.custom_category;
@@ -186,8 +187,10 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { done: Boolean(provider.phone && provider.whatsapp), label: 'Phone and WhatsApp number', go: () => onTab('settings') },
     { done: Boolean(provider.location && provider.landmark), label: 'Location and a landmark', go: () => onTab('settings') },
     { done: Boolean(provider.image_url), label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop or logo', go: () => onTab('settings') },
-    { done: (isArtisan ? services.length : products.length + services.length) > 0, label: isArtisan ? 'Your first service' : 'Your first product or service', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT') },
-    { done: projects.length > 0, label: isArtisan ? 'Past work in your portfolio' : 'A showcase of your work (optional)', go: () => onAdd('PROJECT') },
+    { done: (isArtisan ? services.length : products.length) > 0, label: isArtisan ? 'Your first service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT') },
+    isArtisan
+      ? { done: projects.length > 0, label: 'Past work in your portfolio', go: () => onAdd('PROJECT') }
+      : { done: products.length >= 3, label: 'At least three products listed', go: () => onAdd('PRODUCT') },
   ];
   const doneCount = checks.filter(c => c.done).length;
   const pct = Math.round((doneCount / checks.length) * 100);
@@ -240,20 +243,20 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     return items.filter(i => i.at).sort((a, b) => b.at - a.at).slice(0, 5);
   }, [notifications, reviews, listings, matching]);
 
-  const ACTIONS = [
+  const ACTIONS: { label: string; icon: React.ReactNode; run: () => void; locked?: boolean; primary?: boolean; soon?: boolean }[] = [
     ...(isArtisan
       ? [
           { label: 'Add service', icon: <Wrench size={22} />, run: () => onAdd('SERVICE'), locked: !isApproved, primary: true },
-          { label: 'Add past work', icon: <Camera size={22} />, run: () => onAdd('PROJECT'), locked: !isApproved },
+          { label: 'Upload portfolio', icon: <Camera size={22} />, run: () => onAdd('PROJECT'), locked: !isApproved },
         ]
-      : [
-          { label: 'Add product', icon: <Plus size={22} />, run: () => onAdd('PRODUCT'), locked: !isApproved, primary: true },
-          { label: 'Add service', icon: <Briefcase size={22} />, run: () => onAdd('SERVICE'), locked: !isApproved },
-        ]),
-    { label: 'Sell a used item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
+      : [{ label: 'Add product', icon: <Plus size={22} />, run: () => onAdd('PRODUCT'), locked: !isApproved, primary: true }]),
     { label: 'Post what I need', icon: <Send size={22} />, run: () => onNavigate('Post What I Need') },
-    { label: 'Find products & services', icon: <Search size={22} />, run: () => onNavigate('Products') },
-    { label: 'Buy used items', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
+    { label: 'Find products', icon: <Search size={22} />, run: () => onNavigate('Products') },
+    { label: 'Find skilled professionals', icon: <Wrench size={22} />, run: () => onNavigate('Artisans') },
+    { label: 'Buy pre-owned item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
+    { label: 'Sell pre-owned item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
+    ...(isArtisan ? [{ label: 'View messages', icon: <MessageSquareQuote size={22} />, run: () => onTab('messages'), soon: true }] : []),
+    { label: isArtisan ? 'Enquiries & bookings' : 'View enquiries', icon: <Bell size={22} />, run: () => onTab('enquiries'), soon: true },
   ];
 
   const STATS = [
@@ -261,7 +264,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
       icon: <Package size={20} />,
       value: active,
       label: 'Active listings',
-      note: isArtisan ? `${services.length} services · ${projects.length} past work` : `${products.length} products · ${services.length} services`,
+      note: isArtisan ? `${services.length} services · ${projects.length} past work` : `${products.length} products · ${mySales.length} used items`,
       go: () => onTab(isArtisan ? 'services' : 'products'),
     },
     { icon: <Megaphone size={20} />, value: matching.length, label: 'Requests for you', note: `${leads.length} open near you`, go: () => onTab('leads'), tone: 'lime' },
@@ -365,6 +368,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
                 <span className="vd-action-icon" aria-hidden="true">{a.icon}</span>
                 <span>{a.label}</span>
                 {a.locked && <Lock size={13} className="vd-action-lock" aria-label="Locked until approved" />}
+                {a.soon && <span className="vd-action-soon">Soon</span>}
               </button>
             ))}
           </div>

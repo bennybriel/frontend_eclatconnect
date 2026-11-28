@@ -1,189 +1,288 @@
-import React from 'react';
+import React, { useState } from 'react';
+import {
+  ArrowRight,
+  Bell,
+  Check,
+  ChevronRight,
+  FileText,
+  Heart,
+  LayoutDashboard,
+  LifeBuoy,
+  LogOut,
+  Mail,
+  MapPin,
+  Megaphone,
+  MessageSquareQuote,
+  Phone,
+  Plus,
+  Search,
+  Send,
+  ShieldCheck,
+  Star,
+  Store,
+  Tag,
+  UserRound,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Provider } from '../types';
+import { Location, Provider } from '../types';
+import { readHomeArea, saveHomeArea } from '../utils/preferences';
+import '../styles/account.css';
 
 interface AccountPageProps {
   myProviders: Provider[];
   myRequestsCount: number;
+  quotesCount?: number;
   unreadCount: number;
   favoritesCount?: number;
+  locations?: Location[];
   onNavigate: (page: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
+const ROLE_LABEL: Record<string, string> = {
+  CUSTOMER: 'Customer',
+  VENDOR: 'Vendor',
+  ARTISAN: 'Professional',
+  ADMIN: 'Admin',
+  SUPER_ADMIN: 'Admin',
+};
+
 export const AccountPage: React.FC<AccountPageProps> = ({
   myProviders,
   myRequestsCount,
+  quotesCount = 0,
   unreadCount,
   favoritesCount = 0,
+  locations = [],
   onNavigate,
   onToast,
 }) => {
   const { user, isAdmin, isVendor, logout } = useAuth();
+  const [homeArea, setHomeArea] = useState(readHomeArea);
+  const [pickingArea, setPickingArea] = useState(false);
 
   if (!user) {
     return (
-      <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-        <h2>Sign in to view your account</h2>
-        <button className="btn-lime" onClick={() => onNavigate('Auth')} style={{ marginTop: 14 }}>
-          Sign In Now
-        </button>
-      </div>
+      <section className="ac">
+        <div className="ac-gate">
+          <span className="ac-gate-icon" aria-hidden="true"><UserRound size={32} /></span>
+          <h1>Sign in to see your account</h1>
+          <p>Your requests, quotes, saved items and notifications live here.</p>
+          <button type="button" className="ac-btn ac-btn-lime" onClick={() => onNavigate('Auth')}>
+            Sign in <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
     );
   }
 
-  const primaryProvider = myProviders[0] || null;
+  const provider = myProviders[0] || null;
+  const isProvider = isVendor || Boolean(provider);
+  const first = (user.name || '').trim().split(/\s+/)[0] || 'there';
+  const role = ROLE_LABEL[String(user.role)] || String(user.role || '').toLowerCase();
+
+  // A short checklist for new customers; it disappears once everything is done
+  const checklist = [
+    { done: Boolean(homeArea), label: 'Choose your area', note: 'See what is near you first', go: () => setPickingArea(true) },
+    { done: myRequestsCount > 0, label: 'Post your first request', note: 'Providers reply with quotes', go: () => onNavigate('Post What I Need') },
+    { done: favoritesCount > 0, label: 'Save something you like', note: 'Tap the heart on any listing', go: () => onNavigate('Businesses') },
+  ];
+  const doneCount = checklist.filter(c => c.done).length;
+  const showChecklist = !isProvider && !isAdmin && doneCount < checklist.length;
+
+  const uniqueAreas = locations.filter((l, i, arr) => arr.findIndex(x => (x.area || '').toLowerCase() === (l.area || '').toLowerCase()) === i);
+
+  const pickArea = (loc: Location) => {
+    const v = { id: loc.id, area: loc.area };
+    saveHomeArea(v);
+    setHomeArea(v);
+    setPickingArea(false);
+    onToast(`Your area is now ${loc.area}`, 'success');
+  };
+
+  const STATS = [
+    { icon: <Send size={20} />, value: myRequestsCount, label: 'My requests', go: 'My Requests' },
+    { icon: <MessageSquareQuote size={20} />, value: quotesCount, label: 'Quotes received', go: 'Responses' },
+    { icon: <Heart size={20} />, value: favoritesCount, label: 'Saved items', go: 'Favourites' },
+    { icon: <Bell size={20} />, value: unreadCount, label: 'Unread updates', go: 'Notifications' },
+  ];
+
+  const TILES = [
+    { icon: <Send size={22} />, title: 'My requests', text: 'Things you asked for, their quotes and status', go: 'My Requests' },
+    { icon: <MessageSquareQuote size={22} />, title: 'Quotes received', text: 'Compare offers from providers and reach them', go: 'Responses' },
+    { icon: <Heart size={22} />, title: 'Saved items', text: 'Listings you saved to come back to', go: 'Favourites' },
+    { icon: <Star size={22} />, title: 'My reviews', text: 'Ratings you have left for providers', go: 'My Reviews' },
+    { icon: <Bell size={22} />, title: 'Notifications', text: unreadCount ? `${unreadCount} new update${unreadCount === 1 ? '' : 's'}` : 'You are all caught up', go: 'Notifications' },
+    { icon: <Tag size={22} />, title: 'Sell a used item', text: 'Sell something you no longer use', go: 'Sell Pre-owned Item' },
+  ];
 
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      {/* Profile Card */}
-      <div style={{ background: '#fff', padding: 24, borderRadius: 12, border: '1px solid var(--border)', marginBottom: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <div
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: '50%',
-                background: 'var(--brand-purple)',
-                color: 'var(--brand-lime)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 22,
-                fontWeight: 700,
-              }}
-            >
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <h2 style={{ margin: 0 }}>{user.name}</h2>
-                <span className="card-badge" style={{ background: '#f3e8ff', color: '#6b21a8', fontWeight: 600 }}>
-                  {user.role}
-                </span>
-              </div>
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-                {user.email} {user.phone && `· 📞 ${user.phone}`}
-              </div>
-            </div>
-          </div>
+    <section className="ac" aria-labelledby="ac-title">
+      {/* Header */}
+      <header className="ac-head">
+        <span className="ac-avatar" aria-hidden="true">{first.charAt(0).toUpperCase()}</span>
+        <div className="ac-head-text">
+          <p className="ac-hello">Hello, {first}</p>
+          <h1 id="ac-title">{user.name}</h1>
+          <p className="ac-meta">
+            <span className="ac-role">{role}</span>
+            <span><Mail size={14} aria-hidden="true" /> {user.email}</span>
+            {user.phone && <span><Phone size={14} aria-hidden="true" /> {user.phone}</span>}
+            <button type="button" className="ac-area" onClick={() => setPickingArea(p => !p)} aria-expanded={pickingArea}>
+              <MapPin size={14} aria-hidden="true" /> {homeArea ? homeArea.area : 'Choose your area'}
+              <span>{homeArea ? 'Change' : ''}</span>
+            </button>
+          </p>
+        </div>
+        <div className="ac-head-actions">
+          <button type="button" className="ac-btn ac-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+            <Plus size={17} aria-hidden="true" /> Post what I need
+          </button>
+          <button type="button" className="ac-btn ac-btn-ghost" onClick={() => onNavigate('Home')}>
+            <Search size={16} aria-hidden="true" /> Browse
+          </button>
+        </div>
+      </header>
 
+      {pickingArea && (
+        <div className="ac-card ac-areas" role="radiogroup" aria-label="Your area">
+          <p className="ac-areas-title">Where are you? We show what is near you first.</p>
+          <div className="ac-areas-grid">
+            {uniqueAreas.map(loc => (
+              <button
+                key={loc.id}
+                type="button"
+                role="radio"
+                aria-checked={homeArea?.id === loc.id}
+                className={`ac-chip${homeArea?.id === loc.id ? ' is-on' : ''}`}
+                onClick={() => pickArea(loc)}
+              >
+                {homeArea?.id === loc.id && <Check size={14} strokeWidth={3} aria-hidden="true" />} {loc.area}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Getting started, for new customers */}
+      {showChecklist && (
+        <section className="ac-card ac-start" aria-labelledby="ac-start-title">
+          <div className="ac-start-head">
+            <h2 id="ac-start-title">Get the most from ECLAT CONNECT</h2>
+            <span>{doneCount} of {checklist.length} done</span>
+          </div>
+          <div className="ac-bar" aria-hidden="true"><i style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
+          <ul className="ac-steps">
+            {checklist.map(c => (
+              <li key={c.label}>
+                <button type="button" className={`ac-step${c.done ? ' is-done' : ''}`} onClick={c.go} disabled={c.done}>
+                  <span className="ac-step-dot" aria-hidden="true">{c.done && <Check size={13} strokeWidth={3.5} />}</span>
+                  <span className="ac-step-text">
+                    <strong>{c.label}</strong>
+                    <span>{c.done ? 'Done' : c.note}</span>
+                  </span>
+                  {!c.done && <ChevronRight size={18} aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Numbers */}
+      <div className="ac-stats">
+        {STATS.map(s => (
+          <button key={s.label} type="button" className="ac-stat" onClick={() => onNavigate(s.go)}>
+            <span className="ac-stat-icon" aria-hidden="true">{s.icon}</span>
+            <strong>{s.value}</strong>
+            <span>{s.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Business or admin space */}
+      {isProvider && (
+        <button type="button" className="ac-card ac-feature" onClick={() => onNavigate('Vendor Workspace')}>
+          <span className="ac-feature-icon" aria-hidden="true"><LayoutDashboard size={24} /></span>
+          <span className="ac-feature-text">
+            <strong>{user.role === 'ARTISAN' ? 'Your professional dashboard' : 'Your business dashboard'}</strong>
+            <span>
+              {provider
+                ? `${provider.name} · ${provider.status === 'APPROVED' ? 'Approved' : 'Under review'}`
+                : 'Set up your profile so customers can find you'}
+            </span>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" />
+        </button>
+      )}
+      {isAdmin && (
+        <button type="button" className="ac-card ac-feature is-admin" onClick={() => onNavigate('Admin')}>
+          <span className="ac-feature-icon" aria-hidden="true"><ShieldCheck size={24} /></span>
+          <span className="ac-feature-text">
+            <strong>Admin console</strong>
+            <span>Approvals, users, reports and activity</span>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" />
+        </button>
+      )}
+
+      {/* Everything in the account */}
+      <h2 className="ac-section-title">Your account</h2>
+      <div className="ac-tiles">
+        {TILES.map(t => (
+          <button key={t.title} type="button" className="ac-tile" onClick={() => onNavigate(t.go)}>
+            <span className="ac-tile-icon" aria-hidden="true">{t.icon}</span>
+            <span className="ac-tile-text">
+              <strong>{t.title}</strong>
+              <span>{t.text}</span>
+            </span>
+            <ChevronRight size={18} className="ac-tile-arrow" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+
+      {!isProvider && (
+        <div className="ac-card ac-promo">
+          <span className="ac-feature-icon" aria-hidden="true"><Store size={24} /></span>
+          <div>
+            <strong>Run a shop or offer a skill?</strong>
+            <span>Businesses and artisans get their own page, listings and customer requests.</span>
+          </div>
+          <button type="button" className="ac-btn ac-btn-royal" onClick={() => onNavigate('Provider Application')}>
+            Learn more
+          </button>
+        </div>
+      )}
+
+      {/* Settings and help */}
+      <h2 className="ac-section-title">Help and settings</h2>
+      <ul className="ac-card ac-list">
+        <li>
+          <a href="mailto:support@eclatconnect.com"><LifeBuoy size={19} aria-hidden="true" /> Help and support <ChevronRight size={18} aria-hidden="true" /></a>
+        </li>
+        <li>
+          <button type="button" onClick={() => onNavigate('Requests')}><Megaphone size={19} aria-hidden="true" /> See what people need <ChevronRight size={18} aria-hidden="true" /></button>
+        </li>
+        <li>
+          <button type="button" onClick={() => onNavigate('Privacy Policy')}><ShieldCheck size={19} aria-hidden="true" /> Privacy policy <ChevronRight size={18} aria-hidden="true" /></button>
+        </li>
+        <li>
+          <button type="button" onClick={() => onNavigate('Terms of Service')}><FileText size={19} aria-hidden="true" /> Terms of service <ChevronRight size={18} aria-hidden="true" /></button>
+        </li>
+        <li>
           <button
-            className="btn-outline btn-sm"
-            style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+            type="button"
+            className="is-danger"
             onClick={() => {
               logout();
               onToast('You have signed out.', 'info');
               onNavigate('Home');
             }}
           >
-            Sign Out
+            <LogOut size={19} aria-hidden="true" /> Sign out
           </button>
-        </div>
-      </div>
-
-      {/* Workspace Quick Links */}
-      <h3 style={{ margin: '0 0 14px 0' }}>Activity Modules & Portals</h3>
-      <div className="quick-tiles-grid">
-        <button className="quick-tile" onClick={() => onNavigate('My Requests')}>
-          <div className="quick-tile-header">
-            <span className="quick-tile-title">📋 My Requests</span>
-            <span>→</span>
-          </div>
-          <span className="quick-tile-desc">View your open requests & quotes ({myRequestsCount})</span>
-        </button>
-
-        <button className="quick-tile" onClick={() => onNavigate('Responses')}>
-          <div className="quick-tile-header">
-            <span className="quick-tile-title">💬 Quotes Received</span>
-            <span>→</span>
-          </div>
-          <span className="quick-tile-desc">Inspect incoming offers from approved providers</span>
-        </button>
-
-        <button className="quick-tile" onClick={() => onNavigate('My Reviews')}>
-          <div className="quick-tile-header">
-            <span className="quick-tile-title">⭐ My Reviews & Ratings</span>
-            <span>→</span>
-          </div>
-          <span className="quick-tile-desc">Feedback & ratings you left for campus businesses</span>
-        </button>
-
-        <button className="quick-tile" onClick={() => onNavigate('Favourites')}>
-          <div className="quick-tile-header">
-            <span className="quick-tile-title">❤️ Saved Favourites</span>
-            <span>→</span>
-          </div>
-          <span className="quick-tile-desc">Save listings you are interested in so you can easily find them later ({favoritesCount})</span>
-        </button>
-
-        <button className="quick-tile" onClick={() => onNavigate('Notifications')}>
-          <div className="quick-tile-header">
-            <span className="quick-tile-title">🔔 Notifications</span>
-            <span>→</span>
-          </div>
-          <span className="quick-tile-desc">Alerts and multi-channel updates ({unreadCount} unread)</span>
-        </button>
-
-        {(isVendor || primaryProvider) && (
-          <button
-            className="quick-tile"
-            style={{ borderColor: 'var(--brand-purple)', background: '#faf5ff' }}
-            onClick={() => onNavigate('Vendor Workspace')}
-          >
-            <div className="quick-tile-header">
-              <span className="quick-tile-title" style={{ color: 'var(--brand-purple)', fontWeight: 700 }}>
-                {user?.role === 'ARTISAN' ? '🛠️ Artisan Portal & Dashboard' : '🏪 Vendor Portal & Dashboard'}
-              </span>
-              <span>→</span>
-            </div>
-            <span className="quick-tile-desc">Executive dashboard overview, products, services, leads & workspace settings</span>
-          </button>
-        )}
-
-        {(isVendor || primaryProvider) && (
-          <button className="quick-tile" onClick={() => onNavigate('Provider Application')}>
-            <div className="quick-tile-header">
-              <span className="quick-tile-title">📝 Provider Application</span>
-              <span>→</span>
-            </div>
-            <span className="quick-tile-desc">
-              {primaryProvider
-                ? `Edit Profile (${primaryProvider.status})`
-                : user?.role === 'ARTISAN'
-                ? 'Register your artisan craft & trade'
-                : 'Register your business / store'}
-            </span>
-          </button>
-        )}
-
-        {(isVendor || primaryProvider) && (
-          <button className="quick-tile" onClick={() => onNavigate('New Listing')}>
-            <div className="quick-tile-header">
-              <span className="quick-tile-title">+ Publish New Listing</span>
-              <span>→</span>
-            </div>
-            <span className="quick-tile-desc">Add a product or service to the campus catalog</span>
-          </button>
-        )}
-
-        {isAdmin && (
-          <button
-            className="quick-tile"
-            style={{ backgroundColor: '#fef3c7', borderColor: '#fde68a' }}
-            onClick={() => onNavigate('Admin')}
-          >
-            <div className="quick-tile-header">
-              <span className="quick-tile-title" style={{ color: '#92400e' }}>
-                🛡️ Administrator Console
-              </span>
-              <span>→</span>
-            </div>
-            <span className="quick-tile-desc">Approvals, user access, audit trail & WhatsApp</span>
-          </button>
-        )}
-      </div>
-    </div>
+        </li>
+      </ul>
+    </section>
   );
 };
