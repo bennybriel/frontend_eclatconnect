@@ -443,7 +443,8 @@ export const App: React.FC = () => {
   };
 
   // The vendor and artisan dashboard has its own sidebar, top bar and phone tab bar
-  const isPortalPage = page === 'Vendor Workspace' || page === 'Vendor Dashboard';
+  // Dashboards with their own sidebar hide the site header and phone menu
+  const isPortalPage = page === 'Vendor Workspace' || page === 'Vendor Dashboard' || (page === 'Admin' && isAdmin);
 
   return (
     <>
@@ -712,6 +713,7 @@ export const App: React.FC = () => {
             reports={adminReports}
             categories={categories}
             locations={locations}
+            unreadCount={unreadCount}
             onRefresh={loadCatalogData}
             onNavigate={handleNavigate}
             onToast={showToast}

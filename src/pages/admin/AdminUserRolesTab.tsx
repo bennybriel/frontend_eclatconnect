@@ -1,21 +1,34 @@
 import React, { useState } from 'react';
+import { CheckCircle2, Hourglass, Mail, Phone, Search, Users } from 'lucide-react';
 import { User, Role } from '../../types';
 import { request } from '../../api/client';
+import { AdmSearch, shortDate } from './adminShared';
 
 interface AdminUserRolesTabProps {
   users: User[];
   roles: Role[];
+  query?: string;
+  onQuery?: (q: string) => void;
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({
-  users,
-  roles,
-  onRefresh,
-  onToast,
-}) => {
-  const [searchTerm, setSearchTerm] = useState('');
+const ROLE_LABEL: Record<string, string> = {
+  CUSTOMER: 'Customer',
+  VENDOR: 'Vendor',
+  ARTISAN: 'Professional',
+  ADMIN: 'Admin',
+  ADMINISTRATOR: 'Admin',
+  SUPER_ADMIN: 'Super admin',
+};
+
+const roleOf = (u: User) => String(u.role || ((u as any).roles && (u as any).roles[0]?.name) || 'CUSTOMER').toUpperCase();
+
+export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, roles, query, onQuery, onRefresh, onToast }) => {
+  const [localSearch, setLocalSearch] = useState('');
+  const searchTerm = query ?? localSearch;
+  const setSearch = onQuery ?? setLocalSearch;
+  const [roleFilter, setRoleFilter] = useState('ALL');
   const [assigningUserId, setAssigningUserId] = useState<string | null>(null);
 
   const handleRoleChange = async (userId: string, newRoleId: string) => {
@@ -35,106 +48,135 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({
     }
   };
 
+  const q = searchTerm.toLowerCase();
   const filteredUsers = users.filter(u => {
-    const rName = u.role || ((u as any).roles && (u as any).roles[0]?.name) || '';
+    const r = roleOf(u);
+    if (roleFilter !== 'ALL' && (ROLE_LABEL[r] || r) !== roleFilter) return false;
     return (
-      u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
       (u.phone && u.phone.includes(searchTerm)) ||
-      rName.toLowerCase().includes(searchTerm.toLowerCase())
+      r.toLowerCase().includes(q)
     );
   });
 
+  const roleCounts = users.reduce<Record<string, number>>((acc, u) => {
+    const l = ROLE_LABEL[roleOf(u)] || roleOf(u);
+    acc[l] = (acc[l] || 0) + 1;
+    return acc;
+  }, {});
+  const awaiting = users.filter(u => u.activated === false).length;
+
   return (
-    <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <div>
-          <h3 style={{ margin: 0 }}>Registered Users & Role Governance</h3>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-            All users register in the system. Administrators can assign and update roles dynamically.
-          </p>
+    <div className="adm-stack">
+      <div className="adm-toolbar">
+        <div className="vd-seg" role="tablist" aria-label="Role">
+          <button type="button" role="tab" aria-selected={roleFilter === 'ALL'} className={roleFilter === 'ALL' ? 'is-on' : ''} onClick={() => setRoleFilter('ALL')}>
+            All <span>{users.length}</span>
+          </button>
+          {Object.entries(roleCounts).map(([l, n]) => (
+            <button key={l} type="button" role="tab" aria-selected={roleFilter === l} className={roleFilter === l ? 'is-on' : ''} onClick={() => setRoleFilter(l)}>
+              {l} <span>{n}</span>
+            </button>
+          ))}
         </div>
-        <input
-          placeholder="Search user by name, email or phone..."
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          style={{ width: '100%', maxWidth: 280, padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13 }}
-        />
+        <AdmSearch value={searchTerm} onChange={setSearch} placeholder="Search name, email, phone or role" icon={<Search size={16} aria-hidden="true" />} />
       </div>
 
-      <div className="table-responsive">
-        <table style={{ width: '100%', minWidth: 540, borderCollapse: 'collapse', fontSize: 13.5 }}>
-          <thead>
-            <tr style={{ background: 'var(--warm-ivory)', borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-              <th style={{ padding: '10px 12px' }}>User Name</th>
-              <th style={{ padding: '10px 12px' }}>Email & Phone</th>
-              <th style={{ padding: '10px 12px' }}>Role</th>
-              <th style={{ padding: '10px 12px' }}>Activation Status</th>
-              <th style={{ padding: '10px 12px' }}>Assign Role</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredUsers.map(u => {
-              const displayRole = u.role || ((u as any).roles && (u as any).roles[0]?.name) || 'CUSTOMER';
-              return (
-                <tr key={u.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '12px' }}>
-                    <strong>{u.name}</strong>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>ID: {u.id.substring(0, 8)}...</div>
-                  </td>
-                  <td style={{ padding: '12px' }}>
-                    <div>{u.email}</div>
-                    {u.phone && <small style={{ color: 'var(--text-muted)' }}>📞 {u.phone}</small>}
-                  </td>
-                  <td style={{ padding: '12px' }}>
-                    <span
-                      className="card-badge"
-                      style={{
-                        background: displayRole === 'ADMINISTRATOR' || displayRole === 'ADMIN' ? '#fef3c7' : displayRole === 'VENDOR' ? '#dcfce7' : '#e0f2fe',
-                        color: displayRole === 'ADMINISTRATOR' || displayRole === 'ADMIN' ? '#92400e' : displayRole === 'VENDOR' ? '#166534' : '#0369a1',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {displayRole}
-                    </span>
-                  </td>
-                  <td style={{ padding: '12px' }}>
-                    {u.activated === false ? (
-                      <span className="card-badge" style={{ background: '#fef3c7', color: '#92400e', width: 'fit-content' }}>
-                        ⏳ Awaiting Email Link Activation
-                      </span>
-                    ) : (
-                      <span className="card-badge" style={{ background: '#dcfce7', color: '#166534', width: 'fit-content' }}>
-                        ✓ Activated
-                      </span>
-                    )}
-                  </td>
-                  <td style={{ padding: '12px' }}>
-                    <select
-                      disabled={assigningUserId === u.id}
-                      defaultValue=""
-                      onChange={e => {
-                        if (e.target.value) {
-                          handleRoleChange(u.id, e.target.value);
-                          e.target.value = '';
-                        }
-                      }}
-                      style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12.5 }}
-                    >
-                      <option value="">Change Role...</option>
-                      {roles.map(r => (
-                        <option key={r.id} value={r.id}>
-                          {r.name} {r.user_category ? `(${r.user_category})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {awaiting > 0 && (
+        <p className="adm-note">
+          <Hourglass size={15} aria-hidden="true" /> {awaiting} {awaiting === 1 ? 'person has' : 'people have'} not activated their email yet.
+        </p>
+      )}
+
+      {filteredUsers.length === 0 ? (
+        <section className="vd-card adm-soon">
+          <span className="vd-empty-icon" aria-hidden="true">
+            <Users size={28} />
+          </span>
+          <h2>No users found</h2>
+          <p>{searchTerm ? `Nobody matches “${searchTerm}”.` : 'Try another filter.'}</p>
+        </section>
+      ) : (
+        <div className="vd-card adm-table-card">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th scope="col">Person</th>
+                <th scope="col">Contact</th>
+                <th scope="col">Role</th>
+                <th scope="col">Email activation</th>
+                <th scope="col">Change role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map(u => {
+                const r = roleOf(u);
+                return (
+                  <tr key={u.id}>
+                    <td data-label="Person">
+                      <div className="adm-person">
+                        <span className="adm-person-avatar" aria-hidden="true">
+                          {(u.name || '?').trim().charAt(0).toUpperCase()}
+                        </span>
+                        <div>
+                          <strong>{u.name}</strong>
+                          <span>{u.created_at ? `Joined ${shortDate(u.created_at)}` : `ID ${u.id.slice(0, 8)}`}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Contact">
+                      <a href={`mailto:${u.email}`} className="adm-contact">
+                        <Mail size={13} aria-hidden="true" /> {u.email}
+                      </a>
+                      {u.phone && (
+                        <a href={`tel:${u.phone}`} className="adm-contact">
+                          <Phone size={13} aria-hidden="true" /> {u.phone}
+                        </a>
+                      )}
+                    </td>
+                    <td data-label="Role">
+                      <span className={`adm-role is-${r.toLowerCase()}`}>{ROLE_LABEL[r] || r}</span>
+                    </td>
+                    <td data-label="Email activation">
+                      {u.activated === false ? (
+                        <span className="adm-pill is-pending">
+                          <Hourglass size={12} aria-hidden="true" /> Not activated
+                        </span>
+                      ) : (
+                        <span className="adm-pill is-approved">
+                          <CheckCircle2 size={12} aria-hidden="true" /> Activated
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Change role">
+                      <select
+                        className="adm-select"
+                        disabled={assigningUserId === u.id}
+                        defaultValue=""
+                        aria-label={`Change role for ${u.name}`}
+                        onChange={e => {
+                          if (e.target.value) {
+                            handleRoleChange(u.id, e.target.value);
+                            e.target.value = '';
+                          }
+                        }}
+                      >
+                        <option value="">{assigningUserId === u.id ? 'Saving…' : 'Choose a role…'}</option>
+                        {roles.map(role => (
+                          <option key={role.id} value={role.id}>
+                            {role.name} {role.user_category ? `(${role.user_category})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

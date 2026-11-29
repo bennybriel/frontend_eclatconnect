@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Check, CheckCircle2, Clock, Flag, Mail } from 'lucide-react';
 import { request } from '../../api/client';
+import { StatusPill, dateTime } from './adminShared';
 
 interface AdminReportsTabProps {
   reports: any[];
@@ -7,12 +9,14 @@ interface AdminReportsTabProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
-  reports,
-  onRefresh,
-  onToast,
-}) => {
+const TARGET: Record<string, string> = { listing: 'Listing', provider: 'Provider', request: 'Request', review: 'Review' };
+
+export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRefresh, onToast }) => {
+  const [filter, setFilter] = useState<'OPEN' | 'RESOLVED' | 'ALL'>('OPEN');
+  const [busyId, setBusyId] = useState<string | null>(null);
+
   const handleResolve = async (reportId: string) => {
+    setBusyId(reportId);
     try {
       await request(`/admin/reports/${reportId}`, 'PATCH', {
         status: 'RESOLVED',
@@ -22,50 +26,85 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
       onRefresh();
     } catch (err: any) {
       onToast(err.message, 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
+  const open = reports.filter(r => r.status === 'OPEN');
+  const shown = (filter === 'OPEN' ? open : filter === 'RESOLVED' ? reports.filter(r => r.status !== 'OPEN') : reports)
+    .slice()
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {reports.map(r => (
-        <div key={r.id} className="item-card" style={{ background: '#fff' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong>Flagged {r.target_type}</strong>
-            <span
-              className="card-badge"
-              style={{
-                background: r.status === 'OPEN' ? '#fee2e2' : '#dcfce7',
-                color: r.status === 'OPEN' ? '#991b1b' : '#166534',
-              }}
-            >
-              {r.status}
-            </span>
-          </div>
-
-          <p style={{ margin: '8px 0', color: '#b42318', fontSize: 13.5 }}>
-            <strong>Reason:</strong> {r.reason}
-          </p>
-
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Reported by: {r.reporter_email} · {new Date(r.created_at).toLocaleString()}
-          </div>
-
-          {r.status === 'OPEN' && (
-            <button
-              className="btn-lime btn-sm"
-              style={{ alignSelf: 'flex-start', marginTop: 10 }}
-              onClick={() => handleResolve(r.id)}
-            >
-              ✓ Mark Resolved
+    <div className="adm-stack">
+      <div className="adm-toolbar">
+        <div className="vd-seg" role="tablist" aria-label="Show">
+          {(
+            [
+              ['OPEN', 'Open', open.length],
+              ['RESOLVED', 'Resolved', reports.length - open.length],
+              ['ALL', 'All', reports.length],
+            ] as ['OPEN' | 'RESOLVED' | 'ALL', string, number][]
+          ).map(([v, l, n]) => (
+            <button key={v} type="button" role="tab" aria-selected={filter === v} className={filter === v ? 'is-on' : ''} onClick={() => setFilter(v)}>
+              {l} <span>{n}</span>
             </button>
-          )}
+          ))}
         </div>
-      ))}
+      </div>
 
-      {reports.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '40px', background: '#fff', borderRadius: 10, border: '1px solid var(--border)' }}>
-          <p style={{ color: 'var(--text-muted)', margin: 0 }}>No flagged reports in queue. Marketplace content is healthy.</p>
-        </div>
+      {shown.length === 0 ? (
+        <section className="vd-card adm-soon">
+          <span className="vd-empty-icon" aria-hidden="true">
+            <CheckCircle2 size={28} />
+          </span>
+          <h2>{filter === 'OPEN' ? 'No open reports' : 'Nothing here'}</h2>
+          <p>{filter === 'OPEN' ? 'When someone flags a listing or provider, it shows up here for review.' : 'Try another filter.'}</p>
+        </section>
+      ) : (
+        <ul className="adm-cards">
+          {shown.map(r => {
+            const [headline, ...rest] = String(r.reason || '').split(': ');
+            const details = rest.join(': ');
+            return (
+              <li key={r.id} className={`vd-card adm-report${r.status === 'OPEN' ? ' is-open' : ''}`}>
+                <div className="adm-app-top">
+                  <span className="adm-app-avatar is-danger" aria-hidden="true">
+                    <Flag size={20} />
+                  </span>
+                  <div className="adm-app-title">
+                    <h3>{headline || 'No reason given'}</h3>
+                    <div className="adm-app-tags">
+                      <StatusPill status={r.status} />
+                      <span className="adm-type">{TARGET[String(r.target_type).toLowerCase()] || r.target_type || 'Item'}</span>
+                    </div>
+                  </div>
+                  <span className="adm-app-date">
+                    <Clock size={13} aria-hidden="true" /> {dateTime(r.created_at)}
+                  </span>
+                </div>
+                {details && <p className="adm-app-desc adm-quote">{details}</p>}
+                <div className="adm-app-meta">
+                  {r.reporter_email && (
+                    <a href={`mailto:${r.reporter_email}`}>
+                      <Mail size={14} aria-hidden="true" /> Reported by {r.reporter_email}
+                    </a>
+                  )}
+                  {r.target_id && <span>ID {String(r.target_id).slice(0, 8)}</span>}
+                  {r.resolution && r.status !== 'OPEN' && <span>{r.resolution}</span>}
+                </div>
+                {r.status === 'OPEN' && (
+                  <div className="adm-app-actions">
+                    <button type="button" className="vd-btn vd-btn-lime" disabled={busyId === r.id} onClick={() => handleResolve(r.id)}>
+                      <Check size={16} aria-hidden="true" /> {busyId === r.id ? 'Saving…' : 'Mark as resolved'}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
