@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { Check, Plus, Star } from 'lucide-react';
 import { request } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import { useEscapeToClose } from '../components/useEscapeToClose';
+import { Pop, PpField } from '../components/PopShell';
 
 export interface ReviewTarget {
   providerId: string;
@@ -16,38 +16,33 @@ interface ReviewModalProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const ReviewModal: React.FC<ReviewModalProps> = ({
-  target,
-  onClose,
-  onSuccess,
-  onToast,
-}) => {
-  const { user } = useAuth();
-  useEscapeToClose(onClose);
+const LABELS: Record<number, string> = {
+  5: 'Excellent, I recommend them',
+  4: 'Very good',
+  3: 'Good',
+  2: 'Fair, could be better',
+  1: 'Poor',
+};
+
+const QUICK = ['On time', 'Fair price', 'Good quality', 'Friendly', 'Easy to reach', 'Would use again'];
+
+export const ReviewModal: React.FC<ReviewModalProps> = ({ target, onClose, onSuccess, onToast }) => {
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
   const [interactionConfirmed, setInteractionConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [problem, setProblem] = useState<{ field: 'comment' | 'confirm'; msg: string } | null>(null);
 
-  const ratingDescriptions: Record<number, string> = {
-    5: '5 Stars - Excellent (Highly Recommended)',
-    4: '4 Stars - Very Good (Satisfied)',
-    3: '3 Stars - Good (Average service)',
-    2: '2 Stars - Fair (Needs improvement)',
-    1: '1 Star - Poor (Dissatisfied)',
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!interactionConfirmed) {
-      onToast('Please confirm your interaction with this provider before reviewing.', 'error');
+  const handleSubmit = async (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
+    if (!comment.trim()) {
+      setProblem({ field: 'comment', msg: 'Write a few words about your experience.' });
+      document.getElementById('pp-review-text')?.focus();
       return;
     }
-
-    if (!comment.trim()) {
-      onToast('Please provide brief comments or feedback on your experience.', 'error');
+    if (!interactionConfirmed) {
+      setProblem({ field: 'confirm', msg: 'Please confirm you used this provider.' });
       return;
     }
 
@@ -59,8 +54,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
         comment: comment.trim(),
         interaction_confirmed: interactionConfirmed,
       });
-
-      onToast(`⭐ Review posted successfully! Thank you for rating ${target.providerName}.`, 'success');
+      onToast(`Review posted. Thank you for rating ${target.providerName}.`, 'success');
       onSuccess();
     } catch (err: any) {
       onToast(err.message || 'Could not submit review', 'error');
@@ -69,152 +63,121 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
     }
   };
 
+  const shown = hoverRating || rating;
+  const used = QUICK.filter(q => comment.toLowerCase().includes(q.toLowerCase()));
+
+  const addQuick = (q: string) => {
+    if (used.includes(q)) return;
+    setProblem(null);
+    setComment(c => (c.trim() ? `${c.replace(/[\s.]+$/, '')}. ${q}.` : `${q}.`));
+  };
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" style={{ maxWidth: 540 }}>
-        <button className="modal-close" onClick={onClose} aria-label="Close modal">
-          ×
-        </button>
+    <Pop
+      icon={<Star size={24} />}
+      tone="gold"
+      title={`Rate ${target.providerName}`}
+      sub="Honest reviews help other students and residents choose well."
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="pp-btn pp-btn-quiet" onClick={onClose} disabled={submitting}>
+            Cancel
+          </button>
+          <button type="submit" form="pp-review-form" className="pp-btn pp-btn-main" disabled={submitting}>
+            {submitting ? (
+              <>
+                <span className="pp-spinner" aria-hidden="true" /> Posting…
+              </>
+            ) : (
+              'Post review'
+            )}
+          </button>
+        </>
+      }
+    >
+      <div className="pp-who">
+        <span className="pp-as-avatar" aria-hidden="true">
+          {(target.providerName || '?').trim().charAt(0).toUpperCase()}
+        </span>
+        <span>
+          <strong>{target.providerName}</strong>
+          {target.serviceTitle && <small>For “{target.serviceTitle}”</small>}
+        </span>
+      </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <span style={{ fontSize: 24 }}>⭐</span>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 20, color: 'var(--brand-purple)' }}>
-              Rate & Review Provider
-            </h2>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Share honest feedback after using this provider
-            </div>
+      <form id="pp-review-form" onSubmit={handleSubmit}>
+        <PpField label="How was it?">
+          <div className="pp-stars" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHoverRating(0)}>
+            {[1, 2, 3, 4, 5].map(star => (
+              <button
+                key={star}
+                type="button"
+                role="radio"
+                aria-checked={rating === star}
+                aria-label={`${star} star${star === 1 ? '' : 's'}: ${LABELS[star]}`}
+                className={`pp-star${shown >= star ? ' is-on' : ''}`}
+                onClick={() => setRating(star)}
+                onMouseEnter={() => setHoverRating(star)}
+              >
+                <Star size={34} fill={shown >= star ? 'currentColor' : 'none'} aria-hidden="true" />
+              </button>
+            ))}
           </div>
-        </div>
+          <p className="pp-star-label" aria-live="polite">
+            {shown}/5 · {LABELS[shown]}
+          </p>
+        </PpField>
 
-        {/* Provider & Service Context Box */}
-        <div
-          style={{
-            background: 'var(--warm-ivory)',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            padding: '14px 16px',
-            margin: '16px 0',
-          }}
+        <PpField
+          label="Tell others about it"
+          htmlFor="pp-review-text"
+          note={<span className="pp-counter">{comment.length}/1000</span>}
+          error={problem?.field === 'comment' ? problem.msg : null}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ fontSize: 16 }}>🏪</span>
-            <strong style={{ fontSize: 15, color: 'var(--charcoal)' }}>
-              {target.providerName}
-            </strong>
-          </div>
-          {target.serviceTitle && (
-            <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
-              <strong>Completed Service:</strong> "{target.serviceTitle}"
-            </div>
-          )}
-          <div style={{ fontSize: 12, color: '#15803d', fontWeight: 600, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span>You received a quote from this provider on ECLAT CONNECT</span>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          {/* Star Rating Picker */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 8, color: 'var(--charcoal)' }}>
-              How was your experience? *
-            </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {[1, 2, 3, 4, 5].map(star => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(star)}
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: 30,
-                    lineHeight: 1,
-                    padding: '2px 4px',
-                    color: (hoverRating || rating) >= star ? '#eab308' : '#cbd5e1',
-                    transition: 'transform 0.1s ease, color 0.15s ease',
-                  }}
-                  title={`${star} Star`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#854d0e', marginTop: 6 }}>
-              {ratingDescriptions[hoverRating || rating]}
-            </div>
-          </div>
-
-          {/* Feedback Textarea */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 6, color: 'var(--charcoal)' }}>
-              Detailed Feedback & Review *
-            </label>
+          <div className={`pp-input is-area${problem?.field === 'comment' ? ' is-bad' : ''}`}>
             <textarea
-              required
-              rows={4}
-              placeholder="Tell other community members about the service quality, punctuality, pricing, communication, or overall satisfaction..."
+              id="pp-review-text"
+              maxLength={1000}
+              placeholder="Quality, timing, price and how they treated you."
               value={comment}
-              onChange={e => setComment(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px 12px',
-                fontSize: 13.5,
-                borderRadius: 8,
-                border: '1px solid var(--border)',
-                lineHeight: 1.5,
-                boxSizing: 'border-box',
+              onChange={e => {
+                setComment(e.target.value);
+                if (problem?.field === 'comment') setProblem(null);
               }}
             />
           </div>
-
-          {/* Interaction Confirmation */}
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 10,
-              fontSize: 12.5,
-              cursor: 'pointer',
-              marginBottom: 20,
-              background: '#f8fafc',
-              padding: '10px 12px',
-              borderRadius: 8,
-              border: '1px solid var(--border)',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={interactionConfirmed}
-              onChange={e => setInteractionConfirmed(e.target.checked)}
-              required
-              style={{ marginTop: 2 }}
-            />
-            <span style={{ color: '#334155', lineHeight: 1.4 }}>
-              I confirm that I have directly interacted with, hired, or purchased from <strong>{target.providerName}</strong>.
-            </span>
-          </label>
-
-          {/* Actions */}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-            <button type="button" className="btn-outline btn-sm" onClick={onClose} disabled={submitting}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-lime btn-sm"
-              disabled={submitting}
-              style={{ fontWeight: 700 }}
-            >
-              {submitting ? 'Submitting Review...' : 'Submit Review'}
-            </button>
+          <div className="pp-chips" aria-label="Quick words">
+            {QUICK.map(q => (
+              <button key={q} type="button" className={`pp-chip is-soft${used.includes(q) ? ' is-on' : ''}`} onClick={() => addQuick(q)} aria-pressed={used.includes(q)}>
+                {used.includes(q) ? <Check size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />} {q}
+              </button>
+            ))}
           </div>
-        </form>
-      </div>
-    </div>
+        </PpField>
+
+        <label className={`pp-check${interactionConfirmed ? ' is-on' : ''}${problem?.field === 'confirm' ? ' is-bad' : ''}`}>
+          <input
+            type="checkbox"
+            checked={interactionConfirmed}
+            onChange={e => {
+              setInteractionConfirmed(e.target.checked);
+              if (problem?.field === 'confirm') setProblem(null);
+            }}
+          />
+          <span className="pp-check-box" aria-hidden="true">
+            {interactionConfirmed && <Check size={15} strokeWidth={3.5} />}
+          </span>
+          <span>
+            I hired, bought from or dealt directly with <strong>{target.providerName}</strong>.
+          </span>
+        </label>
+        {problem?.field === 'confirm' && (
+          <p className="pp-error" role="alert" style={{ marginTop: -6, marginBottom: 14 }}>
+            {problem.msg}
+          </p>
+        )}
+      </form>
+    </Pop>
   );
 };

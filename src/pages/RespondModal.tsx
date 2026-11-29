@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Clock, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Send, Store, Tag } from 'lucide-react';
 import { Provider, ServiceRequest } from '../types';
 import { request } from '../api/client';
-import { useEscapeToClose } from '../components/useEscapeToClose';
+import { Pop, PpField, PpNotice } from '../components/PopShell';
+import { naira, timeAgo } from '../utils/time';
 
 interface RespondModalProps {
   serviceRequest: ServiceRequest;
@@ -11,29 +13,37 @@ interface RespondModalProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const RespondModal: React.FC<RespondModalProps> = ({
-  serviceRequest,
-  myProviders,
-  onClose,
-  onSuccess,
-  onToast,
-}) => {
-  useEscapeToClose(onClose);
+const TYPE_LABEL: Record<string, string> = {
+  SERVICE: 'Service',
+  REQUEST: 'Service',
+  PRODUCT: 'Product',
+  PREOWNED_REQUEST: 'Used item wanted',
+  PREOWNED_SALE: 'For sale',
+};
+
+const TIPS = ['When I can do it: ', "What's included: ", 'How long it takes: ', 'Warranty: '];
+
+export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myProviders, onClose, onSuccess, onToast }) => {
   const approved = myProviders.filter(p => p.status === 'APPROVED');
   const [providerId, setProviderId] = useState(approved[0]?.id || myProviders[0]?.id || '');
   const [price, setPrice] = useState(serviceRequest.budget ? String(serviceRequest.budget) : '');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [problem, setProblem] = useState<{ field: 'profile' | 'message'; msg: string } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const canQuote = approved.length > 0;
+  const budget = serviceRequest.budget ? Number(serviceRequest.budget) : 0;
+  const priceChips = budget ? [Math.round(budget * 0.9), budget, Math.round(budget * 1.1)].filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [];
+
+  const handleSubmit = async (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
     if (!providerId) {
-      onToast('You must select an approved provider profile to submit offers', 'error');
+      setProblem({ field: 'profile', msg: 'Choose the profile you are quoting as.' });
       return;
     }
-
     if (!message.trim()) {
-      onToast('Please enter proposal details / message', 'error');
+      setProblem({ field: 'message', msg: 'Tell the customer how you can help.' });
+      document.getElementById('pp-quote-msg')?.focus();
       return;
     }
 
@@ -54,86 +64,187 @@ export const RespondModal: React.FC<RespondModalProps> = ({
     }
   };
 
+  const addTip = (prefix: string) => {
+    setProblem(null);
+    setMessage(m => (m.trim() ? `${m.replace(/\s+$/, '')}\n${prefix}` : prefix));
+    requestAnimationFrame(() => {
+      const ta = document.getElementById('pp-quote-msg') as HTMLTextAreaElement | null;
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    });
+  };
+
+  const chosen = myProviders.find(p => p.id === providerId);
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" style={{ maxWidth: 540 }}>
-        <button className="modal-close" onClick={onClose}>×</button>
-
-        <h2 style={{ margin: '0 0 10px 0', color: 'var(--brand-purple)' }}>
-          Submit Quote to Customer
-        </h2>
-
-        <div style={{ background: 'var(--warm-ivory)', padding: 12, borderRadius: 8, marginBottom: 16, fontSize: 13 }}>
-          <div><strong>Request:</strong> {serviceRequest.title}</div>
-          <div><strong>General Area:</strong> 📍 {serviceRequest.location_area || serviceRequest.location || 'LAUTECH Area'}</div>
-          {serviceRequest.budget && (
-            <div><strong>Customer Budget:</strong> ₦{Number(serviceRequest.budget).toLocaleString()}</div>
-          )}
-          <div style={{ marginTop: 6, fontSize: 11.5, color: '#6b7280' }}>
-            🔒 The customer's exact address is kept private. They will share it with you directly if they choose to go ahead.
-          </div>
-        </div>
-
-        {approved.length === 0 ? (
-          <div style={{ background: '#fef3c7', padding: 14, borderRadius: 8, color: '#92400e', marginBottom: 16, fontSize: 13 }}>
-            {myProviders.length === 0 ? (
-              <>⚠️ <strong>Provider profile needed:</strong> create a provider profile from your workspace before sending quotes.</>
+    <Pop
+      icon={<MessageSquareQuote size={24} />}
+      title="Send a quote"
+      sub="The customer gets your price and message, and can call or WhatsApp you."
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="pp-btn pp-btn-quiet" onClick={onClose} disabled={submitting}>
+            Cancel
+          </button>
+          <button type="submit" form="pp-quote-form" className="pp-btn pp-btn-main" disabled={submitting || !canQuote}>
+            {submitting ? (
+              <>
+                <span className="pp-spinner" aria-hidden="true" /> Sending…
+              </>
             ) : (
-              <>⏳ <strong>Profile under review:</strong> you can send quotes once the ECLAT CONNECT team approves your profile.</>
+              <>
+                <Send size={18} aria-hidden="true" /> Send quote
+              </>
             )}
-          </div>
-        ) : null}
+          </button>
+        </>
+      }
+    >
+      {/* What they are replying to */}
+      <div className="pp-summary">
+        <div className="pp-summary-tags">
+          <span className="pp-tag">
+            <Tag size={12} aria-hidden="true" /> {TYPE_LABEL[String(serviceRequest.request_type || 'SERVICE')] || 'Request'}
+          </span>
+          {(serviceRequest.category_name || serviceRequest.custom_category) && (
+            <span className="pp-tag">{serviceRequest.custom_category || serviceRequest.category_name}</span>
+          )}
+        </div>
+        <h3>{serviceRequest.title}</h3>
+        {serviceRequest.description && <p>{serviceRequest.description}</p>}
+        <div className="pp-summary-meta">
+          <span>
+            <MapPin size={14} aria-hidden="true" /> {serviceRequest.location_area || serviceRequest.location || 'Ogbomoso'}
+          </span>
+          {serviceRequest.created_at && (
+            <span>
+              <Clock size={14} aria-hidden="true" /> {timeAgo(serviceRequest.created_at)}
+            </span>
+          )}
+          {budget > 0 && (
+            <span>
+              Budget <b>{naira(budget)}</b>
+            </span>
+          )}
+        </div>
+        <div className="pp-private">
+          <Lock size={13} aria-hidden="true" /> Their exact address stays private until they choose you.
+        </div>
+      </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Select Your Approved Profile *</label>
-            <select required value={providerId} onChange={e => setProviderId(e.target.value)}>
-              <option value="">Choose profile</option>
-              {myProviders.map(p => (
-                <option key={p.id} value={p.id} disabled={p.status !== 'APPROVED'}>
-                  {p.name} ({p.status})
-                </option>
-              ))}
-            </select>
-          </div>
+      {!canQuote &&
+        (myProviders.length === 0 ? (
+          <PpNotice tone="warn" icon={<Store size={20} />} title="Set up your business profile first">
+            Customers only see quotes from approved businesses and professionals. Create your profile from your dashboard.
+          </PpNotice>
+        ) : (
+          <PpNotice tone="warn" icon={<Hourglass size={20} />} title="Your profile is being reviewed">
+            You can send quotes as soon as the ECLAT CONNECT team approves it. This usually takes a short while.
+          </PpNotice>
+        ))}
 
-          <div className="form-group">
-            <label>Offered Price in ₦ (Optional)</label>
+      <form id="pp-quote-form" onSubmit={handleSubmit}>
+        {/* Who is quoting */}
+        {myProviders.length > 0 && (
+          <PpField label="Quoting as" error={problem?.field === 'profile' ? problem.msg : null}>
+            {approved.length > 1 ? (
+              <div className="pp-choices" role="radiogroup" aria-label="Quoting as">
+                {myProviders.map(p => {
+                  const ok = p.status === 'APPROVED';
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={providerId === p.id}
+                      disabled={!ok}
+                      className={`pp-choice${providerId === p.id ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setProviderId(p.id);
+                        setProblem(null);
+                      }}
+                    >
+                      <span className="pp-radio" aria-hidden="true" />
+                      <span className="pp-choice-text">
+                        {p.name}
+                        <small>{ok ? 'Approved' : 'Under review'}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="pp-as">
+                <span className="pp-as-avatar" aria-hidden="true">
+                  {(chosen?.name || '?').trim().charAt(0).toUpperCase()}
+                </span>
+                <span>
+                  <strong>{chosen?.name}</strong>
+                  <small>{chosen?.status === 'APPROVED' ? 'Approved profile' : 'Under review'}</small>
+                </span>
+              </div>
+            )}
+          </PpField>
+        )}
+
+        <PpField label="Your price" htmlFor="pp-quote-price" note="Optional">
+          <div className="pp-input">
+            <span className="pp-naira" aria-hidden="true">
+              ₦
+            </span>
             <input
+              id="pp-quote-price"
               type="number"
               min="0"
+              inputMode="numeric"
               placeholder="e.g. 4500"
               value={price}
               onChange={e => setPrice(e.target.value)}
             />
           </div>
+          {priceChips.length > 0 && (
+            <div className="pp-chips" aria-label="Quick prices">
+              {priceChips.map(v => (
+                <button key={v} type="button" className={`pp-chip${Number(price) === v ? ' is-on' : ''}`} onClick={() => setPrice(String(v))}>
+                  {naira(v)}
+                  {v === budget ? ' · their budget' : ''}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="pp-hint">Leave it empty if you need to see the job first.</p>
+        </PpField>
 
-          <div className="form-group">
-            <label>Proposal Message & Turnaround Time *</label>
+        <PpField
+          label="Your message"
+          htmlFor="pp-quote-msg"
+          note={<span className="pp-counter">{message.length}/1000</span>}
+          error={problem?.field === 'message' ? problem.msg : null}
+        >
+          <div className={`pp-input is-area${problem?.field === 'message' ? ' is-bad' : ''}`}>
             <textarea
-              required
-              placeholder="Explain how you can help, materials provided, when you can arrive, and your warranty..."
+              id="pp-quote-msg"
+              maxLength={1000}
+              placeholder="How you can help, when you can start, what is included, and any warranty."
               value={message}
-              onChange={e => setMessage(e.target.value)}
-              style={{ minHeight: 90 }}
+              onChange={e => {
+                setMessage(e.target.value);
+                if (problem?.field === 'message') setProblem(null);
+              }}
             />
           </div>
-
-          <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button
-              type="submit"
-              className="btn-lime"
-              style={{ flex: 1, padding: '12px' }}
-              disabled={submitting || approved.length === 0}
-            >
-              {submitting ? 'Sending Offer...' : 'Send Quote to Customer →'}
-            </button>
-            <button type="button" className="btn-outline" onClick={onClose}>
-              Cancel
-            </button>
+          <div className="pp-chips" aria-label="Add to your message">
+            {TIPS.map(t => (
+              <button key={t} type="button" className="pp-chip is-soft" onClick={() => addTip(t)}>
+                <Plus size={13} aria-hidden="true" /> {t.replace(/:\s*$/, '')}
+              </button>
+            ))}
           </div>
-        </form>
-      </div>
-    </div>
+        </PpField>
+      </form>
+    </Pop>
   );
 };

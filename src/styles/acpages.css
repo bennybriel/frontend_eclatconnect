@@ -1019,7 +1019,7 @@
 .ap-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 3000; /* above the phone bottom menu (1000) and drawer (2000) */
   display: flex;
   align-items: center;
   justify-content: center;
