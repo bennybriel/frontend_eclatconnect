@@ -1,5 +1,5 @@
 import React from 'react';
-import { EclatLogo } from '../../components/EclatLogo';
+import { LegalLayout } from './LegalLayout';
 
 interface LegalPageProps {
   onNavigate: (page: string) => void;
@@ -7,62 +7,19 @@ interface LegalPageProps {
 
 export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
   return (
-    <div style={{ maxWidth: 920, margin: '0 auto', padding: '36px 16px 80px', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
-      {/* Header Breadcrumb & Branding */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <EclatLogo size={38} onClick={() => onNavigate('Home')} />
-          <div>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#4C016A' }}>
-              Privacy Policy
-            </h1>
-            <p style={{ margin: '3px 0 0', fontSize: 13, color: '#5e5963' }}>
-              ECLAT CONNECT · Official Production Document · Effective November 24, 2026
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('Home')}
-          style={{ background: '#FFFFFF', border: '1.5px solid #e6e0ea', color: '#242126', padding: '8px 16px', borderRadius: 10, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
-        >
-          ← Back to Homepage
-        </button>
-      </div>
-
-      {/* Main Content Card */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: 16,
-          padding: '36px 32px',
-          lineHeight: 1.75,
-          fontSize: 15,
-          color: '#242126',
-          boxShadow: '0 4px 18px rgba(36, 33, 38, 0.06)',
-          border: '1px solid #e6e0ea',
-        }}
-      >
+    <LegalLayout kind="privacy" title="Privacy Policy" effective="November 24, 2026" onNavigate={onNavigate}>
         {/* Executive Summary */}
-        <div
-          style={{
-            background: '#f3e9f7',
-            borderRadius: 10,
-            padding: '18px 22px',
-            marginBottom: 32,
-            borderLeft: '4px solid #4C016A',
-          }}
-        >
-          <strong style={{ color: '#4C016A', fontSize: 15, display: 'block', marginBottom: 6 }}>
+        <div className="lg-summary">
+          <strong className="lg-summary-title">
             Executive Privacy Summary
           </strong>
-          <p style={{ margin: 0, fontSize: 14, color: '#242126' }}>
+          <p>
             ECLAT CONNECT is committed to protecting the privacy of students, local residents, artisans, and business owners in Ogbomoso and the LAUTECH community. We only collect the information necessary to facilitate direct connections and verify accounts. <strong>We do not sell, rent, or trade your personal information to third parties.</strong>
           </p>
         </div>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             1. Introduction & Scope
           </h2>
           <p>
@@ -73,12 +30,12 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             2. Information We Collect
           </h2>
           <p>We collect information in the following categories to provide seamless local discovery:</p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>
               <strong>Account & Profile Information:</strong> When registering, we collect your full name, email address, cryptographic password hash, role classification (Customer, Vendor, Artisan), and verified Nigerian telephone/WhatsApp phone number.
             </li>
@@ -100,12 +57,12 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             3. How We Use Collected Information
           </h2>
           <p>Your information is used strictly for legitimate operational purposes:</p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>To display verified public provider listings and products to potential buyers in the LAUTECH and Ogbomoso community.</li>
             <li>To facilitate direct phone and WhatsApp communication between buyers and providers without hidden intermediary cuts.</li>
             <li>To send essential transactional notifications, OTP login codes, vendor approval confirmations, and security alerts.</li>
@@ -114,14 +71,14 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             4. WhatsApp Cloud API & Third-Party Service Providers
           </h2>
           <p>
             ECLAT CONNECT integrates with industry-standard, secure infrastructure partners:
           </p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>
               <strong>Meta WhatsApp Business Cloud API:</strong> We utilize Meta&apos;s enterprise WhatsApp Cloud API to deliver user-initiated inquiries, customer support interactions, and authorized administrative broadcasts. All messaging strictly complies with Meta’s WhatsApp Business Messaging Policy.
             </li>
@@ -135,28 +92,28 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           <p>These partners are contractually bound to handle your data securely and are prohibited from using your personal information for independent advertising.</p>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             5. Data Protection, Security & Storage
           </h2>
           <p>
             We deploy multiple layers of enterprise security to safeguard your personal data:
           </p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>All web communications are encrypted in transit using Transport Layer Security (TLS 1.3 / HTTPS).</li>
             <li>Passwords are hashed using one-way cryptographic algorithms with unique salts; plaintext passwords are never stored.</li>
             <li>Databases are hosted in isolated Docker container networks with strict role-based access control and prepared statement query parameterization to prevent SQL injection.</li>
           </ul>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             6. Information Sharing & Disclosure
           </h2>
           <p>
             <strong>We do not sell, rent, or trade your personal information.</strong> We only share information in the following situations:
           </p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>
               <strong>Public Profile Display:</strong> Information you voluntarily publish in your vendor profile (business name, category, location, phone, and WhatsApp contact) is visible to the public so customers can find and contact you.
             </li>
@@ -166,12 +123,12 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             7. Your Legal Rights (NDPA 2023)
           </h2>
           <p>Under the Nigeria Data Protection Act (NDPA) 2023, you have the right to:</p>
-          <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
+          <ul>
             <li>Request a copy of the personal information we hold about you.</li>
             <li>Update or correct inaccurate profile details at any time through your User Account dashboard.</li>
             <li>Request the deletion or deactivation of your account and associated listings.</li>
@@ -179,8 +136,8 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+        <section>
+          <h2>
             8. Policy Modifications
           </h2>
           <p>
@@ -189,19 +146,18 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
         </section>
 
         <section>
-          <h2 style={{ fontSize: 20, color: '#4C016A', marginTop: 0, marginBottom: 12, borderBottom: '1px solid #f0eaf4', paddingBottom: 6 }}>
+          <h2>
             9. Contact Information
           </h2>
           <p>For questions or requests regarding your personal data and privacy, please contact the ECLAT CONNECT administration team:</p>
-          <div style={{ background: '#F7F5F0', border: '1px solid #e6e0ea', borderRadius: 10, padding: '18px 22px', fontSize: 14 }}>
-            <div style={{ marginBottom: 6 }}><strong>Entity:</strong> ECLAT CONNECT Administration</div>
-            <div style={{ marginBottom: 6 }}><strong>Coverage:</strong> LAUTECH Campus & Ogbomoso Metropolis, Oyo State, Nigeria</div>
-            <div style={{ marginBottom: 6 }}><strong>Official WhatsApp:</strong> +234 814 472 5537</div>
-            <div style={{ marginBottom: 6 }}><strong>Email:</strong> support@eclatconnect.com</div>
-            <div><strong>Website:</strong> <a href="https://eclatconnect.com" style={{ color: '#4C016A', fontWeight: 600 }}>https://eclatconnect.com</a></div>
+          <div className="lg-contact">
+            <div><strong>Entity:</strong> ECLAT CONNECT Administration</div>
+            <div><strong>Coverage:</strong> LAUTECH Campus & Ogbomoso Metropolis, Oyo State, Nigeria</div>
+            <div><strong>Official WhatsApp:</strong> +234 814 472 5537</div>
+            <div><strong>Email:</strong> support@eclatconnect.com</div>
+            <div><strong>Website:</strong> <a href="https://eclatconnect.com">https://eclatconnect.com</a></div>
           </div>
         </section>
-      </div>
-    </div>
+    </LegalLayout>
   );
 };
