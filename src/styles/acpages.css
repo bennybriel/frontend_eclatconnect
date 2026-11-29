@@ -1,0 +1,1305 @@
+/* =====================================================================
+   Pages under My account ("ap-"): My requests, Quotes received, Saved
+   items, My reviews, Notifications. Same language as account.css: a
+   compact purple header, filter tabs, white cards, clear empty states.
+   ===================================================================== */
+
+.ap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+  color: var(--brand-charcoal);
+}
+
+@keyframes ap-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.ap > * {
+  animation: ap-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ap button,
+.ap-overlay button {
+  font-family: inherit;
+}
+
+.ap button:focus-visible,
+.ap a:focus-visible {
+  outline: 3px solid var(--brand-electric);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons ---------- */
+
+.ap button.ap-btn,
+.ap a.ap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.ap button.ap-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ap button.ap-btn-lime,
+.ap a.ap-btn-lime {
+  background: var(--brand-electric);
+  color: var(--brand-charcoal);
+}
+
+.ap button.ap-btn-lime:hover,
+.ap a.ap-btn-lime:hover {
+  background: #a9e40a;
+  color: var(--brand-charcoal);
+}
+
+.ap button.ap-btn-royal {
+  background: var(--brand-royal);
+  color: #fff;
+}
+
+.ap button.ap-btn-royal:hover {
+  background: #3a0152;
+  color: #fff;
+}
+
+.ap button.ap-btn-outline,
+.ap a.ap-btn-outline {
+  border-color: var(--line);
+  background: #fff;
+  color: var(--brand-royal);
+}
+
+.ap button.ap-btn-outline:hover,
+.ap a.ap-btn-outline:hover {
+  border-color: var(--brand-royal);
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.ap a.ap-btn-wa {
+  background: #1f9d55;
+  color: #fff;
+}
+
+.ap a.ap-btn-wa:hover {
+  background: #17834a;
+  color: #fff;
+}
+
+.ap button.ap-btn-ghost {
+  border-color: rgba(243, 254, 214, 0.35);
+  background: transparent;
+  color: var(--brand-sage);
+}
+
+.ap button.ap-btn-ghost:hover {
+  border-color: var(--brand-electric);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ap button.ap-btn-danger {
+  background: #b42318;
+  color: #fff;
+}
+
+.ap button.ap-btn-danger:hover {
+  background: #912018;
+  color: #fff;
+}
+
+.ap button.ap-btn-text-danger {
+  border-color: transparent;
+  background: transparent;
+  color: #b42318;
+}
+
+.ap button.ap-btn-text-danger:hover {
+  background: #fff1f0;
+  color: #b42318;
+}
+
+/* ---------- Header ---------- */
+
+.ap-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 18px 24px 22px;
+  border-radius: 26px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, #6a1290 0%, transparent 60%),
+    var(--brand-royal);
+  color: #fff;
+}
+
+.ap-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: -80px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 254, 214, 0.14);
+  background: rgba(243, 254, 214, 0.04);
+}
+
+.ap button.ap-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 0 0 12px -10px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-sage);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.ap button.ap-back:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.ap-head-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.ap-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--brand-electric);
+  color: var(--brand-royal);
+}
+
+.ap-head h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.ap-head p {
+  margin: 4px 0 0;
+  max-width: 56ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(243, 254, 214, 0.85);
+}
+
+.ap-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ap-head-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.ap-head-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 110px;
+  padding: 10px 14px;
+  border: 1px solid rgba(243, 254, 214, 0.16);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ap-head-stats dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(243, 254, 214, 0.8);
+}
+
+.ap-head-stats dd {
+  margin: 0 0 2px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* ---------- Tabs and toolbar ---------- */
+
+.ap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ap-tabs {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  scrollbar-width: none;
+}
+
+.ap-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ap button.ap-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ap button.ap-tab:hover {
+  background: #faf9fb;
+  color: var(--brand-charcoal);
+}
+
+.ap button.ap-tab.is-on,
+.ap button.ap-tab.is-on:hover {
+  background: var(--brand-royal);
+  color: #fff;
+}
+
+.ap-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f0edf3;
+  color: var(--brand-royal);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ap-tab.is-on .ap-tab-count {
+  background: var(--brand-electric);
+  color: var(--brand-charcoal);
+}
+
+.ap-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* ---------- Cards and lists ---------- */
+
+.ap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ap-card {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(30, 29, 27, 0.03), 0 8px 24px rgba(30, 29, 27, 0.04);
+}
+
+.ap-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ap-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ap-tag.is-sale {
+  background: var(--brand-sage);
+  color: #3d5c00;
+}
+
+.ap-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ap-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ap-status.is-open {
+  background: #e8f7ee;
+  color: #13794a;
+}
+
+.ap-status.is-closed {
+  background: #f2f1f4;
+  color: #5d5a63;
+}
+
+.ap-when {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.ap-card h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ap-desc {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ap-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ap-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #e8f7ee;
+  color: #13794a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ap-price {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.ap-price span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.ap-price strong {
+  display: block;
+  color: var(--brand-royal);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.ap-price em {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-electric);
+  color: var(--brand-charcoal);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.ap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f0edf3;
+}
+
+.ap-foot-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.ap-foot-note.is-good {
+  color: #13794a;
+}
+
+/* My requests */
+.ap-req-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.ap-req-body > div:first-child {
+  min-width: 0;
+}
+
+/* Quotes */
+.ap-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap-group + .ap-group {
+  margin-top: 8px;
+}
+
+.ap-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 2px 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ap-group-title span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ap-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ap-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.ap-who-text {
+  min-width: 0;
+}
+
+.ap-who-text strong {
+  display: block;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.ap-who-text span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.ap-verified {
+  color: #13794a !important;
+  font-weight: 700;
+}
+
+.ap-quote-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ap-message {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #faf9fb;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ap-quote.is-best {
+  border-color: #cfe98a;
+  box-shadow: 0 0 0 1px #cfe98a, 0 8px 24px rgba(30, 29, 27, 0.05);
+}
+
+/* Saved items */
+.ap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.ap-fav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ap-fav:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(76, 1, 106, 0.1);
+}
+
+.ap button.ap-fav-media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 170px;
+  padding: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 88% 8%, #5d0f80 0 70px, transparent 71px),
+    var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.ap-fav-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ap-fav-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.ap button.ap-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #e0245e;
+  box-shadow: 0 4px 12px rgba(18, 0, 28, 0.2);
+}
+
+.ap button.ap-heart:hover {
+  background: #fff;
+  color: #b3124a;
+  transform: scale(1.06);
+}
+
+.ap-fav-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.ap button.ap-fav-title {
+  padding: 0;
+  background: none;
+  color: var(--brand-charcoal);
+  text-align: left;
+}
+
+.ap button.ap-fav-title:hover {
+  background: none;
+  color: var(--brand-royal);
+}
+
+.ap-fav-title h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15.5px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ap-fav-price {
+  color: var(--brand-royal);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.ap-fav .ap-meta {
+  margin-top: 0;
+}
+
+.ap-fav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f0edf3;
+}
+
+.ap-fav-actions > .ap-btn {
+  flex: 1;
+}
+
+/* Reviews */
+.ap-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #f2b01e;
+}
+
+.ap-stars svg.is-off {
+  color: #ddd8e2;
+}
+
+.ap-review-score {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--brand-charcoal);
+}
+
+.ap-quote-text {
+  position: relative;
+  margin: 12px 0 0;
+  padding: 12px 14px 12px 16px;
+  border-left: 3px solid var(--brand-royal);
+  border-radius: 4px 14px 14px 4px;
+  background: #faf9fb;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Notifications */
+.ap-notes {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.ap-notes li + li {
+  border-top: 1px solid #f0edf3;
+}
+
+.ap-note {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap button.ap-note-main {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--brand-charcoal);
+  text-align: left;
+}
+
+.ap button.ap-note-main:hover {
+  background: #faf9fb;
+  color: var(--brand-charcoal);
+}
+
+.ap-note.is-unread button.ap-note-main {
+  background: #fbf8fd;
+}
+
+.ap-note-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.ap-note-icon.is-quote {
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+}
+
+.ap-note-icon.is-approved {
+  background: #e8f7ee;
+  color: #13794a;
+}
+
+.ap-note-icon.is-review {
+  background: #fff6dc;
+  color: #b07a00;
+}
+
+.ap-note-icon.is-welcome {
+  background: var(--brand-sage);
+  color: #3d5c00;
+}
+
+.ap-note-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ap-note-kind {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-royal);
+}
+
+.ap-note-msg {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ap-note.is-unread .ap-note-msg {
+  font-weight: 700;
+}
+
+.ap-note-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.ap-note-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand-royal);
+  font-weight: 800;
+}
+
+.ap-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #22a559;
+  box-shadow: 0 0 0 3px #e8f7ee;
+}
+
+.ap button.ap-note-read {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 6px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--brand-royal);
+}
+
+.ap button.ap-note-read:hover {
+  border-color: #22a559;
+  background: #e8f7ee;
+  color: #13794a;
+}
+
+.ap-day {
+  margin: 8px 4px -4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* ---------- Empty and loading ---------- */
+
+.ap-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 24px;
+  border: 1px dashed #d9cde3;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+}
+
+.ap-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 6px;
+  border-radius: 22px;
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.ap-empty h2 {
+  margin: 0;
+  color: var(--brand-royal);
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.ap-empty p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.ap-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ap-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap-skel span {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f2eff5 0%, #faf9fb 50%, #f2eff5 100%);
+  background-size: 200% 100%;
+  animation: ap-shimmer 1.2s linear infinite;
+}
+
+.ap-skel span:first-child {
+  width: 30%;
+}
+
+.ap-skel span:nth-child(2) {
+  width: 70%;
+  height: 18px;
+}
+
+.ap-skel span:last-child {
+  width: 50%;
+}
+
+@keyframes ap-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Confirm pop-up ---------- */
+
+.ap-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  margin: 0;
+  padding: 16px;
+  background: rgba(18, 0, 28, 0.5);
+  animation: ap-fade 0.2s ease both;
+}
+
+.ap.ap-overlay > * {
+  animation: ap-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ap-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.ap-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 30px 60px rgba(18, 0, 28, 0.35);
+}
+
+.ap-dialog h2 {
+  margin: 0 0 8px;
+  color: var(--brand-royal);
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.ap-dialog p {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.ap-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 760px) {
+  .ap-head {
+    padding: 14px 18px 18px;
+    border-radius: 22px;
+  }
+  .ap-head-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ap-head-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 15px;
+  }
+  .ap-head p {
+    font-size: 13.5px;
+  }
+  .ap-head-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .ap-head-actions .ap-btn {
+    flex: 1;
+  }
+  .ap-head-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ap-head-stats > div {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  .ap-head-stats dd {
+    font-size: 19px;
+  }
+  .ap-card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .ap-req-body {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ap-req-body .ap-price {
+    text-align: left;
+  }
+  .ap-foot .ap-btn {
+    flex: 1 1 auto;
+  }
+  .ap-foot-note {
+    flex-basis: 100%;
+  }
+  .ap-quote-top {
+    flex-direction: column;
+  }
+  .ap-quote-top .ap-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    padding-left: 58px;
+    text-align: left;
+  }
+  .ap-quote-top .ap-price em {
+    margin-top: 0;
+  }
+  .ap-tabs {
+    width: 100%;
+  }
+  .ap button.ap-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .ap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ap button.ap-fav-media {
+    height: 130px;
+  }
+  .ap-fav-body {
+    padding: 12px;
+  }
+  .ap-fav-title h3 {
+    font-size: 14.5px;
+  }
+  .ap button.ap-note-main {
+    padding: 12px 8px;
+  }
+  .ap-dialog-actions .ap-btn {
+    flex: 1;
+  }
+}
+
+/* Phones: saved items become compact rows, picture on the left */
+@media (max-width: 560px) {
+  .ap-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ap .ap-card.ap-fav {
+    flex-direction: row;
+    padding: 0;
+  }
+  .ap button.ap-fav-media {
+    flex: 0 0 116px;
+    width: 116px;
+    height: auto;
+    min-height: 132px;
+  }
+  .ap-fav-media svg {
+    width: 30px;
+    height: 30px;
+  }
+  .ap button.ap-heart {
+    top: 8px;
+    right: auto;
+    left: 70px;
+    width: 38px;
+    height: 38px;
+  }
+  .ap-fav-badge {
+    display: none;
+  }
+  .ap-fav-body {
+    min-width: 0;
+    gap: 4px;
+    padding: 12px;
+  }
+  .ap-fav .ap-meta {
+    gap: 2px 10px;
+    font-size: 12.5px;
+  }
+  .ap-fav-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .ap-fav-actions > .ap-btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap > *,
+  .ap-overlay,
+  .ap-skel span {
+    animation: none !important;
+  }
+}
+
+/* Reserved / Sold, shown in the card text on phones where the photo badge is hidden */
+.ap-fav-state {
+  display: none;
+  width: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fff6dc;
+  color: #8a5a00;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@media (max-width: 560px) {
+  .ap-fav-state {
+    display: inline-block;
+  }
+}
+
+@media (max-width: 560px) {
+  /* The photo and the title open the item, so the row keeps just the contact buttons */
+  .ap .ap-fav-actions > button.ap-btn {
+    display: none;
+  }
+  .ap-fav-actions > * {
+    flex: 1;
+    min-width: 0;
+  }
+  .ap-fav-actions:empty {
+    display: none;
+  }
+}
+
+/* A short footer (date + one small action) stays on one line on phones too */
+@media (max-width: 760px) {
+  .ap-foot.is-inline .ap-foot-note {
+    flex-basis: auto;
+  }
+  .ap .ap-foot.is-inline .ap-btn {
+    flex: 0 0 auto;
+  }
+}
+
+/* Phones: give the notification text more room */
+@media (max-width: 560px) {
+  .ap .ap-card.ap-notes {
+    padding: 4px;
+  }
+  .ap button.ap-note-main {
+    gap: 10px;
+    padding: 12px 6px 12px 8px;
+  }
+  .ap-note-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .ap-note-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ap-note-msg {
+    font-size: 13.5px;
+  }
+  .ap-note.is-unread .ap-note-msg {
+    font-weight: 600;
+  }
+  .ap button.ap-note-read {
+    width: 36px;
+    height: 36px;
+    margin-right: 4px;
+  }
+}
+
+/* The shared availability badge is 11px; keep it readable on the photo */
+.ap-fav-badge span {
+  font-size: 12px !important;
+}

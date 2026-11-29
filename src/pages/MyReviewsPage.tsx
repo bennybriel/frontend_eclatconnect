@@ -1,19 +1,30 @@
 import React, { useState, useEffect } from 'react';
+import { Clock, Star, Store, Trash2 } from 'lucide-react';
 import { Review } from '../types';
 import { request } from '../api/client';
+import { ApConfirm, ApEmpty, ApHead, ApSkeleton } from '../components/AccountShell';
+import { timeAgo } from '../utils/time';
 
 interface MyReviewsPageProps {
   onNavigate: (page: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export const MyReviewsPage: React.FC<MyReviewsPageProps> = ({
-  onNavigate,
-  onToast,
-}) => {
+const Stars: React.FC<{ value: number }> = ({ value }) => (
+  <span className="ap-stars" role="img" aria-label={`${value} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map(i => (
+      <Star key={i} size={17} fill={i <= value ? 'currentColor' : 'none'} className={i <= value ? '' : 'is-off'} aria-hidden="true" />
+    ))}
+  </span>
+);
+
+const TYPE_LABEL: Record<string, string> = { BUSINESS: 'Business', VENDOR: 'Business', PROFESSIONAL: 'Professional', ARTISAN: 'Professional' };
+
+export const MyReviewsPage: React.FC<MyReviewsPageProps> = ({ onNavigate, onToast }) => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Review | null>(null);
 
   const fetchReviews = async () => {
     setLoading(true);
@@ -29,10 +40,10 @@ export const MyReviewsPage: React.FC<MyReviewsPageProps> = ({
 
   useEffect(() => {
     fetchReviews();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this review?')) return;
     setDeletingId(id);
     try {
       await request(`/reviews/${id}`, 'DELETE');
@@ -42,101 +53,102 @@ export const MyReviewsPage: React.FC<MyReviewsPageProps> = ({
       onToast(err.message || 'Could not delete review', 'error');
     } finally {
       setDeletingId(null);
+      setToDelete(null);
     }
   };
 
+  const average = reviews.length ? reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length : 0;
+
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto', padding: '0 12px' }}>
-      {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, color: 'var(--brand-purple)' }}>⭐ My Reviews & Ratings</h1>
-          <p style={{ margin: '4px 0 0 0', color: 'var(--text-muted)', fontSize: 13.5 }}>
-            Reviews and feedback you have shared with campus vendors and artisans.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn-outline btn-sm" onClick={() => onNavigate('Businesses')}>
-            Explore Businesses
+    <section className="ap" aria-labelledby="ap-title">
+      <ApHead
+        icon={<Star size={26} />}
+        title="My reviews"
+        sub="Ratings you have left for businesses and professionals. Honest reviews help everyone on campus choose well."
+        onBack={() => onNavigate('Account')}
+        actions={
+          <button type="button" className="ap-btn ap-btn-ghost" onClick={() => onNavigate('Responses')}>
+            <Star size={16} aria-hidden="true" /> Review someone
           </button>
-          <button className="btn-secondary btn-sm" onClick={() => onNavigate('Account')}>
-            ← Account
-          </button>
-        </div>
-      </div>
+        }
+        stats={
+          reviews.length
+            ? [
+                { value: reviews.length, label: reviews.length === 1 ? 'Review' : 'Reviews' },
+                { value: `${average.toFixed(1)} / 5`, label: 'Average you gave' },
+              ]
+            : undefined
+        }
+      />
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
-          Loading your reviews...
-        </div>
+        <ApSkeleton rows={2} />
       ) : reviews.length === 0 ? (
-        <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 12, padding: '40px 24px', textAlign: 'center' }}>
-          <div style={{ fontSize: 44, marginBottom: 12 }}>✍️</div>
-          <h3 style={{ margin: '0 0 8px 0' }}>No Reviews Yet</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: 14, maxWidth: 460, margin: '0 auto 20px auto' }}>
-            When you purchase from a local business or hire an artisan, leave a review to help fellow community members find top-rated services!
-          </p>
-          <button className="btn-lime" onClick={() => onNavigate('Businesses')}>
-            Browse Campus Providers
+        <ApEmpty
+          icon={<Star size={30} />}
+          title="No reviews yet"
+          text="After a provider helps you, open Quotes received and tap Review. It takes a few seconds and helps other students find good people."
+        >
+          <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Responses')}>
+            Go to quotes received
           </button>
-        </div>
+          <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Businesses')}>
+            <Store size={16} aria-hidden="true" /> Browse providers
+          </button>
+        </ApEmpty>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="ap-list">
           {reviews.map(r => (
-            <div
-              key={r.id}
-              className="item-card"
-              style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 18 }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span className="card-badge" style={{ background: 'rgba(76, 1, 106, 0.08)', color: 'var(--brand-purple)', fontWeight: 600 }}>
-                      {r.provider_type || 'PROVIDER'}
-                    </span>
-                    {r.category_name && (
-                      <span className="card-badge">{r.category_name}</span>
-                    )}
-                  </div>
-
-                  <h3 style={{ margin: '2px 0 6px 0', fontSize: 17, color: 'var(--charcoal)' }}>
-                    {r.provider_name || 'Campus Provider'}
-                  </h3>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <span style={{ color: '#eab308', fontSize: 16 }}>
-                      {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
-                    </span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#854d0e' }}>
-                      {r.rating}.0 / 5.0
-                    </span>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      • {new Date(r.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+            <article key={r.id} className="ap-card">
+              <div className="ap-quote-top">
+                <div className="ap-who">
+                  <span className="ap-avatar" aria-hidden="true">
+                    {(r.provider_name || 'P').trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div className="ap-who-text">
+                    <strong>{r.provider_name || 'Provider'}</strong>
+                    <span>
+                      {[TYPE_LABEL[String(r.provider_type || '').toUpperCase()], r.category_name].filter(Boolean).join(' · ') || 'Provider'}
                     </span>
                   </div>
-
-                  {r.comment && (
-                    <p style={{ margin: '6px 0 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.5, background: '#f8fafc', padding: '10px 14px', borderRadius: 6, borderLeft: '3px solid var(--brand-purple)' }}>
-                      "{r.comment}"
-                    </p>
-                  )}
                 </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-                  <button
-                    className="btn-outline btn-sm"
-                    style={{ color: '#dc2626', borderColor: '#fca5a5', padding: '4px 10px', fontSize: 12 }}
-                    disabled={deletingId === r.id}
-                    onClick={() => handleDelete(r.id)}
-                  >
-                    {deletingId === r.id ? 'Deleting...' : '🗑️ Delete'}
-                  </button>
+                <div className="ap-row">
+                  <Stars value={Number(r.rating) || 0} />
+                  <span className="ap-review-score">{Number(r.rating) || 0}/5</span>
                 </div>
               </div>
-            </div>
+
+              {r.comment && <p className="ap-quote-text">{r.comment}</p>}
+
+              <div className="ap-foot is-inline">
+                <span className="ap-foot-note">
+                  <Clock size={14} aria-hidden="true" /> {timeAgo(r.created_at)}
+                </span>
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-text-danger"
+                  disabled={deletingId === r.id}
+                  onClick={() => setToDelete(r)}
+                >
+                  <Trash2 size={16} aria-hidden="true" /> Delete
+                </button>
+              </div>
+            </article>
           ))}
         </div>
       )}
-    </div>
+
+      {toDelete && (
+        <ApConfirm
+          title="Delete this review?"
+          text={`Your review of ${toDelete.provider_name || 'this provider'} will be removed for good. You cannot undo this.`}
+          confirmLabel="Delete review"
+          danger
+          busy={deletingId === toDelete.id}
+          onConfirm={() => handleDelete(toDelete.id)}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
+    </section>
   );
 };

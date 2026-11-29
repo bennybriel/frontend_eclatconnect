@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NotificationItem } from '../types';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { ArrowRight, BadgeCheck, Bell, MessageSquareQuote, Star } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Bell, Check, CheckCheck, ChevronRight, LayoutDashboard, Megaphone, MessageSquareQuote, Settings, Sparkles, Star } from 'lucide-react';
+import { ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
+import { dayGroup, timeAgo } from '../utils/time';
 import { FlowBrand } from '../components/FlowBrand';
 import '../styles/flows.css';
 
@@ -20,6 +22,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   onToast,
 }) => {
   const { user, isAdmin, isVendor } = useAuth();
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const handleMarkRead = async (id: string) => {
     try {
       await request(`/me/notifications/${id}/read`, 'PATCH');
@@ -58,25 +61,19 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     }
   };
 
-  const getEventBadge = (eventKey?: string) => {
-    if (!eventKey) return null;
-    if (eventKey.includes('RESPONSE')) {
-      return <span style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 7px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>💬 Quote / Offer</span>;
-    }
-    if (eventKey.includes('REQUEST')) {
-      return <span style={{ background: '#dbeafe', color: '#1e40af', padding: '2px 7px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>📢 Request Update</span>;
-    }
-    if (eventKey.includes('APPROVED') || eventKey.includes('ACTIVATED')) {
-      return <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 7px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>✓ Verified Status</span>;
-    }
-    if (eventKey.includes('REVIEW')) {
-      return <span style={{ background: '#fef3c7', color: '#b45309', padding: '2px 7px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>⭐ Customer Review</span>;
-    }
-    if (eventKey.includes('WELCOME')) {
-      return <span style={{ background: '#f3e8ff', color: '#6b21a8', padding: '2px 7px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>🎉 Welcome</span>;
-    }
-    return null;
+  /** What kind of update this is, for its icon and label */
+  const kindOf = (eventKey?: string): { key: string; label: string; icon: React.ReactNode } => {
+    const k = String(eventKey || '').toUpperCase();
+    if (k.includes('RESPONSE')) return { key: 'quote', label: 'New quote', icon: <MessageSquareQuote size={20} /> };
+    if (k.includes('APPROVED') || k.includes('ACTIVATED')) return { key: 'approved', label: 'Approved', icon: <BadgeCheck size={20} /> };
+    if (k.includes('REVIEW')) return { key: 'review', label: 'Review', icon: <Star size={20} /> };
+    if (k.includes('WELCOME')) return { key: 'welcome', label: 'Welcome', icon: <Sparkles size={20} /> };
+    if (k.includes('REQUEST')) return { key: 'request', label: 'Request update', icon: <Megaphone size={20} /> };
+    return { key: 'other', label: 'Update', icon: <Bell size={20} /> };
   };
+
+  const linkText = (t?: string) =>
+    t === 'REQUEST' ? 'View request' : t === 'RESPONSE' ? 'View quotes' : t === 'PROVIDER' ? 'View provider' : t === 'REVIEW' ? 'View reviews' : 'Open';
 
   if (!user) {
     const samples = [
@@ -140,152 +137,127 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     );
   }
 
+  const isUserAdmin = isAdmin || user?.role === 'ADMIN' || user?.role === 'ADMINISTRATOR';
+  const isUserProvider = isVendor || user?.role === 'VENDOR' || user?.role === 'ARTISAN';
+  const shown = filter === 'unread' ? notifications.filter(n => !n.read_at) : notifications;
+  const sorted = [...shown].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const days = (['Today', 'This week', 'Earlier'] as const)
+    .map(d => ({ day: d, items: sorted.filter(n => dayGroup(n.created_at) === d) }))
+    .filter(g => g.items.length);
+
+  let emptyDescription = 'You will get an update here when providers reply to your requests.';
+  if (isUserAdmin) emptyDescription = 'You will get updates about provider applications, reports and activity on the platform.';
+  else if (isUserProvider) emptyDescription = 'You will get updates about customer requests, enquiries and your listings.';
+
   return (
-    <div style={{ maxWidth: 780, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <div>
-          <h1 style={{ margin: 0 }}>Notifications</h1>
-          <p style={{ margin: '4px 0 0 0', color: 'var(--text-muted)', fontSize: 13.5 }}>
-            Multi-channel alerts for quotes received, vendor approvals, and request updates.
-          </p>
+    <section className="ap" aria-labelledby="ap-title">
+      <ApHead
+        icon={<Bell size={26} />}
+        title="Notifications"
+        sub="Quotes on your requests, replies from providers and updates to your account."
+        onBack={() => onNavigate('Account')}
+        actions={
+          <>
+            {unreadCount > 0 && (
+              <button type="button" className="ap-btn ap-btn-lime" onClick={handleMarkAllRead}>
+                <CheckCheck size={17} aria-hidden="true" /> Mark all as read
+              </button>
+            )}
+            {isAdmin && (
+              <button type="button" className="ap-btn ap-btn-ghost" onClick={() => onNavigate('Admin')}>
+                <Settings size={16} aria-hidden="true" /> Manage messages
+              </button>
+            )}
+          </>
+        }
+      />
+
+      {notifications.length > 0 && (
+        <div className="ap-toolbar">
+          <ApTabs<'all' | 'unread'>
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All', count: notifications.length },
+              { value: 'unread', label: 'Unread', count: unreadCount },
+            ]}
+          />
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {isAdmin && (
-            <button className="btn-outline btn-sm" onClick={() => onNavigate('Admin')}>
-              ⚙️ Manage Notification Messages
+      )}
+
+      {notifications.length === 0 ? (
+        <ApEmpty icon={<Bell size={30} />} title="No notifications yet" text={emptyDescription}>
+          {isUserAdmin ? (
+            <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Admin')}>
+              <LayoutDashboard size={16} aria-hidden="true" /> Admin dashboard
             </button>
+          ) : isUserProvider ? (
+            <>
+              <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Requests')}>
+                See customer requests
+              </button>
+              <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Vendor Workspace')}>
+                <LayoutDashboard size={16} aria-hidden="true" /> My dashboard
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="ap-btn ap-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+                Post what I need
+              </button>
+              <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Home')}>
+                Browse the marketplace
+              </button>
+            </>
           )}
-          {unreadCount > 0 && (
-            <button className="btn-outline btn-sm" onClick={handleMarkAllRead}>
-              ✓ Mark All Read
-            </button>
-          )}
-          <button className="btn-outline btn-sm" onClick={() => onNavigate('Account')}>
-            Dashboard
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {notifications.map(n => (
-          <div
-            key={n.id}
-            className="item-card"
-            style={{
-              background: n.read_at ? '#fff' : '#f0fdf4',
-              borderColor: n.read_at ? 'var(--border)' : '#86efac',
-              padding: '16px 20px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
-                  {getEventBadge(n.event_key)}
-                  <span className="card-badge" style={{ background: '#f3f4f6', color: '#555', fontSize: 11 }}>
-                    {n.channel || 'IN_APP'}
-                  </span>
-                  {!n.read_at && (
-                    <span style={{ fontSize: 11, color: '#16a34a', fontWeight: 700, background: '#dcfce7', padding: '1px 6px', borderRadius: 10 }}>
-                      New
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ fontSize: 14, color: '#222', lineHeight: 1.6, margin: '4px 0 8px', whiteSpace: 'pre-line' }}>
-                  {n.message}
-                </div>
-
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <small style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                    🕒 {new Date(n.created_at).toLocaleString()}
-                  </small>
-
-                  {n.link_type && (
+        </ApEmpty>
+      ) : sorted.length === 0 ? (
+        <ApEmpty icon={<CheckCheck size={30} />} title="You are all caught up" text="No unread notifications. New ones will show up here." />
+      ) : (
+        days.map(group => (
+          <React.Fragment key={group.day}>
+            <h2 className="ap-day">{group.day}</h2>
+            <ul className="ap-card ap-notes">
+              {group.items.map(n => {
+                const kind = kindOf(n.event_key);
+                const unread = !n.read_at;
+                return (
+                  <li key={n.id} className={`ap-note${unread ? ' is-unread' : ''}`}>
                     <button
                       type="button"
-                      onClick={() => handleActionClick(n)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--brand-purple)',
-                        fontWeight: 700,
-                        fontSize: 12.5,
-                        cursor: 'pointer',
-                        padding: 0,
-                        textDecoration: 'underline',
-                      }}
+                      className="ap-note-main"
+                      onClick={() => (n.link_type ? handleActionClick(n) : unread && handleMarkRead(n.id))}
                     >
-                      {n.link_type === 'REQUEST' ? 'View Request Details →' :
-                       n.link_type === 'RESPONSE' ? 'View Quotes & Offers →' :
-                       n.link_type === 'PROVIDER' ? 'View Provider Profile →' :
-                       n.link_type === 'REVIEW' ? 'View Reviews →' : 'View Details →'}
+                      <span className={`ap-note-icon is-${kind.key}`} aria-hidden="true">
+                        {kind.icon}
+                      </span>
+                      <span className="ap-note-text">
+                        <span className="ap-note-kind">{kind.label}</span>
+                        <span className="ap-note-msg">{n.message}</span>
+                        <span className="ap-note-foot">
+                          <span>{timeAgo(n.created_at)}</span>
+                          {n.link_type && (
+                            <span className="ap-note-link">
+                              {linkText(n.link_type)} <ChevronRight size={14} aria-hidden="true" />
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      {unread && <span className="ap-dot" aria-label="Unread" />}
                     </button>
-                  )}
-                </div>
-              </div>
-
-              {!n.read_at && (
-                <button
-                  className="btn-outline btn-sm"
-                  style={{ whiteSpace: 'nowrap', fontSize: 12 }}
-                  onClick={() => handleMarkRead(n.id)}
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {notifications.length === 0 && (() => {
-          const isUserAdmin = isAdmin || user?.role === 'ADMIN' || user?.role === 'ADMINISTRATOR';
-          const isUserProvider = isVendor || user?.role === 'VENDOR' || user?.role === 'ARTISAN';
-
-          let emptyDescription = 'You will receive updates when providers respond to your requests.';
-          if (isUserAdmin) {
-            emptyDescription = 'You will receive updates about provider applications, reports and platform activity.';
-          } else if (isUserProvider) {
-            emptyDescription = 'You will receive updates about customer requests, enquiries and your listings.';
-          }
-
-          return (
-            <div style={{ textAlign: 'center', padding: '60px 20px', background: '#fff', borderRadius: 12, border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>🔔</div>
-              <h3 style={{ margin: '0 0 8px', color: 'var(--brand-purple)', fontSize: 18 }}>No Notifications Yet</h3>
-              <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 14.5, maxWidth: 480, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.55 }}>
-                {emptyDescription}
-              </p>
-              <div style={{ marginTop: 20, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                {isUserAdmin ? (
-                  <>
-                    <button className="btn-lime" onClick={() => onNavigate('Admin')}>
-                      Go to Admin Dashboard →
-                    </button>
-                  </>
-                ) : isUserProvider ? (
-                  <>
-                    <button className="btn-lime" onClick={() => onNavigate('Requests')}>
-                      Explore Customer Requests →
-                    </button>
-                    <button className="btn-outline" onClick={() => onNavigate('Vendor Workspace')}>
-                      Vendor Workspace →
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="btn-lime" onClick={() => onNavigate('Post What I Need')}>
-                      Post What I Need →
-                    </button>
-                    <button className="btn-outline" onClick={() => onNavigate('Home')}>
-                      Browse Marketplace →
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })()}
-      </div>
-    </div>
+                    {unread && (
+                      <button type="button" className="ap-note-read" onClick={() => handleMarkRead(n.id)} aria-label="Mark as read" title="Mark as read">
+                        <Check size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </React.Fragment>
+        ))
+      )}
+    </section>
   );
 };
