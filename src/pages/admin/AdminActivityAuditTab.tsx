@@ -1,128 +1,115 @@
 import React, { useState } from 'react';
+import { FileClock, Globe, RefreshCw, Search, UserRound } from 'lucide-react';
 import { ActivityLog } from '../../types';
+import { AdmSearch, StatusPill, dateTime } from './adminShared';
 
 interface AdminActivityAuditTabProps {
   logs: ActivityLog[];
   onRefresh: () => void;
 }
 
+const MODULES = ['AUTH', 'REQUEST', 'LISTINGS', 'ADMIN', 'WHATSAPP'];
+const MODULE_LABEL: Record<string, string> = { AUTH: 'Sign-in', REQUEST: 'Requests', LISTINGS: 'Listings', ADMIN: 'Admin', WHATSAPP: 'WhatsApp' };
+
 export const AdminActivityAuditTab: React.FC<AdminActivityAuditTabProps> = ({ logs, onRefresh }) => {
   const [filterModule, setFilterModule] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(50);
 
-  const filtered = logs.filter(l => {
-    if (filterModule && l.module !== filterModule) return false;
-    if (filterStatus && l.status !== filterStatus) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      return (
-        (l.action && l.action.toLowerCase().includes(q)) ||
-        (l.actor_email && l.actor_email.toLowerCase().includes(q)) ||
-        (l.details && l.details.toLowerCase().includes(q)) ||
-        (l.ip_address && l.ip_address.includes(q))
-      );
-    }
-    return true;
-  });
+  const filtered = logs
+    .filter(l => {
+      if (filterModule && l.module !== filterModule) return false;
+      if (filterStatus && l.status !== filterStatus) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return (
+          (l.action && l.action.toLowerCase().includes(q)) ||
+          (l.actor_email && l.actor_email.toLowerCase().includes(q)) ||
+          (l.details && l.details.toLowerCase().includes(q)) ||
+          (l.ip_address && l.ip_address.includes(q))
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  const failed = logs.filter(l => l.status && l.status !== 'SUCCESS').length;
 
   return (
-    <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <div>
-          <h3 style={{ margin: 0 }}>System-Wide Activity & Audit Trail</h3>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-            Every mutating API request, authentication attempt, WhatsApp interaction, and admin operation is logged here.
-          </p>
+    <div className="adm-stack">
+      <div className="adm-toolbar">
+        <div className="vd-seg" role="tablist" aria-label="Area">
+          <button type="button" role="tab" aria-selected={!filterModule} className={!filterModule ? 'is-on' : ''} onClick={() => setFilterModule('')}>
+            All
+          </button>
+          {MODULES.map(m => (
+            <button key={m} type="button" role="tab" aria-selected={filterModule === m} className={filterModule === m ? 'is-on' : ''} onClick={() => setFilterModule(m)}>
+              {MODULE_LABEL[m]}
+            </button>
+          ))}
         </div>
-        <button className="btn-sm" onClick={onRefresh} style={{ background: '#f3f4f6' }}>
-          🔄 Refresh Log
-        </button>
-      </div>
-
-      {/* Filter Controls */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginBottom: 16 }}>
-        <input
-          placeholder="Filter by action or actor..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13 }}
-        />
-        <select
-          value={filterModule}
-          onChange={e => setFilterModule(e.target.value)}
-          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13 }}
-        >
-          <option value="">All Modules</option>
-          <option value="AUTH">AUTH</option>
-          <option value="REQUEST">REQUEST</option>
-          <option value="LISTINGS">LISTINGS</option>
-          <option value="ADMIN">ADMIN</option>
-          <option value="WHATSAPP">WHATSAPP</option>
-        </select>
-        <select
-          value={filterStatus}
-          onChange={e => setFilterStatus(e.target.value)}
-          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13 }}
-        >
-          <option value="">All Statuses</option>
-          <option value="SUCCESS">SUCCESS</option>
-          <option value="FAILED">FAILED</option>
-          <option value="BLOCKED">BLOCKED</option>
-        </select>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {filtered.map(log => (
-          <div
-            key={log.id}
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: '1px solid var(--border)',
-              background: log.status === 'FAILED' ? '#fef2f2' : '#fafafa',
-              fontSize: 13,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <div>
-                <strong>{log.action}</strong>
-                <span className="card-badge" style={{ marginLeft: 8, fontSize: 11 }}>{log.module}</span>
-                <span className="card-badge" style={{ background: '#eee', color: '#555', fontSize: 11 }}>
-                  {log.actor_role || 'ANONYMOUS'}
-                </span>
-              </div>
-              <span
-                className="card-badge"
-                style={{
-                  background: log.status === 'SUCCESS' ? '#dcfce7' : '#fee2e2',
-                  color: log.status === 'SUCCESS' ? '#166534' : '#991b1b',
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
-              >
-                {log.status}
-              </span>
-            </div>
-
-            <div style={{ color: '#444', margin: '4px 0' }}>
-              {log.details || 'No additional details provided'}
-            </div>
-
-            <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4 }}>
-              <span>Actor: {log.actor_email || log.actor_id || 'System/Guest'}</span>
-              <span>IP: {log.ip_address || '127.0.0.1'}</span>
-              <span>Timestamp: {new Date(log.created_at).toLocaleString()}</span>
-            </div>
+        <div className="adm-toolbar-right">
+          <div className="vd-seg" role="group" aria-label="Result">
+            {[
+              ['', 'Any result'],
+              ['FAILED', 'Failed'],
+              ['BLOCKED', 'Blocked'],
+            ].map(([v, l]) => (
+              <button key={v || 'any'} type="button" className={filterStatus === v ? 'is-on' : ''} aria-pressed={filterStatus === v} onClick={() => setFilterStatus(v)}>
+                {l}
+                {v === 'FAILED' && failed > 0 ? <span>{failed}</span> : null}
+              </button>
+            ))}
           </div>
-        ))}
-
-        {filtered.length === 0 && (
-          <p style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-            No activity logs match the selected filters.
-          </p>
-        )}
+          <AdmSearch value={search} onChange={setSearch} placeholder="Search action, person, details or IP" icon={<Search size={16} aria-hidden="true" />} />
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onRefresh}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh
+          </button>
+        </div>
       </div>
+
+      {filtered.length === 0 ? (
+        <section className="vd-card adm-soon">
+          <span className="vd-empty-icon" aria-hidden="true">
+            <FileClock size={28} />
+          </span>
+          <h2>No activity found</h2>
+          <p>Nothing matches these filters.</p>
+        </section>
+      ) : (
+        <div className="vd-card adm-log-card">
+          <ul className="adm-log">
+            {filtered.slice(0, limit).map(log => (
+              <li key={log.id} className={log.status && log.status !== 'SUCCESS' ? 'is-bad' : ''}>
+                <div className="adm-log-top">
+                  <strong>{log.action}</strong>
+                  <span className="adm-type">{MODULE_LABEL[log.module] || log.module}</span>
+                  <StatusPill status={log.status} />
+                  <span className="adm-log-time">{dateTime(log.created_at)}</span>
+                </div>
+                {log.details && <p>{log.details}</p>}
+                <div className="adm-log-meta">
+                  <span>
+                    <UserRound size={13} aria-hidden="true" /> {log.actor_email || log.actor_id || 'Guest'}
+                    {log.actor_role ? ` · ${log.actor_role}` : ''}
+                  </span>
+                  {log.ip_address && (
+                    <span>
+                      <Globe size={13} aria-hidden="true" /> {log.ip_address}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {filtered.length > limit && (
+            <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={() => setLimit(l => l + 50)}>
+              Show more ({filtered.length - limit} left)
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
