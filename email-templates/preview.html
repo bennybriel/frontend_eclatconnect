@@ -1,0 +1,703 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ECLAT CONNECT email templates</title></head><body style="margin:0;padding:32px;background:#F7F6F9;"><h1 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;">ECLAT CONNECT email templates</h1><p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4A4750;">Sample values filled in. Each template file uses {{placeholders}} instead.</p><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">verify-email.html <small style="color:#4A4750;font-weight:600;">AUTH_VERIFY_EMAIL</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Confirm your email for ECLAT CONNECT</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> Right after sign-up (every role), and when someone taps &quot;Resend email&quot;.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> code, expires_in_hours, first_name, support_email, verify_url, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Confirm your email for ECLAT CONNECT&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Tap the button or use the 6-digit code to confirm your email.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#4C016A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Confirm your email&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;One quick step, Tunde&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Thanks for joining ECLAT CONNECT. Please confirm this is your email so we can keep your account safe and reach you about requests, quotes and reviews.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/?activate=SAMPLE&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Confirm my email&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;&lt;p style=&quot;margin:14px 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.65;color:#4A4750;&quot;&gt;Or enter this code on the website:&lt;/p&gt;&lt;p style=&quot;margin:0 0 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:30px;font-weight:900;letter-spacing:8px;color:#4C016A;&quot;&gt;482913&lt;/p&gt;&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;The link and code expire in 24 hours. If you did not create this account, you can ignore this email.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">welcome-provider.html <small style="color:#4A4750;font-weight:600;">PROVIDER_WELCOME</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Welcome to ECLAT CONNECT, Tunde Electricals is set up</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> Right after a vendor or artisan signs up.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_label, dashboard_url, deadline_date, first_name, missing_items_list, role_label, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Welcome to ECLAT CONNECT, Tunde Electricals is set up&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Finish your profile within 14 days so our team can review it.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#4C016A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Artisan account&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Welcome, Tunde. Tunde Electricals is on ECLAT CONNECT.&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Your artisan dashboard is ready. Before customers can find you, our team reviews every profile, and we can only review it once it is complete.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:18px 0;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td style=&quot;background:#FFF8E6;border-left:4px solid #7A4D00;border-radius:6px 14px 14px 6px;padding:14px 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.6;color:#7A4D00;&quot;&gt;&lt;strong&gt;Finish your profile by 14 December 2026&lt;/strong&gt; (14 days from today). Profiles that are not complete by then are suspended, and reactivating a suspended account needs a reactivation fee through customer support.&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;&lt;p style=&quot;margin:6px 0 4px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;&lt;strong&gt;What to add:&lt;/strong&gt;&lt;/p&gt;&lt;ul style=&quot;margin:0 0 6px;padding-left:20px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.8;color:#1E1D1B;&quot;&gt;&lt;li&gt;Your main skill&lt;/li&gt;&lt;li&gt;WhatsApp number&lt;/li&gt;&lt;li&gt;A landmark customers know&lt;/li&gt;&lt;li&gt;A photo of you or your work&lt;/li&gt;&lt;/ul&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Complete my profile&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:8px 0 6px;&quot;&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;1&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Complete your profile&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Every item marked in red on your dashboard&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;2&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;We review it&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Our team checks every profile before it goes live&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;3&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Get found&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Customers call, WhatsApp you and send requests&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">profile-reminder.html <small style="color:#4A4750;font-weight:600;">PROVIDER_PROFILE_REMINDER</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> 7 days left to finish your ECLAT CONNECT profile</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> Days 3, 7 and 10 after sign-up, while the profile is still incomplete.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_url, days_left, deadline_date, first_name, missing_items_list, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;7 days left to finish your ECLAT CONNECT profile&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;A few items are still missing, so your profile cannot be reviewed yet.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#4C016A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;7 days left&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Tunde Electricals is not ready for review yet&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Hi Tunde, our team cannot review your profile until these are added:&lt;/p&gt;&lt;ul style=&quot;margin:0 0 6px;padding-left:20px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.8;color:#B42318;font-weight:700;&quot;&gt;&lt;li&gt;Your main skill&lt;/li&gt;&lt;li&gt;WhatsApp number&lt;/li&gt;&lt;li&gt;A landmark customers know&lt;/li&gt;&lt;li&gt;A photo of you or your work&lt;/li&gt;&lt;/ul&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Finish my profile&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:18px 0;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td style=&quot;background:#FFF8E6;border-left:4px solid #7A4D00;border-radius:6px 14px 14px 6px;padding:14px 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.6;color:#7A4D00;&quot;&gt;Complete it by &lt;strong&gt;14 December 2026&lt;/strong&gt;. After that date incomplete accounts are suspended.&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.65;color:#4A4750;&quot;&gt;It takes about 5 minutes. Customers trust complete profiles with a photo far more, so this also brings you more calls.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">profile-final-warning.html <small style="color:#4A4750;font-weight:600;">PROVIDER_PROFILE_FINAL_WARNING</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Final notice: your ECLAT CONNECT account will be suspended in 7 day(s)</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> Day 13 after sign-up (24 hours before suspension), while still incomplete.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_url, days_left, deadline_date, first_name, missing_items_list, reactivation_fee, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Final notice: your ECLAT CONNECT account will be suspended in 7 day(s)&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Finish your profile now to keep your account.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#B42318;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#FFFFFF;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#B42318;&quot;&gt;Final notice&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Your account will be suspended on 14 December 2026&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Hi Tunde, Tunde Electricals is still missing information our team needs for review:&lt;/p&gt;&lt;ul style=&quot;margin:0 0 6px;padding-left:20px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.8;color:#B42318;font-weight:700;&quot;&gt;&lt;li&gt;Your main skill&lt;/li&gt;&lt;li&gt;WhatsApp number&lt;/li&gt;&lt;li&gt;A landmark customers know&lt;/li&gt;&lt;li&gt;A photo of you or your work&lt;/li&gt;&lt;/ul&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#4C016A&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none;border-radius:999px;&quot;&gt;Finish my profile now&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:18px 0;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td style=&quot;background:#FFF1F0;border-left:4px solid #B42318;border-radius:6px 14px 14px 6px;padding:14px 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.6;color:#B42318;&quot;&gt;If your profile is not complete by &lt;strong&gt;14 December 2026&lt;/strong&gt;, your account will be suspended. To reactivate a suspended account you will need to contact customer support and pay a reactivation fee of &lt;strong&gt;N5,000 (example)&lt;/strong&gt;.&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">account-suspended.html <small style="color:#4A4750;font-weight:600;">PROVIDER_SUSPENDED_INCOMPLETE</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Your ECLAT CONNECT account has been suspended</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> Day 14 after sign-up, when the account is suspended for an incomplete profile.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, first_name, reactivation_fee, support_email, support_url, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Your ECLAT CONNECT account has been suspended&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Your profile was not completed within 14 days.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#B42318;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#FFFFFF;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#B42318;&quot;&gt;Account suspended&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Tunde Electricals has been suspended&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Hi Tunde, your profile was not completed within 14 days of signing up, so your account has been suspended. Customers cannot see you, and you cannot list or quote.&lt;/p&gt;&lt;p style=&quot;margin:6px 0 4px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;&lt;strong&gt;To reactivate your account:&lt;/strong&gt;&lt;/p&gt;&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:8px 0 6px;&quot;&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;1&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Contact customer support&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Write to support@eclatconnect.com with your account email&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;2&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Pay the reactivation fee&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;N5,000 (example), using the payment details support sends you&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;3&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Complete your profile&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Support reactivates your account; finish every missing item so we can review it&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#4C016A&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;mailto:support@eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none;border-radius:999px;&quot;&gt;Contact customer support&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;If you believe this is a mistake, reply to this email and our team will look into it.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">profile-submitted.html <small style="color:#4A4750;font-weight:600;">PROVIDER_PROFILE_SUBMITTED</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Thanks, Tunde Electricals is now with our review team</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> As soon as the last required item is completed (status moves from Draft to Pending).</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_url, first_name, listing_noun, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Thanks, Tunde Electricals is now with our review team&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Your profile is complete. We will email you when it is approved.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#13794A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Under review&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Your profile is complete and with our team&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Hi Tunde, everything our team needs is in. We review profiles in the order they arrive and will email you as soon as Tunde Electricals is approved.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:18px 0;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td style=&quot;background:#E8F7EE;border-left:4px solid #13794A;border-radius:6px 14px 14px 6px;padding:14px 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.6;color:#13794A;&quot;&gt;While you wait, you can look at what customers are asking for, sell a used item, and get your service photos ready.&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Open my dashboard&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">provider-approved.html <small style="color:#4A4750;font-weight:600;">PROVIDER_APPROVED</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Tunde Electricals is approved and live on ECLAT CONNECT</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> When an admin approves the profile.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_url, first_name, listing_noun, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Tunde Electricals is approved and live on ECLAT CONNECT&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Add your first listing and start answering customer requests.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#13794A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Approved&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;You are live, Tunde&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Good news: Tunde Electricals has been approved. Students and residents around LAUTECH and Ogbomoso can now find you.&lt;/p&gt;&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:8px 0 6px;&quot;&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;1&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Add your first service&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;With a clear photo and a price&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;2&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Answer customer requests&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Send quotes on requests in your category&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;tr&gt;
+  &lt;td valign=&quot;top&quot; style=&quot;padding:6px 12px 6px 0;width:28px;&quot;&gt;
+    &lt;div style=&quot;width:26px;height:26px;border-radius:50%;background:#4C016A;color:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;font-weight:900;line-height:26px;text-align:center;&quot;&gt;3&lt;/div&gt;
+  &lt;/td&gt;
+  &lt;td style=&quot;padding:6px 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.55;color:#1E1D1B;&quot;&gt;&lt;strong&gt;Ask happy customers for a review&lt;/strong&gt;&lt;br&gt;&lt;span style=&quot;color:#4A4750;&quot;&gt;Good reviews move you up in search&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Go to my dashboard&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">account-reactivated.html <small style="color:#4A4750;font-weight:600;">PROVIDER_REACTIVATED</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Your ECLAT CONNECT account is active again</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> When support reactivates a suspended account after the fee is paid.</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> business_name, dashboard_url, deadline_date, first_name, missing_items_list, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Your ECLAT CONNECT account is active again&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Finish your profile so our team can review it.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#4C016A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Reactivated&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Welcome back, Tunde&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Your account has been reactivated. Tunde Electricals still needs these items before our team can review it:&lt;/p&gt;&lt;ul style=&quot;margin:0 0 6px;padding-left:20px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14.5px;line-height:1.8;color:#1E1D1B;&quot;&gt;&lt;li&gt;Your main skill&lt;/li&gt;&lt;li&gt;WhatsApp number&lt;/li&gt;&lt;li&gt;A landmark customers know&lt;/li&gt;&lt;li&gt;A photo of you or your work&lt;/li&gt;&lt;/ul&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:18px 0;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td style=&quot;background:#FFF8E6;border-left:4px solid #7A4D00;border-radius:6px 14px 14px 6px;padding:14px 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:14px;line-height:1.6;color:#7A4D00;&quot;&gt;Please complete them by &lt;strong&gt;14 December 2026&lt;/strong&gt;.&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:24px 0 8px;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; bgcolor=&quot;#BAF80F&quot; style=&quot;border-radius:999px;&quot;&gt;
+      &lt;a href=&quot;https://eclatconnect.com/workspace&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:15px 30px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;&quot;&gt;Complete my profile&lt;/a&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section><section style="margin:0 0 40px;">
+  <h2 style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;color:#4C016A;margin:0 0 4px;">password-reset.html <small style="color:#4A4750;font-weight:600;">AUTH_PASSWORD_RESET</small></h2>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Subject:</strong> Your ECLAT CONNECT password reset code</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 4px;"><strong>Sent:</strong> When someone asks to reset their password (existing /auth/recover flow).</p>
+  <p style="font-family:'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif;margin:0 0 12px;font-size:13px;color:#4A4750;"><strong>Placeholders:</strong> code, expires_in_minutes, first_name, support_email, year</p>
+  <iframe srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;Your ECLAT CONNECT password reset code&lt;/title&gt;
+&lt;style&gt;
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 24px !important; }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#F7F6F9;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F6F9;&quot;&gt;Use this code to set a new password.&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&amp;#8203;&amp;nbsp;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#F7F6F9;&quot;&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; style=&quot;padding:24px 12px;&quot;&gt;
+      &lt;table role=&quot;presentation&quot; class=&quot;wrap&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;width:600px;max-width:600px;background:#FFFFFF;border-radius:22px;overflow:hidden;border:1px solid #E7E5EA;&quot;&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:22px 32px;background:#FFFFFF;border-bottom:1px solid #E7E5EA;&quot;&gt;
+            &lt;a href=&quot;https://eclatconnect.com&quot; target=&quot;_blank&quot; style=&quot;text-decoration:none;&quot;&gt;
+              &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+                &lt;td style=&quot;padding-right:10px;&quot;&gt;&lt;img src=&quot;https://eclatconnect.com/logo.png&quot; width=&quot;40&quot; height=&quot;40&quot; alt=&quot;&quot; style=&quot;display:block;border:0;width:40px;height:40px;&quot;&gt;&lt;/td&gt;
+                &lt;td style=&quot;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:17px;font-weight:900;line-height:1.05;letter-spacing:0.02em;color:#4C016A;&quot;&gt;ECLAT&lt;br&gt;&lt;span style=&quot;color:#1E1D1B;font-size:13px;letter-spacing:0.14em;&quot;&gt;CONNECT&lt;/span&gt;&lt;/td&gt;
+              &lt;/tr&gt;&lt;/table&gt;
+            &lt;/a&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 28px;background:#4C016A;&quot;&gt;
+            &lt;span style=&quot;display:inline-block;padding:5px 12px;border-radius:999px;background:#BAF80F;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1E1D1B;&quot;&gt;Password reset&lt;/span&gt;
+            &lt;h1 class=&quot;title&quot; style=&quot;margin:14px 0 0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;&quot;&gt;Reset your password&lt;/h1&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:30px 32px 10px;&quot;&gt;
+&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:15px;line-height:1.65;color:#1E1D1B;&quot;&gt;Hi Tunde, use this code on the website to set a new password:&lt;/p&gt;&lt;p style=&quot;margin:6px 0 16px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:30px;font-weight:900;letter-spacing:8px;color:#4C016A;&quot;&gt;482913&lt;/p&gt;&lt;p style=&quot;margin:0 0 14px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;The code expires in 30 minutes. If you did not ask for this, ignore this email; your password stays the same.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td class=&quot;pad&quot; style=&quot;padding:18px 32px 26px;&quot;&gt;
+            &lt;hr style=&quot;border:0;border-top:1px solid #E7E5EA;margin:0 0 16px;&quot;&gt;
+            &lt;p style=&quot;margin:0 0 8px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:13px;line-height:1.65;color:#4A4750;&quot;&gt;Need help? Reply to this email or write to &lt;a href=&quot;mailto:support@eclatconnect.com&quot; style=&quot;color:#4C016A;font-weight:700;&quot;&gt;support@eclatconnect.com&lt;/a&gt;.&lt;/p&gt;
+            &lt;p style=&quot;margin:0 0 6px;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;ECLAT CONNECT &amp;middot; The local marketplace for LAUTECH and Ogbomoso &amp;middot; &lt;a href=&quot;https://eclatconnect.com&quot; style=&quot;color:#4A4750;&quot;&gt;eclatconnect.com&lt;/a&gt;&lt;/p&gt;
+            &lt;p style=&quot;margin:0;font-family:&#x27;Montserrat&#x27;, &#x27;Segoe UI&#x27;, Roboto, Arial, sans-serif;font-size:12px;line-height:1.65;color:#4A4750;&quot;&gt;You are receiving this because you have an ECLAT CONNECT account. &amp;copy; 2026 ECLAT CONNECT.&lt;/p&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" style="width:100%;max-width:680px;height:900px;border:1px solid #E7E5EA;border-radius:12px;background:#fff;"></iframe>
+</section></body></html>
