@@ -22,6 +22,7 @@ import {
   Store,
   Tag,
   UserRound,
+  Wrench,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Location, Provider } from '../types';
@@ -42,7 +43,7 @@ interface AccountPageProps {
 const ROLE_LABEL: Record<string, string> = {
   CUSTOMER: 'Customer',
   VENDOR: 'Vendor',
-  ARTISAN: 'Professional',
+  ARTISAN: 'Artisan',
   ADMIN: 'Admin',
   SUPER_ADMIN: 'Admin',
 };
@@ -118,11 +119,25 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   return (
     <section className="ac" aria-labelledby="ac-title">
+      {isProvider && (
+        <button type="button" className="ac-return" onClick={() => onNavigate('Vendor Workspace')}>
+          <span className="ac-return-icon" aria-hidden="true">
+            {user.role === 'ARTISAN' ? <Wrench size={20} /> : <Store size={20} />}
+          </span>
+          <span className="ac-return-text">
+            <strong>Back to my {user.role === 'ARTISAN' ? 'artisan' : 'vendor'} dashboard</strong>
+            <span>This page is your personal account: what you buy, save and review.</span>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" />
+        </button>
+      )}
+
       {/* Header */}
       <header className="ac-head">
         <span className="ac-avatar" aria-hidden="true">{first.charAt(0).toUpperCase()}</span>
         <div className="ac-head-text">
           <p className="ac-hello">Hello, {first}</p>
+          <p className="ac-kind">{isProvider ? 'Personal account' : isAdmin ? 'Admin account' : 'Customer account'}</p>
           <h1 id="ac-title">{user.name}</h1>
           <p className="ac-meta">
             <span className="ac-role">{role}</span>
@@ -135,12 +150,25 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </p>
         </div>
         <div className="ac-head-actions">
-          <button type="button" className="ac-btn ac-btn-lime" onClick={() => onNavigate('Post What I Need')}>
-            <Plus size={17} aria-hidden="true" /> Post what I need
-          </button>
-          <button type="button" className="ac-btn ac-btn-ghost" onClick={() => onNavigate('Home')}>
-            <Search size={16} aria-hidden="true" /> Browse
-          </button>
+          {isProvider ? (
+            <>
+              <button type="button" className="ac-btn ac-btn-lime" onClick={() => onNavigate('Vendor Workspace')}>
+                <LayoutDashboard size={17} aria-hidden="true" /> {user.role === 'ARTISAN' ? 'Artisan dashboard' : 'Vendor dashboard'}
+              </button>
+              <button type="button" className="ac-btn ac-btn-ghost" onClick={() => onNavigate('Post What I Need')}>
+                <Plus size={16} aria-hidden="true" /> Post what I need
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="ac-btn ac-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+                <Plus size={17} aria-hidden="true" /> Post what I need
+              </button>
+              <button type="button" className="ac-btn ac-btn-ghost" onClick={() => onNavigate('Home')}>
+                <Search size={16} aria-hidden="true" /> Browse
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -205,7 +233,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         <button type="button" className="ac-card ac-feature" onClick={() => onNavigate('Vendor Workspace')}>
           <span className="ac-feature-icon" aria-hidden="true"><LayoutDashboard size={24} /></span>
           <span className="ac-feature-text">
-            <strong>{user.role === 'ARTISAN' ? 'Your professional dashboard' : 'Your business dashboard'}</strong>
+            <strong>{user.role === 'ARTISAN' ? 'Your artisan dashboard' : 'Your vendor dashboard'}</strong>
             <span>
               {provider
                 ? `${provider.name} · ${provider.status === 'APPROVED' ? 'Approved' : 'Under review'}`

@@ -48,6 +48,9 @@ import { request } from '../api/client';
 import { ImageUpload } from '../components/ImageUpload';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
+import { ProviderOnboarding } from '../components/ProviderOnboarding';
+import '../styles/flows.css';
+import '../styles/auth.css';
 import { CategorySelect } from '../components/CategorySelect';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 
@@ -492,30 +495,32 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const matchingLeadCount = leadPool.filter(isMatchingLead).length;
   const openRequests = onlyMatchingLeads ? leadPool.filter(isMatchingLead) : leadPool;
 
-  // A vendor or artisan who has not yet created a provider profile
+  // A vendor or artisan who has not yet created a provider profile: their own onboarding
   if (!primaryProvider) {
+    const isArtisanUser = user?.role === 'ARTISAN';
+    if (!user) return null;
     return (
-      <section className="form-panel" style={{ maxWidth: 640, margin: '32px auto', padding: '36px 28px' }}>
-        <EclatLogo size={36} />
-        <h1 style={{ margin: '18px 0 8px', fontSize: 24, color: 'var(--brand-purple)' }}>
-          Set up your {user?.role === 'ARTISAN' ? 'artisan' : 'business'} profile
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: 14.5, lineHeight: 1.6, margin: '0 0 20px' }}>
-          Before customers can find you, tell us about your {user?.role === 'ARTISAN' ? 'trade' : 'business'}: what you offer,
-          where you are, and how customers can reach you. It takes about five minutes.
-        </p>
-        <ol style={{ margin: '0 0 24px', paddingLeft: 20, fontSize: 14, lineHeight: 1.7, color: 'var(--charcoal)' }}>
-          <li>Fill in your profile and add a photo of your shop or work.</li>
-          <li>The ECLAT CONNECT team reviews it.</li>
-          <li>Once approved, add your products, services and past work.</li>
-        </ol>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" className="btn-lime" onClick={() => onNavigate(user ? 'Provider Application' : 'Auth')}>
-            {user ? 'Create my profile →' : 'Sign in to continue →'}
-          </button>
-          <button type="button" className="btn-outline" onClick={() => onNavigate('Home')}>
-            Back to marketplace
-          </button>
+      <section className="fl po-page-wrap" aria-label={isArtisanUser ? 'Set up your artisan profile' : 'Set up your shop'}>
+        <aside className="po-page-side">
+          <EclatLogo light={true} size={34} />
+          <span className={`po-role${isArtisanUser ? ' is-artisan' : ''}`}>{isArtisanUser ? <Wrench size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}{isArtisanUser ? 'Artisan dashboard' : 'Vendor dashboard'}</span>
+          <h1>{isArtisanUser ? 'Your artisan dashboard opens once your profile is set up.' : 'Your vendor dashboard opens once your shop is set up.'}</h1>
+          <p>
+            {isArtisanUser
+              ? 'It takes about 3 minutes. Then you can list services, show past work and reply to customer requests.'
+              : 'It takes about 3 minutes. Then you can list products, sell used items and reply to customer requests.'}
+          </p>
+        </aside>
+        <div className="po-page-card">
+          <ProviderOnboarding
+            user={user}
+            role={isArtisanUser ? 'ARTISAN' : 'VENDOR'}
+            variant="page"
+            categories={categories}
+            locations={locations}
+            onSubmitted={onRefresh}
+            onDone={target => (target === 'Home' ? onNavigate('Home') : onRefresh())}
+          />
         </div>
       </section>
     );
@@ -552,10 +557,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     upload: itemKind === 'PRODUCT' ? 'Add a product' : itemKind === 'SERVICE' ? 'Add a service' : 'Add past work',
     leads: 'Customer requests',
     reviews: 'Reviews and ratings',
-    settings: isArtisan ? 'My professional profile' : 'My business profile',
+    settings: isArtisan ? 'My artisan profile' : 'My shop profile',
     preowned: isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings',
     enquiries: isArtisan ? 'Customer enquiries and bookings' : 'Customer enquiries',
-    insights: isArtisan ? 'Professional insights' : 'Business insights',
+    insights: isArtisan ? 'Artisan insights' : 'Shop insights',
     messages: 'Messages',
     help: 'Help and support',
   };
@@ -582,6 +587,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <div className="vd-side-logo" onClick={() => goPage('Home')} role="link" tabIndex={0} onKeyDown={e => e.key === 'Enter' && goPage('Home')}>
           <EclatLogo light={true} size={34} />
         </div>
+        <p className={`vd-side-role ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+          {isArtisan ? <Wrench size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}
+          {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
+        </p>
 
         <div className="vd-side-card">
           <span className="vd-side-avatar">
@@ -591,7 +600,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             <span className="vd-side-name">{primaryProvider.name}</span>
             <span className={`vd-side-badge${isApproved ? '' : ' is-wait'}`}>
               {isApproved ? <Check size={11} strokeWidth={3.5} aria-hidden="true" /> : <Hourglass size={11} aria-hidden="true" />}
-              {isApproved ? `Approved ${isArtisan ? 'Professional' : 'Vendor'}` : statusNotice.badge}
+              {isApproved ? `Approved ${isArtisan ? 'artisan' : 'vendor'}` : statusNotice.badge}
             </span>
           </div>
         </div>
@@ -602,7 +611,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
         <p className="vd-side-label">What I offer</p>
         <nav aria-label="What I offer">
-          <NavBtn tab="settings" icon={<Store size={19} />} label={isArtisan ? 'My professional profile' : 'My business profile'} />
+          <NavBtn tab="settings" icon={<Store size={19} />} label={isArtisan ? 'My artisan profile' : 'My shop profile'} />
           {isArtisan ? (
             <>
               <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />
@@ -688,6 +697,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             />
           </label>
           <div className="vd-top-right">
+            <span className={`vd-role-pill vd-top-role ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+              {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
+              {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
+            </span>
             <button type="button" className="vd-icon-btn" onClick={() => onNavigate('Notifications')} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
               <Bell size={20} />
               {unreadCount > 0 && <span className="vd-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>}
@@ -1414,8 +1427,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             <div className="vd-help">
               {[
                 {
-                  q: isArtisan ? 'How do I set up my professional profile?' : 'How do I set up my business profile?',
-                  a: `Open ${isArtisan ? 'My professional profile' : 'My business profile'}, fill in your name, category, a short description, your phone and WhatsApp numbers, your area and a photo, then save. The ECLAT CONNECT team reviews new profiles before they go live.`,
+                  q: isArtisan ? 'How do I set up my artisan profile?' : 'How do I set up my shop profile?',
+                  a: `Open ${isArtisan ? 'My artisan profile' : 'My shop profile'}, fill in your name, category, a short description, your phone and WhatsApp numbers, your area and a photo, then save. The ECLAT CONNECT team reviews new profiles before they go live.`,
                 },
                 isArtisan
                   ? { q: 'How do I list a service?', a: 'Go to My services and tap Add service. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' }
@@ -1423,7 +1436,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 ...(isArtisan ? [{ q: 'How do I add to my portfolio?', a: 'Go to Portfolio / work gallery and tap Add past work. Add a title, photos of the finished job and a few words about it.' }] : []),
                 { q: 'How do I sell a used item?', a: `Open ${isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings'} and tap Add used item. Add photos, the condition and your asking price. Mark it Reserved or Sold when a buyer comes.` },
                 { q: 'How do I post something I need?', a: 'Tap Post what I need. Say what you need, pick a category and your area, add a budget if you like, and post. Quotes you receive appear under My responses.' },
-                { q: 'How do I respond to customer requests?', a: `Open Customer requests. Requests in your category show first. Tap Send a quote, write your offer and price, and send. Only approved ${isArtisan ? 'professionals' : 'vendors'} can send quotes.` },
+                { q: 'How do I respond to customer requests?', a: `Open Customer requests. Requests in your category show first. Tap Send a quote, write your offer and price, and send. Only approved ${isArtisan ? 'artisans' : 'vendors'} can send quotes.` },
                 { q: 'Why can I not add items yet?', a: 'New profiles are reviewed first. Once yours is approved, adding and editing items unlocks. Check Notifications for any message from the team.' },
               ].map(item => (
                 <details key={item.q} className="vd-faq">

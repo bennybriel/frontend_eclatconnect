@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
+  ClipboardList,
+  Hammer,
   Check,
   Eye,
   EyeOff,
@@ -26,6 +28,7 @@ import { request } from '../api/client';
 import { RoleName, User } from '../types';
 import { EclatLogo } from '../components/EclatLogo';
 import { WelcomeFlow } from '../components/WelcomeFlow';
+import { ProviderOnboarding } from '../components/ProviderOnboarding';
 import '../styles/flows.css';
 import '../styles/auth.css';
 
@@ -371,8 +374,34 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
     setRegisterStep('details');
   };
 
+  const sceneRole = welcomeUser?.role || (tab === 'register' && registerStep === 'details' ? role : 'CUSTOMER');
+
   const scene =
-    tab === 'register'
+    sceneRole === 'VENDOR' && (tab === 'register' || welcomeUser)
+      ? {
+          kicker: 'For shops',
+          head: (
+            <>
+              Your shop,
+              <br />
+              <span className="fl-script">online.</span>
+            </>
+          ),
+          lede: 'Reach students and residents around LAUTECH and Ogbomoso who are looking for exactly what you sell.',
+        }
+      : sceneRole === 'ARTISAN' && (tab === 'register' || welcomeUser)
+      ? {
+          kicker: 'For artisans',
+          head: (
+            <>
+              Your skills,
+              <br />
+              <span className="fl-script">booked.</span>
+            </>
+          ),
+          lede: 'People around LAUTECH and Ogbomoso post the jobs they need done. Reply with your price and get hired.',
+        }
+      : tab === 'register'
       ? {
           kicker: 'Join free',
           head: (
@@ -408,6 +437,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
           lede: 'Only someone with access to your email inbox can make changes to your account.',
         };
 
+  const floats =
+    sceneRole === 'VENDOR'
+      ? [
+          { icon: <MessageSquareQuote size={16} />, title: 'New request near you', text: 'Phone charger · Adenike' },
+          { icon: <BadgeCheck size={16} />, title: 'Shop approved', text: 'Gadget Corner · Under G' },
+          { icon: <Store size={16} />, title: '12 people viewed your shop', text: 'This week' },
+        ]
+      : sceneRole === 'ARTISAN'
+      ? [
+          { icon: <ClipboardList size={16} />, title: 'New job request', text: 'Generator repair · Under G' },
+          { icon: <BadgeCheck size={16} />, title: 'Verified artisan', text: 'Electrician · 4.8 rating' },
+          { icon: <Hammer size={16} />, title: 'Booked for Saturday', text: 'Wiring · Takie' },
+        ]
+      : [
+          { icon: <MessageSquareQuote size={16} />, title: '3 quotes received', text: 'Laundry pickup · Under G' },
+          { icon: <BadgeCheck size={16} />, title: 'Verified artisan', text: 'Electrician · 4.8 rating' },
+          { icon: <Store size={16} />, title: 'New shop nearby', text: 'Gadgets · Adenike' },
+        ];
+
   return (
     <section className="fl au" aria-label="Your account">
       <div className="au-stage">
@@ -427,27 +475,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             <p className="au-lede">{scene.lede}</p>
           </div>
 
-          <div className="au-float au-float-1 is-lime" aria-hidden="true">
-            <span className="au-float-icon"><MessageSquareQuote size={16} /></span>
-            <div>
-              <strong>3 quotes received</strong>
-              <span>Laundry pickup · Under G</span>
+          {floats.map((f, i) => (
+            <div key={f.title} className={`au-float au-float-${i + 1}${i === 0 ? ' is-lime' : ''}`} aria-hidden="true">
+              <span className="au-float-icon">{f.icon}</span>
+              <div>
+                <strong>{f.title}</strong>
+                <span>{f.text}</span>
+              </div>
             </div>
-          </div>
-          <div className="au-float au-float-2" aria-hidden="true">
-            <span className="au-float-icon"><BadgeCheck size={16} /></span>
-            <div>
-              <strong>Verified artisan</strong>
-              <span>Electrician · 4.8 rating</span>
-            </div>
-          </div>
-          <div className="au-float au-float-3" aria-hidden="true">
-            <span className="au-float-icon"><Store size={16} /></span>
-            <div>
-              <strong>New shop nearby</strong>
-              <span>Gadgets · Adenike</span>
-            </div>
-          </div>
+          ))}
 
           <p className="au-trust">
             <ShieldCheck size={15} aria-hidden="true" /> Made for LAUTECH and Ogbomoso
@@ -457,7 +493,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         {/* The form */}
         <div className="au-card">
           <div className="au-card-inner" ref={formRef}>
-            {welcomeUser && <WelcomeFlow user={welcomeUser} onDone={target => onSuccess(welcomeUser, target)} />}
+            {welcomeUser &&
+              (welcomeUser.role === 'VENDOR' || welcomeUser.role === 'ARTISAN' ? (
+                <ProviderOnboarding
+                  user={welcomeUser}
+                  role={welcomeUser.role}
+                  variant="auth"
+                  onDone={target => onSuccess(welcomeUser, target || 'Vendor Workspace')}
+                />
+              ) : (
+                <WelcomeFlow user={welcomeUser} onDone={target => onSuccess(welcomeUser, target)} />
+              ))}
 
             {!welcomeUser && (tab === 'login' || tab === 'register') && (
               <div className="fl-tabs" role="tablist" aria-label="Sign in or create an account">

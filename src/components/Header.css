@@ -753,3 +753,37 @@
     animation: none !important;
   }
 }
+
+
+/* "My dashboard" for businesses, professionals and admins */
+.nv button.nv-btn-dash {
+  border-color: var(--brand-royal);
+  background: #fff;
+  color: var(--brand-royal);
+  font-weight: 800;
+}
+
+.nv button.nv-btn-dash:hover {
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+@media (max-width: 1799px) {
+  .nv button.nv-btn-dash {
+    width: 44px;
+    padding: 0;
+  }
+  .nv-dash-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.nv-drawer button.nv-drawer-dash {
+  width: 100%;
+  margin: 0 0 14px;
+}

@@ -687,3 +687,63 @@
     animation: none;
   }
 }
+
+
+/* Vendors and artisans: the way back to their dashboard */
+.ac button.ac-return {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  padding: 14px 18px;
+  border: 1.5px solid #dff3a8;
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--brand-sage), #fff 80%);
+  color: var(--brand-charcoal);
+  text-align: left;
+}
+
+.ac button.ac-return:hover {
+  border-color: #9ed40a;
+  background: linear-gradient(120deg, #eafcb8, #fff 80%);
+  color: var(--brand-charcoal);
+}
+
+.ac-return-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+}
+
+.ac-return-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-return-text strong {
+  display: block;
+  color: var(--brand-royal);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.ac-return-text span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-kind {
+  margin: 6px 0 0;
+  color: rgba(243, 254, 214, 0.75);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

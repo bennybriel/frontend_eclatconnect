@@ -2688,3 +2688,102 @@ main.main-content.is-portal {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- Whose dashboard is this: vendor (shop) or artisan (skills) ---------- */
+
+.vd-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+/* A vendor's hero leans lime (the shop), an artisan's leans royal (the craft) */
+.vd-hero.is-vendor {
+  border-color: #dff3a8;
+  background:
+    radial-gradient(60% 140% at 100% 0%, rgba(186, 248, 15, 0.22) 0%, transparent 60%),
+    linear-gradient(120deg, #fbfef3, #fff 60%);
+}
+
+.vd-hero.is-artisan {
+  border-color: #e3d2ef;
+  background:
+    radial-gradient(60% 140% at 100% 0%, rgba(76, 1, 106, 0.14) 0%, transparent 60%),
+    linear-gradient(120deg, #f8f2fc, #fff 60%);
+}
+
+.vd-hero-mark {
+  position: absolute;
+  z-index: -1;
+  right: 230px;
+  bottom: -38px;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.vd-hero.is-vendor .vd-hero-mark {
+  color: rgba(111, 154, 0, 0.12);
+}
+
+.vd-hero.is-artisan .vd-hero-mark {
+  color: rgba(76, 1, 106, 0.08);
+}
+
+.vd-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-bottom: 8px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vd-role-pill.is-vendor {
+  background: var(--brand-electric);
+  color: var(--brand-charcoal);
+}
+
+.vd-role-pill.is-artisan {
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+}
+
+.vd-side-role {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: -4px 8px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vd-side-role.is-vendor {
+  color: var(--brand-electric);
+}
+
+.vd-side-role.is-artisan {
+  color: #e6c9ff;
+}
+
+.vd-top-role {
+  margin: 0 4px 0 0;
+}
+
+@media (max-width: 1180px) {
+  .vd-hero-mark {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .vd-top-role {
+    display: none;
+  }
+}
