@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Hammer,
   House,
+  LayoutDashboard,
   LifeBuoy,
   LogIn,
   LogOut,
@@ -69,7 +70,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
 
   const firstName = user?.name ? user.name.trim().split(/\s+/)[0] : '';
   const initial = firstName ? firstName.charAt(0).toUpperCase() : '';
-  const portalLabel = user?.role === 'ARTISAN' ? 'Artisan portal' : 'Vendor portal';
+  // Businesses, professionals and admins always have a one-tap way back to their dashboard
+  const portalLabel = user?.role === 'ARTISAN' ? 'Artisan dashboard' : 'Vendor dashboard';
+  const dashboardPage = isVendor ? 'Vendor Workspace' : isAdmin ? 'Admin' : '';
   const unreadLabel = unreadCount > 9 ? '9+' : String(unreadCount);
 
   const go = (page: string) => {
@@ -225,6 +228,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
             </div>
 
             <div className="nv-actions">
+            {isAuthenticated && dashboardPage && (
+              <button type="button" className="nv-btn nv-btn-dash nv-hide-phone" onClick={() => go(dashboardPage)} title={isVendor ? portalLabel : 'Admin console'}>
+                <LayoutDashboard size={18} aria-hidden="true" />
+                <span className="nv-dash-label">{isVendor ? portalLabel : 'Admin console'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="nv-btn nv-btn-cta nv-hide-phone"
@@ -346,13 +355,20 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
 
             <div className="nv-drawer-body">
               {isAuthenticated && user ? (
-                <div className="nv-drawer-user">
-                  <span className="nv-avatar nv-avatar-lg" aria-hidden="true">{initial || <UserRound size={18} />}</span>
-                  <span className="nv-menu-identity">
-                    <span className="nv-menu-name">{user.name}</span>
-                    <span className="nv-menu-email">{user.email}</span>
-                  </span>
-                </div>
+                <>
+                  <div className="nv-drawer-user">
+                    <span className="nv-avatar nv-avatar-lg" aria-hidden="true">{initial || <UserRound size={18} />}</span>
+                    <span className="nv-menu-identity">
+                      <span className="nv-menu-name">{user.name}</span>
+                      <span className="nv-menu-email">{user.email}</span>
+                    </span>
+                  </div>
+                  {dashboardPage && (
+                    <button type="button" className="nv-btn nv-btn-cta nv-drawer-dash" onClick={() => go(dashboardPage)}>
+                      <LayoutDashboard size={18} aria-hidden="true" /> {isVendor ? `Go to my ${portalLabel.toLowerCase()}` : 'Go to the admin console'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <div className="nv-drawer-auth">
                   <button type="button" className="nv-btn nv-btn-primary" onClick={() => go('Auth')}>

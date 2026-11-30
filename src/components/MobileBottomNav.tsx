@@ -1,5 +1,5 @@
 import React from 'react';
-import { House, Megaphone, Plus, Search, UserRound } from 'lucide-react';
+import { House, LayoutDashboard, Megaphone, Plus, Search, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,12 +11,16 @@ interface MobileBottomNavProps {
 const BROWSE_PAGES = ['Products', 'Businesses', 'Artisans', 'Professionals', 'Services', 'Pre-owned'];
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ currentPage, onNavigate }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isVendor, isAdmin } = useAuth();
+  // Businesses, professionals and admins get their dashboard in place of the requests feed
+  const dashboard = isAuthenticated && isVendor ? 'Vendor Workspace' : isAuthenticated && isAdmin ? 'Admin' : '';
 
   const items: { label: string; icon: LucideIcon; target: string; active: boolean }[] = [
     { label: 'Home', icon: House, target: 'Home', active: currentPage === 'Home' },
     { label: 'Browse', icon: Search, target: 'Products', active: BROWSE_PAGES.includes(currentPage) },
-    { label: 'Requests', icon: Megaphone, target: 'Requests', active: currentPage === 'Requests' },
+    dashboard
+      ? { label: 'Dashboard', icon: LayoutDashboard, target: dashboard, active: currentPage === dashboard }
+      : { label: 'Requests', icon: Megaphone, target: 'Requests', active: currentPage === 'Requests' },
     {
       label: 'Account',
       icon: UserRound,

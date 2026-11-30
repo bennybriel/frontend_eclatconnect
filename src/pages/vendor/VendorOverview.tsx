@@ -174,7 +174,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const active = listings.filter(l => l.status === 'ACTIVE').length;
   const matching = leads.filter(isMatchingLead);
   const myOpen = myRequests.filter(r => r.request_type !== 'PREOWNED_SALE' && (!r.status || r.status === 'OPEN'));
-  const roleLabel = isArtisan ? 'Professional' : 'Vendor';
+  const roleLabel = isArtisan ? 'Artisan' : 'Vendor';
   const area = provider.location_area || provider.location;
   const category = provider.category_name || provider.category || provider.custom_category;
   const reviewCount = reviews.length || provider.review_count || 0;
@@ -284,13 +284,18 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   return (
     <div className="vd-overview">
       {/* Welcome */}
-      <section className="vd-hero">
+      <section className={`vd-hero ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+        <span className="vd-hero-mark" aria-hidden="true">{isArtisan ? <Wrench size={150} strokeWidth={1.25} /> : <Store size={150} strokeWidth={1.25} />}</span>
         <div className="vd-hero-avatar">
           {provider.image_url ? <img src={provider.image_url} alt="" /> : <span>{(provider.name || 'E').charAt(0).toUpperCase()}</span>}
         </div>
         <div className="vd-hero-text">
+          <span className={`vd-role-pill ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+            {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
+            {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
+          </span>
           <h1 className="vd-hero-title">
-            {greeting()}, {firstName}! <span className="vd-wave" aria-hidden="true">👋</span>
+            {greeting()}, {firstName}. {isArtisan ? 'Here is your work today.' : 'Here is your shop today.'}
           </h1>
           <p className="vd-hero-name">
             <strong>{provider.name}</strong>
@@ -315,7 +320,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
             View public profile <ExternalLink size={15} aria-hidden="true" />
           </button>
           <button type="button" className="vd-btn vd-btn-royal" onClick={() => onTab('settings')}>
-            <Pencil size={15} aria-hidden="true" /> Edit {isArtisan ? 'profile' : 'business profile'}
+            <Pencil size={15} aria-hidden="true" /> Edit {isArtisan ? 'artisan profile' : 'shop profile'}
           </button>
         </div>
       </section>
