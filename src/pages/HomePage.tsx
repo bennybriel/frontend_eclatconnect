@@ -1,3 +1,5 @@
+import { providerCta, roleOf } from '../utils/access';
+import { useAuth } from '../context/AuthContext';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
@@ -275,6 +277,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   favorites = {},
   onToggleFavorite,
 }) => {
+  // "List your business" by role: vendors and artisans go to their dashboard; admins see no listing buttons
+  const { user: homeUser } = useAuth();
+  const homeRole = roleOf(homeUser);
+  const listCta = providerCta(homeRole);
+  const isProviderHome = homeRole === 'VENDOR' || homeRole === 'ARTISAN';
   // Live listings, requests and provider profiles
   const [uploadedItems, setUploadedItems] = useState<any[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -785,13 +792,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span className="hx-tile-badge">Free</span>
               </div>
               <h3 className="hx-tile-title">
-                <button type="button" className="hx-tile-link" onClick={() => onNavigate('Provider Application')}>
-                  Sell or offer a service?
+                <button type="button" className="hx-tile-link" onClick={() => onNavigate(listCta?.page || 'Admin')}>
+                  {isProviderHome ? 'Go to your dashboard' : homeRole === 'ADMIN' ? 'Review providers' : 'Sell or offer a service?'}
                 </button>
               </h3>
-              <p className="hx-tile-desc">List your business, skill or service free and get found by students and residents.</p>
+              <p className="hx-tile-desc">
+                {isProviderHome
+                  ? 'Add listings, answer customer requests and see how your shop is doing.'
+                  : homeRole === 'ADMIN'
+                    ? 'Approve new shops and artisans from the admin console.'
+                    : 'List your business, skill or service free and get found by students and residents.'}
+              </p>
               <div className="hx-tile-foot">
-                <span className="hx-tile-count">List it free</span>
+                <span className="hx-tile-count">{isProviderHome ? 'Open dashboard' : homeRole === 'ADMIN' ? 'Open console' : 'List it free'}</span>
                 <span className="hx-tile-go" aria-hidden="true"><ArrowRight size={16} strokeWidth={2.4} /></span>
               </div>
             </div>
@@ -827,9 +840,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 ECLAT CONNECT team approves them. Be one of the first to be found.
               </p>
               <div className="hx-launch-actions">
-                <button type="button" className="hx-btn hx-btn-primary" onClick={() => onNavigate('Provider Application')}>
-                  Be the first to list <ArrowRight size={18} aria-hidden="true" />
-                </button>
+                {listCta && (
+                  <button type="button" className="hx-btn hx-btn-primary" onClick={() => onNavigate(listCta.page)}>
+                    {isProviderHome ? 'Add your first listing' : 'Be the first to list'} <ArrowRight size={18} aria-hidden="true" />
+                  </button>
+                )}
                 <button type="button" className="hx-launch-secondary" onClick={() => onNavigate('Post What I Need')}>
                   Or post what you need
                 </button>
@@ -1038,9 +1053,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             </ul>
           </div>
           <div className="hx-business-cta">
-            <button type="button" className="hx-btn hx-btn-primary hx-btn-lg" onClick={() => onNavigate('Provider Application')}>
-              List your business free <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            {listCta && (
+              <button type="button" className="hx-btn hx-btn-primary hx-btn-lg" onClick={() => onNavigate(listCta.page)}>
+                {listCta.label} <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            )}
             <p>Profiles are reviewed by the ECLAT CONNECT team before they go live.</p>
           </div>
         </div>

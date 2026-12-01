@@ -414,7 +414,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                 })}
               </ul>
 
-              {!isVendor && (
+              {!isVendor && !isAdmin && (
                 <>
                   <p className="nv-drawer-label">Earn on ECLAT CONNECT</p>
                   <ul className="nv-drawer-list">

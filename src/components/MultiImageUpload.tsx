@@ -175,7 +175,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                ⭐ Cover
+                Cover
               </button>
             )}
 
@@ -243,7 +243,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
 
       {error && (
         <div style={{ color: '#ef4444', fontSize: 12, marginTop: 4, fontWeight: 500 }}>
-          ⚠️ {error}
+          {error}
         </div>
       )}
     </div>

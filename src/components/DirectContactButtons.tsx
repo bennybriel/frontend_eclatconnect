@@ -106,7 +106,7 @@ export const DirectContactButtons: React.FC<DirectContactButtonsProps> = ({
             handleTrackClick('CALL');
           }}
         >
-          <span>📞</span> Call Now
+          <Phone size={16} aria-hidden="true" /> Call Now
         </a>
       )}
       {contactWa && (
@@ -130,7 +130,7 @@ export const DirectContactButtons: React.FC<DirectContactButtonsProps> = ({
             handleTrackClick('CHAT_WHATSAPP');
           }}
         >
-          <span>💬</span> Chat on WhatsApp
+          <MessageCircle size={16} aria-hidden="true" /> Chat on WhatsApp
         </a>
       )}
     </div>

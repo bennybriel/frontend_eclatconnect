@@ -31,6 +31,7 @@ import { EclatLogo } from '../components/EclatLogo';
 import { WelcomeFlow } from '../components/WelcomeFlow';
 import { getCategoriesForType } from '../components/CategorySelect';
 import { PROFILE_DEADLINE_DAYS } from '../utils/providerProgress';
+import { SIGNUP_ROLE_KEY } from '../utils/access';
 import '../styles/flows.css';
 import '../styles/auth.css';
 
@@ -394,6 +395,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const isProviderRole = role === 'VENDOR' || role === 'ARTISAN';
   const roleLabel = (r?: string) => (r === 'ARTISAN' ? 'Artisan' : 'Vendor');
+
+  // Coming from "Become a provider": open the sign-up form for that role straight away
+  useEffect(() => {
+    try {
+      const picked = sessionStorage.getItem(SIGNUP_ROLE_KEY);
+      if (picked === 'VENDOR' || picked === 'ARTISAN') {
+        sessionStorage.removeItem(SIGNUP_ROLE_KEY);
+        setRole(picked);
+        setRegisterStep('details');
+        setTab('register');
+      }
+    } catch {
+      // private browsing: the form opens on Sign in as usual
+    }
+  }, []);
 
   // Categories for the shop or skill chips, loaded once a provider role is picked
   useEffect(() => {

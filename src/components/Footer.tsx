@@ -1,3 +1,5 @@
+import { useAuth } from '../context/AuthContext';
+import { providerCta, roleOf } from '../utils/access';
 import React from 'react';
 import { handleLinkClick, pathFor } from '../routing';
 import { Mail, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
@@ -26,6 +28,16 @@ const ACTION_LINKS = [
 const AREAS = ['Under G', 'Adenike', 'Aroje', 'LAUTECH Campus', 'Takie Square', 'Sabo Market'];
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  // "List your business" becomes "Go to my dashboard" for vendors and artisans; admins post nothing
+  const { user } = useAuth();
+  const role = roleOf(user);
+  const actionLinks = ACTION_LINKS.flatMap(link => {
+    if (link.page === 'Provider Application') {
+      const cta = providerCta(role, link.label);
+      return cta ? [{ label: cta.label, page: cta.page }] : [];
+    }
+    return role === 'ADMIN' ? [] : [link];
+  });
   // Real links: a normal click stays in the app; Ctrl/Cmd-click opens a new tab
   const goTo = (page: string) => (e: React.MouseEvent) => handleLinkClick(e, () => onNavigate(page));
 
@@ -58,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <nav className="fx-col" aria-label="Get started">
             <h2 className="fx-title">Get started</h2>
             <ul>
-              {ACTION_LINKS.map(link => (
+              {actionLinks.map(link => (
                 <li key={link.page}>
                   <a href={pathFor(link.page)} onClick={goTo(link.page)}>{link.label}</a>
                 </li>

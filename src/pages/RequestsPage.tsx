@@ -251,7 +251,10 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
         </button>
       );
     }
-    if (isVendor || isAdmin) {
+    if (isAdmin) {
+      return <p className="rq-note">Admins moderate requests from the console.</p>;
+    }
+    if (isVendor) {
       return (
         <button type="button" className="dx-btn dx-btn-lime rq-cta" onClick={() => onRespondToRequest(req)}>
           Send a quote <ArrowRight size={16} aria-hidden="true" />
@@ -282,9 +285,11 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
           </p>
         </div>
         <div className="dx-head-actions">
-          <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate('Post What I Need')}>
-            Post what I need <ArrowRight size={17} aria-hidden="true" />
-          </button>
+          {!isAdmin && (
+            <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate('Post What I Need')}>
+              Post what I need <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          )}
           {!isProvider && (
             <button type="button" className="dx-btn dx-btn-ghost" onClick={() => onNavigate('Provider Application')}>
               I'm a provider
@@ -425,9 +430,9 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
           <button
             type="button"
             className="dx-btn dx-btn-lime"
-            onClick={() => onNavigate(user ? 'Provider Application' : 'Auth')}
+            onClick={() => onNavigate('Provider Application')}
           >
-            {user ? 'List your business' : 'Join as a provider'}
+            Join as a provider
           </button>
         </div>
       )}
