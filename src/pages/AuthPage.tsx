@@ -911,7 +911,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     <span>
                       You go straight to your {role === 'ARTISAN' ? 'artisan' : 'vendor'} dashboard. Finish your profile within{' '}
                       {PROFILE_DEADLINE_DAYS} days so our team can review it. Accounts still incomplete after {PROFILE_DEADLINE_DAYS} days
-                      are suspended, and a fee applies to reactivate them.
+                      are suspended until you contact support to reactivate them.
                     </span>
                   </p>
                 )}

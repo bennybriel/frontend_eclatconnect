@@ -35,7 +35,6 @@ Written as `{{name}}`. Swap them for your template engine's syntax (for Thymelea
 | `expires_in_hours`, `expires_in_minutes` | 24, 30 |
 | `dashboard_url`, `support_url`, `support_email` | links and support address |
 | `days_left`, `deadline_date` | 7, 14 December 2026 |
-| `reactivation_fee` | the agreed fee, e.g. N5,000 |
 | `missing_items_list` | HTML `<li>` items, one per missing field |
 | `year` | 2026 |
 

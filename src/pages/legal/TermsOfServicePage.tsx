@@ -7,7 +7,7 @@ interface LegalPageProps {
 
 export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => {
   return (
-    <LegalLayout kind="terms" title="Terms of Service" effective="November 24, 2026" onNavigate={onNavigate}>
+    <LegalLayout kind="terms" title="Terms of Service" effective="December 1, 2026" onNavigate={onNavigate}>
         {/* Executive Summary */}
         <div className="lg-summary">
           <strong className="lg-summary-title">
@@ -63,7 +63,34 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            4. Safety Precautions & In-Person Meeting Rules
+            4. Vendor and Artisan Onboarding
+          </h2>
+          <p>Vendors and artisans join ECLAT CONNECT in the following way:</p>
+          <ul>
+            <li>
+              <strong>Email confirmation:</strong> After signing up, you must confirm your email address with the link or code we send you before you can sign in and manage your profile.
+            </li>
+            <li>
+              <strong>Complete profile:</strong> Your profile is sent for review only when every required item is complete: your shop or work name, your category or main skill, a description of at least 30 characters, a phone number, a WhatsApp number, your area, a landmark customers know, and a photo of your shop or work.
+            </li>
+            <li>
+              <strong>14-day deadline:</strong> You must complete your profile within 14 days of signing up. We remind you by email and in your dashboard before the deadline.
+            </li>
+            <li>
+              <strong>Suspension:</strong> If your profile is still incomplete after 14 days, your account is suspended. While suspended, your profile is hidden from customers and you cannot list items, send quotes, or appear in search.
+            </li>
+            <li>
+              <strong>Reactivation:</strong> To reactivate a suspended account, contact customer support at <a href="mailto:support@eclatconnect.com">support@eclatconnect.com</a>. Reactivation is currently free. Once reactivated, you have 7 days to complete your profile.
+            </li>
+            <li>
+              <strong>Future changes:</strong> We may introduce a reactivation fee in the future. If we do, we will update these Terms and notify registered vendors and artisans before any fee applies.
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>
+            5. Safety Precautions & In-Person Meeting Rules
           </h2>
           <p>
             Because ECLAT CONNECT facilitates direct local connections, users must exercise reasonable caution:
@@ -83,7 +110,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            5. Prohibited Items & Conduct
+            6. Prohibited Items & Conduct
           </h2>
           <p>The following listings, requests, and behaviors are strictly forbidden on ECLAT CONNECT:</p>
           <ul>
@@ -99,7 +126,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            6. Direct WhatsApp & Telephone Communication Etiquette
+            7. Direct WhatsApp & Telephone Communication Etiquette
           </h2>
           <p>
             The direct &quot;Chat on WhatsApp&quot; and &quot;Call Now&quot; buttons are provided to facilitate genuine inquiries. Users agree to:
@@ -113,7 +140,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            7. Reviews, Ratings & Content Moderation
+            8. Reviews, Ratings & Content Moderation
           </h2>
           <p>
             Customers who have engaged with a provider may leave authentic reviews and star ratings. Reviews must reflect genuine personal experiences. ECLAT CONNECT reserves the right to moderate, hide, or remove reviews that contain profanity, hate speech, defamatory claims, or fabricated statements.
@@ -122,7 +149,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            8. Limitation of Liability & Disclaimers
+            9. Limitation of Liability & Disclaimers
           </h2>
           <p>
             ECLAT CONNECT is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis without warranties of any kind. While our team actively verifies business registrations:
@@ -136,7 +163,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            9. Governing Law
+            10. Governing Law
           </h2>
           <p>
             These Terms of Service are governed by and construed in accordance with the laws of Oyo State and the Federal Republic of Nigeria.
@@ -145,7 +172,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            10. Contact Us
+            11. Contact Us
           </h2>
           <p>If you have any questions or require assistance regarding these Terms, please contact our team:</p>
           <div className="lg-contact">
