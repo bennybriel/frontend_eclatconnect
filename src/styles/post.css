@@ -822,3 +822,297 @@
     font-size: 11.5px;
   }
 }
+
+/* =====================================================================
+   One quick page: four numbered questions, an "Add more" fold-out for
+   the optional extras, and a Preview that opens as a pop-up.
+   ===================================================================== */
+
+.pw-quick .pw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pw-q {
+  min-width: 0;
+}
+
+.pw-q-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--brand-charcoal);
+}
+
+.pw-q-label .fl-counter,
+.pw-q-label .fl-label-note {
+  margin-left: auto;
+}
+
+.pw-q-num {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+/* Area beside the money on larger screens */
+.pw-q-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+}
+
+.pw-q-row .pw-money {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.pw-quick .pw-desc textarea {
+  min-height: 84px;
+}
+
+.pw-quick .pw-tips {
+  margin-top: 10px;
+}
+
+.pw-sub {
+  margin-top: 14px;
+}
+
+.pw-sub-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--brand-charcoal);
+}
+
+/* Guest note: sits in the purple header, so the form card never covers it */
+.pw-guest-line {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px 0 0;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.pw-guest-line svg {
+  color: var(--brand-lime);
+}
+
+.pw-guest-line svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Add more (optional) */
+.pw-more {
+  border: 1.5px dashed #d9cde3;
+  border-radius: 18px;
+  background: #fcfbfd;
+}
+
+.pw-more.is-open {
+  border-style: solid;
+  border-color: var(--line);
+  background: #fff;
+}
+
+.fl button.pw-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--brand-charcoal);
+  text-align: left;
+}
+
+.fl button.pw-more-toggle:hover {
+  background: var(--brand-royal-tint);
+  color: var(--brand-charcoal);
+}
+
+.pw-more-toggle strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pw-more-toggle small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.pw-more-icon {
+  flex-shrink: 0;
+  color: var(--brand-royal);
+  transition: transform 0.2s ease;
+}
+
+.pw-more.is-open .pw-more-icon {
+  transform: rotate(45deg);
+}
+
+.pw-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 16px 16px;
+}
+
+.pw-more-body .pw-sub {
+  margin-top: 0;
+}
+
+.pw-phone-note {
+  margin: 0;
+}
+
+/* The aside carries Preview on larger screens; this one is not needed there */
+.fl button.pw-preview-btn {
+  display: none;
+}
+
+/* Phones: a sticky Preview bar */
+.pw-mbar {
+  display: none;
+}
+
+/* Preview pop-up */
+.pw-pop .fl-preview {
+  box-shadow: none;
+  animation: none;
+}
+
+.pw-pop .fl-preview-desc {
+  -webkit-line-clamp: 6;
+}
+
+.pw-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #faf9fb;
+}
+
+.pw-mini > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+}
+
+.pw-mini dt {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.pw-mini dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1080px) {
+  .pw-q-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .pw-mbar {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 10px 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 10px 30px rgba(30, 29, 27, 0.16);
+    backdrop-filter: blur(8px);
+  }
+  .pw-mbar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pw-mbar-left .pw-progress {
+    width: 96px;
+  }
+  .pw-mbar-left > span {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .pw-mbar .fl-btn {
+    min-height: 50px;
+    padding: 0 26px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pw-mbar {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  .pw-quick .pw-card {
+    gap: 20px;
+  }
+  /* Popular suggestions scroll sideways in one row instead of stacking */
+  .pw-scroll {
+    flex-wrap: nowrap;
+    margin-right: -16px;
+    padding-right: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pw-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .pw-scroll .pw-chip {
+    flex-shrink: 0;
+  }
+  .pw-mini > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

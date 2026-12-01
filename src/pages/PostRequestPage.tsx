@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Eye, Home, ImagePlus, Info, Lock, MapPin, Megaphone, Package, Pencil, Phone, Plus, Search, ShoppingBag, Sparkles, Tag, Wrench } from 'lucide-react';
 import '../styles/flows.css';
 import '../styles/post.css';
+import { Pop } from '../components/PopShell';
 
 interface PostRequestPageProps {
   categories: Category[];
@@ -58,8 +59,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // On phones the form is three short sections, then a full preview before posting.
-  // On larger screens all three sections show together; the preview still comes before posting.
+  // The form is one page; 'review' opens the preview pop-up over it
   const [view, setView] = useState<1 | 2 | 3 | 'review'>(1);
   const formTopRef = useRef<HTMLDivElement>(null);
 
@@ -284,20 +284,14 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     return null;
   };
 
-  const STEP_OF: Record<string, 1 | 2 | 3> = { title: 1, category: 1, area: 2, price: 2, desc: 3 };
+  // Optional extras (photos, exact address, privacy) live behind one fold-out
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isPreview = view === 'review';
 
-  const scrollToFormTop = () =>
-    requestAnimationFrame(() => {
-      const el = formTopRef.current;
-      if (!el) return;
-      const y = el.getBoundingClientRect().top + window.scrollY - 84;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-    });
-
-  /** Show what is missing: open its section, scroll to it and put the cursor there. */
+  /** Show what is missing: scroll to it, put the cursor there, open the fold-out when it is inside */
   const showProblem = (p: { field: string; msg: string }) => {
     setProblem(p);
-    setView(STEP_OF[p.field] || 1);
+    setView(1);
     requestAnimationFrame(() => {
       const el = document.getElementById(`pw-field-${p.field}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -305,27 +299,18 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     });
   };
 
-  /** Move to a section or to the preview. Going back is always free; going forward checks what comes before. */
-  const goTo = (target: 1 | 2 | 3 | 'review') => {
-    const current = view === 'review' ? 4 : view;
-    const wanted = target === 'review' ? 4 : target;
-    if (wanted > current || (wanted === 4 && current === 4)) {
-      const p = firstProblem();
-      if (p && STEP_OF[p.field] < wanted) {
-        showProblem(p);
-        return;
-      }
+  const openPreview = () => {
+    const p = firstProblem();
+    if (p) {
+      showProblem(p);
+      return;
     }
-    setView(target);
-    scrollToFormTop();
+    setView('review');
   };
 
   const onFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Pressing Enter moves on: to the next section on phones, to the preview elsewhere
-    const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
-    if (phone && view !== 'review' && view < 3) goTo((view + 1) as 2 | 3);
-    else goTo('review');
+    openPreview();
   };
 
   const fieldError = (field: string) =>
@@ -346,7 +331,40 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     });
   };
 
+  /** A tapped suggestion also picks the matching category, when one is obvious and none is chosen yet */
+  const HINTS: [RegExp, RegExp][] = [
+    [/laundry|wash/i, /laundry|cleaning/i],
+    [/hair|braid|barb|nail|make ?up/i, /hair|beauty/i],
+    [/tailor|outfit|sew|cloth/i, /tailor|fashion/i],
+    [/plumb|tap|toilet|pipe/i, /plumb/i],
+    [/generator|wiring|electric|socket|inverter/i, /electric/i],
+    [/screen|repair|fix/i, /repair/i],
+    [/phone|charger|power bank|laptop|fan|kettle|fridge|extension/i, /electronic|gadget|phone/i],
+    [/textbook|book/i, /book/i],
+    [/table|chair|mattress|furniture/i, /furniture|home/i],
+    [/print|binding/i, /print/i],
+    [/food|rice|cake/i, /food/i],
+  ];
+  const guessCategory = (text: string) => {
+    for (const [want, catRe] of HINTS) {
+      if (!want.test(text)) continue;
+      const hit = relevantCategories.find(c => catRe.test(c.name));
+      if (hit) return hit.id;
+    }
+    return '';
+  };
+  const pickSuggestion = (sg: string) => {
+    setTitle(sg);
+    if (!categoryId) {
+      const id = guessCategory(sg);
+      if (id) setCategoryId(id);
+    }
+  };
+
   const submitText = isPreownedSale ? 'Publish my item' : 'Post my request';
+  const noun = isPreownedSale ? 'listing' : 'request';
+  const imageList = images.split(',').map(s => s.trim()).filter(Boolean);
+  const requiredCount = 3;
 
   const howSteps = isPreownedSale
     ? [
@@ -359,35 +377,6 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
         ['They send quotes', 'Shops and artisans reply with prices.'],
         ['You choose', 'Compare, pick one and get it done.'],
       ];
-
-  const isReview = view === 'review';
-  const stepDone = [step1Done, step2Done, step3Done];
-  const sectionClass = (n: 1 | 2 | 3, done: boolean) => `fl-step pw-sec${done ? ' is-done' : ''}${view === n ? ' is-current' : ''}`;
-  const stepLabels = ['What', isPreownedSale ? 'Price & area' : 'Area & budget', 'Details', 'Preview'];
-  const imageList = images.split(',').map(s => s.trim()).filter(Boolean);
-  const noun = isPreownedSale ? 'listing' : 'request';
-
-  /** Back and Continue at the end of each section (phones only) */
-  const sectionNav = (n: 1 | 2 | 3) => (
-    <div className="pw-nav">
-      {n > 1 && (
-        <button type="button" className="fl-btn fl-btn-outline" onClick={() => goTo((n - 1) as 1 | 2)}>
-          <ArrowLeft size={17} aria-hidden="true" /> Back
-        </button>
-      )}
-      <button type="button" className="fl-btn fl-btn-lime" onClick={() => goTo(n === 3 ? 'review' : ((n + 1) as 2 | 3))}>
-        {n === 3 ? (
-          <>
-            <Eye size={18} aria-hidden="true" /> View preview
-          </>
-        ) : (
-          <>
-            Continue <ArrowRight size={18} aria-hidden="true" />
-          </>
-        )}
-      </button>
-    </div>
-  );
 
   const previewCard = (label: string) => (
     <div className="fl-preview">
@@ -441,85 +430,75 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     </div>
   );
 
-  type Row = [string, React.ReactNode];
-  const summary: { n: 1 | 2 | 3; title: string; rows: Row[] }[] = [
-    {
-      n: 1,
-      title: isPreownedSale ? 'Your item' : 'What you need',
-      rows: [
-        [isPreownedSale ? 'Item' : 'Title', title.trim()],
-        ['Category', categoryLabel || '-'],
-        ...(needsCondition ? [[isPreownedSale ? 'Condition' : 'Condition you will accept', condition] as Row] : []),
-        ...(isPreownedSale ? [['Availability', statusText[availabilityStatus]] as Row] : []),
-      ],
-    },
-    {
-      n: 2,
-      title: isPreownedSale ? 'Price and area' : 'Area and budget',
-      rows: [
-        ['Area', generalArea],
-        [
-          isPreownedSale ? 'Asking price' : 'Budget',
-          priceText || <span className="pw-sum-empty">Not set. Providers will suggest a price.</span>,
-        ],
-        [
-          'Hostel, lodge or street',
-          privateAddress.trim() ? (
-            <>
-              {privateAddress.trim()}{' '}
-              <span className="pw-sum-lock">
-                <Lock size={12} aria-hidden="true" /> Private
-              </span>
-            </>
-          ) : (
-            <span className="pw-sum-empty">Not added</span>
-          ),
-        ],
-        ['Keep my details private', shareAddressAgreed ? 'On. Only your general area is public.' : 'Off'],
-        ...(isPreownedSale
-          ? [['Buyers can reach you on', user?.phone || <span className="pw-sum-empty">No phone number on your account</span>] as Row]
-          : []),
-      ],
-    },
-    {
-      n: 3,
-      title: 'Details',
-      rows: [
-        ['Description', <span className="pw-sum-desc">{description.trim()}</span>],
-        [
-          'Photos',
-          imageList.length ? (
-            <span className="pw-sum-photos">
-              {imageList.map((src, i) => (
-                <img key={src + i} src={src} alt={`Photo ${i + 1}`} />
-              ))}
-            </span>
-          ) : (
-            <span className="pw-sum-empty">No photos</span>
-          ),
-        ],
-      ],
-    },
-  ];
+  const progress = (
+    <div className="pw-progress" aria-label={`${doneCount} of ${requiredCount} parts done`}>
+      {[step1Done, step2Done, step3Done].map((d, i) => (
+        <span key={i} className={d ? 'is-done' : ''} />
+      ))}
+    </div>
+  );
+
+  const previewButtonLabel = (
+    <>
+      <Eye size={18} aria-hidden="true" /> Preview
+    </>
+  );
+
+  const conditionChips = (
+    <div className="pw-chips">
+      {[
+        'Used - Like New',
+        'Used - Good Condition',
+        'Fairly Used',
+        'Any Working Condition',
+        ...(isPreownedSale ? ['Brand New / Sealed', 'For Parts or Repair'] : []),
+      ].map(c => (
+        <button key={c} type="button" className={`pw-chip is-small${condition === c ? ' is-on' : ''}`} aria-pressed={condition === c} onClick={() => setCondition(c)}>
+          {c}
+        </button>
+      ))}
+    </div>
+  );
+
+  const photoField = isAuthenticated ? (
+    <MultiImageUpload
+      label={isPreownedSale ? 'Photos of your item (up to 5)' : 'Photos (optional)'}
+      hint={isPreownedSale ? 'Take photos from different angles in good light.' : 'A sample, the broken item or a reference picture helps a lot.'}
+      maxImages={5}
+      value={images}
+      onChange={setImages}
+    />
+  ) : (
+    <div className="pw-signin-photos">
+      <ImagePlus size={26} aria-hidden="true" />
+      <p>
+        <strong>Want to add photos?</strong>
+        Sign in first. We'll keep everything you've typed.
+      </p>
+      <button type="button" className="fl-btn fl-btn-outline" onClick={saveDraftAndSignIn}>
+        Sign in
+      </button>
+    </div>
+  );
+
+  // What the fold-out holds differs a little per type
+  const moreBits = [
+    !isPreownedSale && 'photos',
+    isPreownedRequest && 'condition',
+    isPreownedSale && 'availability',
+    'exact address',
+    'privacy',
+  ].filter(Boolean) as string[];
 
   return (
-    <section className={`fl pw${isReview ? ' is-review' : ''}`} aria-labelledby="fl-post-title">
+    <section className="fl pw" aria-labelledby="fl-post-title">
       <header className="fl-head pw-head">
-        {isReview ? (
-          <button type="button" className="fl-back" onClick={() => goTo(3)}>
-            <ArrowLeft size={16} /> Back to edit
-          </button>
-        ) : (
-          <button type="button" className="fl-back" onClick={() => onNavigate('Home')}>
-            <ArrowLeft size={16} /> Back to home
-          </button>
-        )}
-        <h1 className="fl-head-title" id="fl-post-title">{isReview ? `Preview your ${noun}` : pageHeading}</h1>
-        <p className="fl-head-note">
-          {isReview ? `This is how your ${noun} will look. Check everything, then post it.` : pageSubtitle}
-        </p>
+        <button type="button" className="fl-back" onClick={() => onNavigate('Home')}>
+          <ArrowLeft size={16} /> Back to home
+        </button>
+        <h1 className="fl-head-title" id="fl-post-title">{pageHeading}</h1>
+        <p className="fl-head-note">{pageSubtitle}</p>
 
-        {!isReview && (
         <div className="pw-types" role="group" aria-label="What would you like to do?">
           {TYPES.map(t => (
             <button
@@ -537,125 +516,35 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
             </button>
           ))}
         </div>
+
+        {!isAuthenticated && (
+          <p className="pw-guest-line">
+            <Info size={16} aria-hidden="true" />
+            <span>No account yet? Fill this in first. When you post, we'll ask you to sign in and keep everything.</span>
+          </p>
         )}
       </header>
 
-      {isReview ? (
-        <div className="pw-review" ref={formTopRef}>
-          <div className="pw-review-main">
-            {previewCard('How it will look')}
-
-            <div className="fl-step pw-summary">
-              <h2 className="fl-step-title">Check your details</h2>
-              {summary.map(sec => (
-                <div className="pw-sum" key={sec.n}>
-                  <div className="pw-sum-head">
-                    <h3>{sec.title}</h3>
-                    <button type="button" className="pw-edit" onClick={() => goTo(sec.n)}>
-                      <Pencil size={14} aria-hidden="true" /> Edit
-                    </button>
-                  </div>
-                  <dl>
-                    {sec.rows.map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <aside className="pw-review-side" aria-label="Post">
-            <div className="fl-submit-bar pw-submit">
-              <button type="button" className="fl-btn fl-btn-lime fl-btn-block" disabled={submitting} onClick={() => handleSubmit()}>
-                {submitting ? (
-                  <>
-                    <span className="fl-spinner" aria-hidden="true" /> Publishing…
-                  </>
-                ) : !isAuthenticated ? (
-                  <>
-                    Sign in to {isPreownedSale ? 'publish' : 'post'} <ArrowRight size={18} />
-                  </>
-                ) : (
-                  <>
-                    {submitText} <ArrowRight size={18} />
-                  </>
-                )}
-              </button>
-              <button type="button" className="fl-btn fl-btn-outline fl-btn-block pw-back-edit" onClick={() => goTo(3)} disabled={submitting}>
-                <Pencil size={16} aria-hidden="true" /> Make changes
-              </button>
-              <p className="fl-submit-note">
-                <Check size={14} aria-hidden="true" /> Free to post. You can close it any time.
-              </p>
-            </div>
-            {howBox}
-          </aside>
-        </div>
-      ) : (
-      <form className="fl-post" onSubmit={onFormSubmit}>
-        <div className="fl-steps" ref={formTopRef}>
-          <nav className="pw-stepper" aria-label="Your progress">
-            {stepLabels.map((label, i) => {
-              const n = i + 1;
-              const on = view === n;
-              const done = n < 4 && stepDone[i] && !on;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  className={`pw-stepper-item${on ? ' is-on' : ''}${done ? ' is-done' : ''}`}
-                  aria-current={on ? 'step' : undefined}
-                  onClick={() => goTo(n === 4 ? 'review' : (n as 1 | 2 | 3))}
-                >
-                  <b>{done ? <Check size={13} strokeWidth={3.5} /> : n}</b>
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {!isAuthenticated && (
-            <div className={`fl-step pw-guest pw-sec${view === 1 ? ' is-current' : ''}`}>
-              <Info size={20} aria-hidden="true" />
-              <p>
-                <strong>No account yet? No problem.</strong>
-                Fill this in first. When you post, we'll ask you to sign in and keep everything you typed.
-              </p>
-              <button type="button" className="fl-btn fl-btn-outline" onClick={saveDraftAndSignIn}>
-                Sign in now
-              </button>
-            </div>
-          )}
-
-          {/* 1. What */}
-          <div className={sectionClass(1, step1Done)}>
-            <div className="fl-step-head">
-              <span className="fl-step-num">{step1Done ? <Check size={18} strokeWidth={3} /> : '1'}</span>
-              <div>
-                <h2 className="fl-step-title">
-                  {isPreownedSale
-                    ? 'What are you selling?'
-                    : isPreownedRequest
-                    ? 'What used item do you want?'
-                    : isProduct
-                    ? 'What do you want to buy?'
-                    : 'What do you need done?'}
-                </h2>
-                <p className="fl-step-sub">Write it in a few words, or tap one of the popular ones.</p>
-              </div>
-            </div>
-
-            <div className="fl-field" id="pw-field-title">
+      <form className="fl-post pw-quick" onSubmit={onFormSubmit} noValidate>
+        <div className="fl-steps">
+          <div className="fl-step pw-card">
+            {/* What */}
+            <div className="pw-q" id="pw-field-title">
+              <label className="pw-q-label" htmlFor="fl-post-title-input">
+                <span className="pw-q-num">1</span>
+                {isPreownedSale
+                  ? 'What are you selling?'
+                  : isPreownedRequest
+                  ? 'What used item do you want?'
+                  : isProduct
+                  ? 'What do you want to buy?'
+                  : 'What do you need done?'}
+              </label>
               <div className={`fl-input pw-big${problem?.field === 'title' ? ' is-bad' : ''}`}>
                 <Sparkles size={20} aria-hidden="true" />
                 <input
                   id="fl-post-title-input"
                   maxLength={100}
-                  aria-label="Title"
                   placeholder={
                     isPreownedSale
                       ? 'e.g. HP laptop, Core i5, 8GB RAM'
@@ -668,21 +557,22 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                 />
-                <span className={`fl-counter${title.length > 85 ? ' is-near' : ''}`}>{title.length}/100</span>
               </div>
               {fieldError('title')}
-              <div className="pw-chips" style={{ marginTop: 10 }}>
-                <span className="pw-chips-label">Popular:</span>
+              <div className="pw-chips pw-scroll" aria-label="Popular">
                 {suggestions.map(sg => (
-                  <button key={sg} type="button" className={`pw-chip is-small${title === sg ? ' is-on' : ''}`} onClick={() => setTitle(sg)}>
+                  <button key={sg} type="button" className={`pw-chip is-small${title === sg ? ' is-on' : ''}`} onClick={() => pickSuggestion(sg)}>
                     {sg}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="fl-field" id="pw-field-category">
-              <div className="fl-label">Category</div>
+            {/* Category */}
+            <div className="pw-q" id="pw-field-category">
+              <span className="pw-q-label">
+                <span className="pw-q-num">2</span>Category
+              </span>
               {relevantCategories.length > 0 ? (
                 <div className="pw-chips">
                   {relevantCategories.map(c => (
@@ -704,209 +594,94 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
               {isOthersCategory && (
                 <div className="fl-input" style={{ marginTop: 10 }}>
                   <Tag size={18} aria-hidden="true" />
-                  <input
-                    placeholder="Type your category"
-                    aria-label="Your category"
-                    value={customCategory}
-                    onChange={e => setCustomCategory(e.target.value)}
-                  />
+                  <input placeholder="Type your category" aria-label="Your category" value={customCategory} onChange={e => setCustomCategory(e.target.value)} />
                 </div>
               )}
               {fieldError('category')}
+              {isPreownedSale && (
+                <div className="pw-sub">
+                  <span className="pw-sub-label">Condition</span>
+                  {conditionChips}
+                </div>
+              )}
             </div>
 
-            {needsCondition && (
-              <div className="fl-field">
-                <div className="fl-label">{isPreownedSale ? 'Condition' : 'Condition you will accept'}</div>
-                <div className="pw-chips">
-                  {[
-                    'Used - Like New',
-                    'Used - Good Condition',
-                    'Fairly Used',
-                    'Any Working Condition',
-                    ...(isPreownedSale ? ['Brand New / Sealed', 'For Parts or Repair'] : []),
-                  ].map(c => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`pw-chip${condition === c ? ' is-on' : ''}`}
-                      aria-pressed={condition === c}
-                      onClick={() => setCondition(c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {isPreownedSale && (
-              <div className="fl-field" style={{ marginBottom: 0 }}>
-                <div className="fl-label">Availability</div>
-                <div className="pw-chips">
-                  {(['AVAILABLE', 'RESERVED', 'SOLD'] as AvailabilityStatus[]).map(s => (
-                    <button
-                      key={s}
-                      type="button"
-                      className={`pw-chip${availabilityStatus === s ? ' is-on' : ''}`}
-                      aria-pressed={availabilityStatus === s}
-                      onClick={() => setAvailabilityStatus(s)}
-                    >
-                      {statusText[s]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {sectionNav(1)}
-          </div>
-
-          {/* 2. Where and budget */}
-          <div className={sectionClass(2, step2Done)}>
-            <div className="fl-step-head">
-              <span className="fl-step-num">{step2Done ? <Check size={18} strokeWidth={3} /> : '2'}</span>
-              <div>
-                <h2 className="fl-step-title">Where are you, and {isPreownedSale ? 'your price' : 'your budget'}?</h2>
-                <p className="fl-step-sub">People only see your general area. Your exact address stays private.</p>
-              </div>
-            </div>
-
-            <div className="fl-field" id="pw-field-area">
-              <div className="fl-label">Your area</div>
-              <div className="pw-areas">
-                {locations.map(loc => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    className={`pw-area${locationId === loc.id ? ' is-on' : ''}`}
-                    aria-pressed={locationId === loc.id}
-                    onClick={() => {
-                      setLocationId(loc.id);
-                      setGeneralArea(loc.area);
-                    }}
-                  >
-                    <strong>
-                      <MapPin size={14} aria-hidden="true" /> {loc.area}
-                    </strong>
-                    <span>{loc.landmark || 'Ogbomoso'}</span>
-                  </button>
-                ))}
-              </div>
-              {fieldError('area')}
-            </div>
-
-            <div className="fl-field" id="pw-field-price">
-              <div className="fl-label">
-                {isPreownedSale ? 'Asking price' : 'Budget'}
-                {!isPreownedSale && <span className="fl-label-note">Optional</span>}
-              </div>
-              <div className="pw-money">
-                <div className={`fl-input${problem?.field === 'price' ? ' is-bad' : ''}`}>
-                  <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 17 }}>₦</span>
-                  <input
-                    type="number"
-                    min="0"
-                    inputMode="numeric"
-                    aria-label={isPreownedSale ? 'Asking price in naira' : 'Budget in naira'}
-                    placeholder={isPreownedSale ? '45000' : '5000'}
-                    value={priceOrBudget}
-                    onChange={e => setPriceOrBudget(e.target.value)}
-                  />
-                </div>
-                <div className="pw-chips">
-                  {amounts.map(a => (
-                    <button
-                      key={a}
-                      type="button"
-                      className={`pw-chip is-small${Number(priceOrBudget) === a ? ' is-on' : ''}`}
-                      onClick={() => setPriceOrBudget(String(a))}
-                    >
-                      ₦{a.toLocaleString('en-NG')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {fieldError('price')}
-            </div>
-
-            <div className="fl-field">
-              <label className="fl-label" htmlFor="fl-post-address">
-                <span>
-                  Hostel, lodge or street <span className="fl-label-note">Optional</span>
+            {/* Area and money */}
+            <div className="pw-q pw-q-row">
+              <div id="pw-field-area">
+                <span className="pw-q-label">
+                  <span className="pw-q-num">3</span>Your area
                 </span>
-                <span className="fl-private">
-                  <Lock size={12} aria-hidden="true" /> Private
-                </span>
-              </label>
-              <div className="fl-input">
-                <Home size={18} aria-hidden="true" />
-                <input
-                  id="fl-post-address"
-                  placeholder="e.g. Peace Lodge, behind Bovas"
-                  value={privateAddress}
-                  onChange={e => setPrivateAddress(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <label className="fl-toggle" htmlFor="privacyConsent">
-              <input
-                type="checkbox"
-                id="privacyConsent"
-                checked={shareAddressAgreed}
-                onChange={e => setShareAddressAgreed(e.target.checked)}
-              />
-              <span className="fl-toggle-track" aria-hidden="true" />
-              <span className="fl-toggle-text">
-                <strong>Keep my details private</strong>
-                Show only {locationId ? generalArea : 'your general area'} in public. Share my exact address and contact only with a provider
-                I choose.
-              </span>
-            </label>
-
-            {isPreownedSale && (
-              <div className="fl-notice" style={{ margin: '14px 0 0' }}>
-                <Phone size={20} />
-                <div className="fl-notice-body">
-                  <strong>Buyers will see your phone number</strong>
-                  So they can call or WhatsApp you{user?.phone ? <> on <b>{user.phone}</b></> : null}.
-                  {isAuthenticated && !user?.phone && ' Your account has no phone number yet, so buyers may not be able to reach you.'}
+                <div className="pw-chips">
+                  {locations.map(loc => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      className={`pw-chip${locationId === loc.id ? ' is-on' : ''}`}
+                      aria-pressed={locationId === loc.id}
+                      title={loc.landmark || undefined}
+                      onClick={() => {
+                        setLocationId(loc.id);
+                        setGeneralArea(loc.area);
+                      }}
+                    >
+                      <MapPin size={13} aria-hidden="true" /> {loc.area}
+                    </button>
+                  ))}
                 </div>
+                {fieldError('area')}
               </div>
-            )}
-            {sectionNav(2)}
-          </div>
 
-          {/* 3. Details and photos */}
-          <div className={sectionClass(3, step3Done)}>
-            <div className="fl-step-head">
-              <span className="fl-step-num">{step3Done ? <Check size={18} strokeWidth={3} /> : '3'}</span>
-              <div>
-                <h2 className="fl-step-title">{isPreownedSale ? 'Describe your item' : 'Give a few details'}</h2>
-                <p className="fl-step-sub">
-                  {isPreownedSale ? 'Honest details and clear photos sell faster.' : 'The clearer you are, the better the quotes.'}
-                </p>
+              <div id="pw-field-price">
+                <span className="pw-q-label">
+                  {isPreownedSale ? 'Asking price' : 'Budget'}
+                  {!isPreownedSale && <span className="fl-label-note">Optional</span>}
+                </span>
+                <div className="pw-money">
+                  <div className={`fl-input${problem?.field === 'price' ? ' is-bad' : ''}`}>
+                    <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 17 }}>₦</span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      aria-label={isPreownedSale ? 'Asking price in naira' : 'Budget in naira'}
+                      placeholder={isPreownedSale ? '45000' : '5000'}
+                      value={priceOrBudget}
+                      onChange={e => setPriceOrBudget(e.target.value)}
+                    />
+                  </div>
+                  <div className="pw-chips">
+                    {amounts.map(a => (
+                      <button key={a} type="button" className={`pw-chip is-small${Number(priceOrBudget) === a ? ' is-on' : ''}`} onClick={() => setPriceOrBudget(String(a))}>
+                        ₦{a.toLocaleString('en-NG')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {fieldError('price')}
               </div>
             </div>
 
-            <div className="fl-field" id="pw-field-desc">
-              <div className="fl-label">
-                Description
+            {/* Details */}
+            <div className="pw-q" id="pw-field-desc">
+              <label className="pw-q-label" htmlFor="pw-desc">
+                <span className="pw-q-num">4</span>
+                {isPreownedSale ? 'Describe your item' : 'A few details'}
                 <span className={`fl-counter${description.length > 1800 ? ' is-near' : ''}`}>{description.length}/2000</span>
-              </div>
-              <div className={`fl-input is-area${problem?.field === 'desc' ? ' is-bad' : ''}`}>
+              </label>
+              <div className={`fl-input is-area pw-desc${problem?.field === 'desc' ? ' is-bad' : ''}`}>
                 <textarea
                   id="pw-desc"
                   maxLength={2000}
-                  aria-label="Description"
+                  rows={3}
                   placeholder={
                     isPreownedSale
-                      ? 'How long you have used it, any faults, why you are selling, and pickup or delivery.'
+                      ? 'How long you have used it, any faults, and pickup or delivery.'
                       : isPreownedRequest
-                      ? 'Brand, model, the condition you will accept, and when you need it.'
+                      ? 'Brand, model and when you need it.'
                       : isProduct
-                      ? 'Quantity, brand or specs, and whether you need delivery.'
-                      : 'What needs doing, when you need it done, and anything a provider should know.'
+                      ? 'Quantity, brand, and whether you need delivery.'
+                      : 'What needs doing and when.'
                   }
                   value={description}
                   onChange={e => setDescription(e.target.value)}
@@ -914,62 +689,117 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
               </div>
               {fieldError('desc')}
               <div className="pw-tips">
-                <span className="pw-chips-label">Not sure what to write? Add:</span>
                 {tips.map(t => (
                   <button key={t} type="button" className="pw-tip" onClick={() => addTip(t)}>
                     <Plus size={13} aria-hidden="true" /> {t.replace(/:\s*$/, '')}
                   </button>
                 ))}
               </div>
+              {isPreownedSale && <div className="pw-sub">{photoField}</div>}
             </div>
 
-            {isAuthenticated ? (
-              <MultiImageUpload
-                label={isPreownedSale ? 'Photos of your item (up to 5)' : 'Photos (optional)'}
-                hint={
-                  isPreownedSale
-                    ? 'Take photos from different angles in good light.'
-                    : 'A sample design, the broken item or a reference picture helps a lot.'
-                }
-                maxImages={5}
-                value={images}
-                onChange={setImages}
-              />
-            ) : (
-              <div className="pw-signin-photos">
-                <ImagePlus size={26} aria-hidden="true" />
-                <p>
-                  <strong>Want to add photos?</strong>
-                  Sign in first. We'll keep everything you've typed.
-                </p>
-                <button type="button" className="fl-btn fl-btn-outline" onClick={saveDraftAndSignIn}>
-                  Sign in
-                </button>
+            {/* Everything optional, out of the way */}
+            <div className={`pw-more${moreOpen ? ' is-open' : ''}`}>
+              <button type="button" className="pw-more-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>
+                <span>
+                  <strong>Add more</strong> <span className="fl-label-note">Optional</span>
+                  <small>{moreBits.join(', ')}</small>
+                </span>
+                <Plus size={18} aria-hidden="true" className="pw-more-icon" />
+              </button>
+              {moreOpen && (
+                <div className="pw-more-body">
+                  {!isPreownedSale && photoField}
+
+                  {isPreownedRequest && (
+                    <div className="pw-sub">
+                      <span className="pw-sub-label">Condition you will accept</span>
+                      {conditionChips}
+                    </div>
+                  )}
+
+                  {isPreownedSale && (
+                    <div className="pw-sub">
+                      <span className="pw-sub-label">Availability</span>
+                      <div className="pw-chips">
+                        {(['AVAILABLE', 'RESERVED', 'SOLD'] as AvailabilityStatus[]).map(s => (
+                          <button key={s} type="button" className={`pw-chip is-small${availabilityStatus === s ? ' is-on' : ''}`} aria-pressed={availabilityStatus === s} onClick={() => setAvailabilityStatus(s)}>
+                            {statusText[s]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pw-sub">
+                    <label className="pw-sub-label" htmlFor="fl-post-address">
+                      Hostel, lodge or street{' '}
+                      <span className="fl-private">
+                        <Lock size={12} aria-hidden="true" /> Private
+                      </span>
+                    </label>
+                    <div className="fl-input">
+                      <Home size={18} aria-hidden="true" />
+                      <input id="fl-post-address" placeholder="e.g. Peace Lodge, behind Bovas" value={privateAddress} onChange={e => setPrivateAddress(e.target.value)} />
+                    </div>
+                  </div>
+
+                  <label className="fl-toggle" htmlFor="privacyConsent">
+                    <input type="checkbox" id="privacyConsent" checked={shareAddressAgreed} onChange={e => setShareAddressAgreed(e.target.checked)} />
+                    <span className="fl-toggle-track" aria-hidden="true" />
+                    <span className="fl-toggle-text">
+                      <strong>Keep my details private</strong>
+                      Show only {locationId ? generalArea : 'your general area'} in public. Share my exact address and contact only with a provider I choose.
+                    </span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {isPreownedSale && (
+              <div className="fl-notice pw-phone-note">
+                <Phone size={18} />
+                <div className="fl-notice-body">
+                  <strong>Buyers will see your phone number</strong>
+                  So they can call or WhatsApp you{user?.phone ? <> on <b>{user.phone}</b></> : null}.
+                  {isAuthenticated && !user?.phone && ' Your account has no phone number yet, so buyers may not be able to reach you.'}
+                </div>
               </div>
             )}
-            {sectionNav(3)}
+
+            {/* Larger screens: the Preview button sits under the form too */}
+            <button type="submit" className="fl-btn fl-btn-lime fl-btn-block pw-preview-btn">
+              {previewButtonLabel}
+            </button>
+          </div>
+
+          {/* Phones: Preview stays in reach at the bottom */}
+          <div className="pw-mbar">
+            <div className="pw-mbar-left">
+              {progress}
+              <span>{doneCount === requiredCount ? 'Ready to preview' : `${doneCount} of ${requiredCount} done`}</span>
+            </div>
+            <button type="submit" className="fl-btn fl-btn-lime">
+              {previewButtonLabel}
+            </button>
           </div>
         </div>
 
-        <aside className="fl-aside" aria-label="Preview and post">
+        <aside className="fl-aside" aria-label="Live preview">
           {previewCard('What people will see')}
 
           <div className="fl-submit-bar pw-submit">
-            <div className="pw-progress" aria-label={`${doneCount} of 3 parts done`}>
-              {[step1Done, step2Done, step3Done].map((d, i) => (
-                <span key={i} className={d ? 'is-done' : ''} />
-              ))}
-            </div>
+            {progress}
             <button type="submit" className="fl-btn fl-btn-lime fl-btn-block">
-              <Eye size={18} aria-hidden="true" /> Preview my {noun}
+              {previewButtonLabel}
             </button>
             <p className="fl-submit-note">
-              {doneCount === 3 ? (
+              {doneCount === requiredCount ? (
                 <>
-                  <Check size={14} aria-hidden="true" /> All set. Check it once more, then post.
+                  <Check size={14} aria-hidden="true" /> All set. Preview it, then post.
                 </>
               ) : (
-                `${doneCount} of 3 parts done · Free to post`
+                `${doneCount} of ${requiredCount} parts done · Free to post`
               )}
             </p>
           </div>
@@ -977,6 +807,69 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
           {howBox}
         </aside>
       </form>
+
+      {isPreview && (
+        <Pop
+          icon={<Eye size={22} />}
+          title={`Preview your ${noun}`}
+          sub="This is how it will look. Check it, then post."
+          width={520}
+          onClose={() => setView(1)}
+          footer={
+            <>
+              <button type="button" className="pp-btn pp-btn-quiet" onClick={() => setView(1)} disabled={submitting}>
+                <Pencil size={16} aria-hidden="true" /> Edit
+              </button>
+              <button type="button" className="pp-btn pp-btn-main" onClick={() => handleSubmit()} disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <span className="pp-spinner" aria-hidden="true" /> Posting…
+                  </>
+                ) : !isAuthenticated ? (
+                  <>
+                    Sign in to {isPreownedSale ? 'publish' : 'post'} <ArrowRight size={18} aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    {submitText} <ArrowRight size={18} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </>
+          }
+        >
+          <div className="pw-pop">
+            {previewCard('How it will look')}
+            <dl className="pw-mini">
+              <div>
+                <dt>Area</dt>
+                <dd>{generalArea}</dd>
+              </div>
+              <div>
+                <dt>{isPreownedSale ? 'Asking price' : 'Budget'}</dt>
+                <dd>{priceText || 'Not set, providers will suggest a price'}</dd>
+              </div>
+              {privateAddress.trim() && (
+                <div>
+                  <dt>Exact address</dt>
+                  <dd>
+                    {privateAddress.trim()} <span className="pw-sum-lock"><Lock size={12} aria-hidden="true" /> Private</span>
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Photos</dt>
+                <dd>{imageList.length ? `${imageList.length} added` : 'None'}</dd>
+              </div>
+              {isPreownedSale && (
+                <div>
+                  <dt>Buyers reach you on</dt>
+                  <dd>{user?.phone || 'No phone number on your account'}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </Pop>
       )}
     </section>
   );
