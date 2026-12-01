@@ -41,6 +41,7 @@ const AuthPage = lazy(() => import('./pages/AuthPage').then(m => ({ default: m.A
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const BecomeProviderPage = lazy(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
+const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
 export const App: React.FC = () => {
@@ -707,6 +708,9 @@ export const App: React.FC = () => {
           />
         )}
 
+        {/* 10b. Messages: inbox and chats */}
+        {shownPage === 'Messages' && <MessagesPage onNavigate={handleNavigate} onToast={showToast} />}
+
         {/* 11. User Account & Dashboard */}
         {shownPage === 'Account' && (
           <AccountPage
@@ -795,6 +799,10 @@ export const App: React.FC = () => {
             setReportingItem(item);
           }}
           onToast={showToast}
+          onNavigate={(target: string) => {
+            closeItem();
+            handleNavigate(target);
+          }}
         />
       )}
 

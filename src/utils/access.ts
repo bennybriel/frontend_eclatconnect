@@ -43,6 +43,7 @@ const NEEDS_ACCOUNT: Record<string, { title: string; text: string }> = {
   Favourites: { title: 'Sign in to see your saved items', text: 'Save shops, artisans and items to find them again quickly.' },
   'My Reviews': { title: 'Sign in to see your reviews', text: 'The reviews you have written for providers.' },
   Notifications: { title: 'Sign in to see your notifications', text: 'Quotes, replies and updates to your account.' },
+  Messages: { title: 'Sign in to see your messages', text: 'Your chats with shops, artisans and customers, with the item or request they are about.' },
   'Vendor Workspace': { title: 'Sign in to your dashboard', text: 'Vendors and artisans manage their shop, listings and customer requests here.' },
   'Vendor Dashboard': { title: 'Sign in to your dashboard', text: 'Vendors and artisans manage their shop, listings and customer requests here.' },
   'New Listing': { title: 'Sign in to add a listing', text: 'Vendors and artisans add products and services from their dashboard.' },

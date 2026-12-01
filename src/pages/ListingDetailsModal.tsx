@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { DirectContactButtons } from '../components/DirectContactButtons';
+import { MessageButton } from '../chat/MessageButton';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { TrustBadge } from '../components/TrustBadge';
 import { useEscapeToClose } from '../components/useEscapeToClose';
@@ -37,6 +38,8 @@ interface ListingDetailsModalProps {
   /** Other listings from the same section, shown as "More like this" */
   related?: any[];
   onSelectRelated?: (item: any) => void;
+  /** Go to another page (closes the pop-up first); used by the Message button */
+  onNavigate?: (page: string) => void;
 }
 
 const ratingDescriptions: Record<number, string> = {
@@ -56,6 +59,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   onToggleFavorite,
   related = [],
   onSelectRelated,
+  onNavigate,
 }) => {
   const { user, isAuthenticated } = useAuth();
   useEscapeToClose(onClose);
@@ -336,6 +340,20 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
             {hasContact && (
               <div className="ld-contact">
                 <p className="ld-contact-title">{contactHeading}</p>
+                {onNavigate && !isOwner && (
+                  <div className="ld-message">
+                    <MessageButton
+                      target={
+                        isPreownedSale(item)
+                          ? { about_type: 'REQUEST', about_id: item.id, recipient_id: item.customer_id || item.user_id }
+                          : { about_type: item.type ? 'PROVIDER' : 'LISTING', about_id: item.id, provider_id: providerId }
+                      }
+                      label={item.type === 'PROFESSIONAL' ? 'Message the artisan' : isPreownedSale(item) ? 'Message the seller' : 'Message'}
+                      onNavigate={onNavigate}
+                      onToast={onToast}
+                    />
+                  </div>
+                )}
                 <DirectContactButtons
                   phone={item.phone || item.customer_phone}
                   whatsapp={item.whatsapp || item.customer_phone || item.phone}

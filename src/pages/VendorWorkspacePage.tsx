@@ -45,6 +45,7 @@ import { VendorOverview } from './vendor/VendorOverview';
 import '../styles/vendor.css';
 import { Provider, Listing, ServiceRequest, Category, Location, ListingKind, Review, AvailabilityStatus, NotificationItem } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useChat } from '../chat/ChatContext';
 import { request } from '../api/client';
 import { ImageUpload } from '../components/ImageUpload';
 import { MultiImageUpload } from '../components/MultiImageUpload';
@@ -93,6 +94,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   onToast,
 }) => {
   const { user, logout } = useAuth();
+  // In-app messages, once the backend has them
+  const { available: chatAvailable, unread: chatUnread } = useChat();
+  const chatLive = chatAvailable === true;
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
   const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>(() => {
@@ -753,7 +757,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <nav aria-label="Customers">
           <NavBtn tab="leads" icon={<Megaphone size={19} />} label="Customer requests" count={matchingLeadCount} />
           <NavBtn tab="enquiries" icon={<Inbox size={19} />} label={isArtisan ? 'Bookings' : 'Enquiries'} soon />
-          <NavBtn tab="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
+          {chatLive ? (
+            <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="Messages" count={chatUnread} />
+          ) : (
+            <NavBtn tab="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
+          )}
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
           <NavBtn tab="insights" icon={<BarChart3 size={19} />} label="Insights" soon />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
