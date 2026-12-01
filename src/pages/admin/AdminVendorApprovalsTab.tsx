@@ -50,11 +50,18 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const handleUpdateStatus = async (providerId: string, newStatus: string, reason?: string) => {
     setBusyId(providerId);
     try {
-      await request(`/admin/providers/${providerId}/status`, 'PATCH', {
+      const res: any = await request(`/admin/providers/${providerId}/status`, 'PATCH', {
         status: newStatus,
         reason: reason || `Application ${newStatus} by administrator`,
       });
-      onToast(`Provider status updated to ${newStatus}`, 'success');
+      if (newStatus === 'APPROVED') {
+        onToast(
+          res?.message || 'Approval successful! The provider is now active and an approval email has been sent.',
+          'success'
+        );
+      } else {
+        onToast(res?.message || `Provider status updated to ${newStatus}`, 'success');
+      }
       onRefresh();
     } catch (err: any) {
       onToast(err.message, 'error');
