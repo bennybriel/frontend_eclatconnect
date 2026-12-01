@@ -314,7 +314,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         });
         setTab('login');
         setCheckEmail(true);
-        onToast(`${role === 'ARTISAN' ? 'Artisan' : 'Vendor'} registration received! Please check your email to activate your account.`, 'success');
+        onToast(`${role === 'ARTISAN' ? 'Artisan' : 'Vendor'} account created. Check your email and confirm it, then sign in.`, 'success');
       } else {
         onToast('Your account has been created.', 'success');
         setWelcomeUser(res.user);
@@ -587,12 +587,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   </span>
                   <h2 className="fl-title">Check your email</h2>
                   <p className="fl-sub">
-                    We sent an activation link to <b>{registeredVendorInfo.email}</b>. Your{' '}
+                    We sent a confirmation link to <b>{registeredVendorInfo.email}</b>. Your{' '}
                     {roleLabel(registeredVendorInfo.roleName).toLowerCase()} account is ready once you open it.
                   </p>
                   <ol className="au-check-steps">
                     <li><b>1</b> Open the email from ECLAT CONNECT</li>
-                    <li><b>2</b> Tap <strong>Activate Account</strong></li>
+                    <li><b>2</b> <span>Tap the button in the email to <strong>confirm it</strong></span></li>
                     <li><b>3</b> Come back here and sign in</li>
                   </ol>
                   {inbox && (
@@ -601,7 +601,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     </a>
                   )}
                   <button type="button" className={`fl-btn ${inbox ? 'fl-btn-outline' : 'fl-btn-lime'} fl-btn-block`} onClick={() => setCheckEmail(false)}>
-                    I've activated it, sign in
+                    I've confirmed it, sign in
                   </button>
                   <p className="fl-legal">
                     Can't find it? Check your spam folder, or{' '}
@@ -623,8 +623,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   <div className="fl-notice is-good" role="status">
                     <MailCheck size={20} />
                     <div className="fl-notice-body">
-                      <strong>Check your email to activate</strong>
-                      We sent a link to <b>{registeredVendorInfo.email}</b>. Open it, tap "Activate Account", then sign in
+                      <strong>Check your email to confirm it</strong>
+                      We sent a link to <b>{registeredVendorInfo.email}</b>. Open it, tap the button to confirm, then sign in
                       here as a {roleLabel(registeredVendorInfo.roleName).toLowerCase()}.{' '}
                       <button type="button" className="fl-link" onClick={() => setTab('activate')}>
                         I have a code
@@ -911,7 +911,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     <span>
                       You go straight to your {role === 'ARTISAN' ? 'artisan' : 'vendor'} dashboard. Finish your profile within{' '}
                       {PROFILE_DEADLINE_DAYS} days so our team can review it. Accounts still incomplete after {PROFILE_DEADLINE_DAYS} days
-                      are suspended, and a fee applies to reactivate them.
+                      are suspended until you contact support to reactivate them.
                     </span>
                   </p>
                 )}

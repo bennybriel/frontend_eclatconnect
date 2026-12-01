@@ -482,7 +482,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
                 {missingItems.length} item{missingItems.length === 1 ? '' : 's'} still needed.
                 {daysLeft !== null && deadline && (
                   <>
-                    {' '}Finish by <b>{formatDeadline(deadline)}</b>, or your account will be suspended and a fee applies to reactivate it.
+                    {' '}Finish by <b>{formatDeadline(deadline)}</b>, or your account will be suspended.
                   </>
                 )}
               </p>

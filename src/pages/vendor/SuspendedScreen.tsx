@@ -59,8 +59,8 @@ export const SuspendedScreen: React.FC<SuspendedScreenProps> = ({ provider, user
               <ReceiptText size={18} />
             </span>
             <div>
-              <strong>Pay the reactivation fee</strong>
-              <p>Support will tell you the amount and how to pay.</p>
+              <strong>We reactivate your account</strong>
+              <p>Reactivation is free. Support turns your account back on for you.</p>
             </div>
           </li>
           <li>

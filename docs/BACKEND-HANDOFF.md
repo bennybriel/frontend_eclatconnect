@@ -15,7 +15,7 @@ Related documents:
 | 1 | Vendor and artisan onboarding (Draft, 14-day deadline, suspension) | The new sign-up screens are built and call these endpoints | 3 to 5 days |
 | 2 | Profiles saving and returning every field | Live profiles come back with category, WhatsApp, landmark, area and photo empty | Under a day to check |
 | 3 | Email sending with the new templates | Confirmation, welcome, reminders, suspension | 1 to 2 days |
-| 4 | Small decisions and settings | Fee, support WhatsApp number, Terms of service | A conversation |
+| 4 | Small decisions and settings | Support WhatsApp number (decisions on fee and email confirmation are made) | A conversation |
 | 5 | Growth features | Provider role on an existing account, alerts, profile views | 3 to 5 weeks |
 | 6 | In-app messaging | Keeps conversations and deals on the platform | 4 to 6 weeks |
 
@@ -23,7 +23,7 @@ Related documents:
 
 ## 1. Vendor and artisan onboarding (urgent)
 
-**What changes for users:** vendors and artisans give their shop or work name and category at sign-up and go straight into their dashboard. Their profile goes to the review queue only when nine required items are filled. If it is still incomplete 14 days after sign-up, the account is suspended until support reactivates it for a fee.
+**What changes for users:** vendors and artisans give their shop or work name and category at sign-up, confirm their email from the link we send, then sign in to their dashboard. Their profile goes to the review queue only when every required item is filled. If it is still incomplete 14 days after sign-up, the account is suspended until support reactivates it. **Reactivation is free for now.**
 
 **Frontend status:** built and in the pull request that includes this file. Until the backend fields below exist, the dashboard works out the missing items itself from the profile, so nothing breaks; but the deadline, suspension and reminders only work once the backend does them.
 
@@ -51,7 +51,7 @@ Listings, services and portfolio items are not required; they unlock after appro
 | `submitted_at` | timestamp, nullable | When the profile became complete and moved to PENDING |
 | `suspended_reason` | text, nullable | `INCOMPLETE_PROFILE` for this rule |
 | `last_reminder_day` | int, nullable | Last reminder sent (3, 7, 10 or 13), so the job never sends one twice |
-| `reactivation_payment_ref` | text, nullable | The fee payment reference, entered by an admin |
+| `reactivation_note` | text, nullable | The admin's note when reactivating (reactivation is free for now; if a fee is added later, the payment reference goes here) |
 
 Statuses already exist: `DRAFT` (signed up, incomplete), `PENDING` (complete, waiting for review), `MORE_INFO`, `APPROVED`, `REJECTED`, `SUSPENDED`.
 
@@ -59,14 +59,14 @@ Statuses already exist: `DRAFT` (signed up, incomplete), `PENDING` (complete, wa
 
 | Endpoint | Change | What the frontend sends or expects |
 | --- | --- | --- |
-| `POST /auth/register` | For role VENDOR or ARTISAN, also accept `business_name` (required) and `category_id` or `custom_category` (one required). Create the user, then a provider (type BUSINESS for vendors, PROFESSIONAL for artisans) with `status = DRAFT` and `deadline_at`. Send the confirmation and welcome emails | Sends `{ name, email, phone, password, role, business_name, category_id, custom_category }`. Expects `{ token, user }` with **no activation gate** for these roles, so the person goes straight into the dashboard. If `activation_required: true` comes back, the old "check your email" screen still shows |
+| `POST /auth/register` | For role VENDOR or ARTISAN, also accept `business_name` (required) and `category_id` or `custom_category` (one required). Create the user, then a provider (type BUSINESS for vendors, PROFESSIONAL for artisans) with `status = DRAFT` and `deadline_at`. Send the confirmation and welcome emails. **Keep today's activation step** (decided): return `activation_required: true` and no token, as now | Sends `{ name, email, phone, password, role, business_name, category_id, custom_category }`. On `activation_required: true` it shows the "check your email" screen; after the person opens the link (`/?activate=TOKEN`) they sign in and land in their dashboard. (If a token is ever returned instead, it goes straight to the dashboard; both work.) |
 | `GET /me` | Include `activated` (boolean) | Shows the "Confirm your email" item and the Resend button when `false` |
 | `GET /me/providers` | Add `missing_fields` (array of keys from 1.1 still missing, plus `email_confirmed`), `deadline_at`, `days_left`, `suspended_reason` | Accepted keys: `name`, `category_id`, `description`, `phone`, `whatsapp`, `location_id`, `landmark`, `image_url`, `email_confirmed` |
 | `PUT /providers/{id}` | After saving: if status is DRAFT and nothing is missing, set PENDING and `submitted_at`, send the "submitted" email and notification. Once PENDING or later, reject edits that would empty a required field | Same body as today |
 | `POST /auth/resend-verification` | **New.** Resends the confirmation email to the signed-in user. Rate limit about 3 per hour | No body. Shows `message` from the response, if any |
 | `POST /auth/activate` | Unchanged, but after success run the same "is it complete?" check as `PUT /providers/{id}` | |
 | `GET /admin/providers` | Return DRAFT profiles too (with `deadline_at`, `days_left`, `missing_fields`, `suspended_reason`). Keep them out of `pending_providers` in `/admin/overview` | Admins see an "Onboarding" tab with days left and what is missing |
-| `POST /admin/providers/{id}/reactivate` | **New.** Body `{ payment_reference }`. Allowed only when SUSPENDED with INCOMPLETE_PROFILE. Sets DRAFT, `deadline_at = now + 7 days`, stores the reference, writes the audit log, sends the reactivated email | Called from the Reactivate button |
+| `POST /admin/providers/{id}/reactivate` | **New.** Body `{ payment_reference }` (the frontend sends the admin's note in this field; reactivation is free for now, so treat it as a note). Allowed only when SUSPENDED with INCOMPLETE_PROFILE. Sets DRAFT, `deadline_at = now + 7 days`, stores the note, writes the audit log, sends the reactivated email | Called from the Reactivate button |
 
 A DRAFT or SUSPENDED profile must never appear in public search or public provider lists.
 
@@ -149,11 +149,11 @@ The new text also fits the new flow: it no longer says "Once activated, you will
 
 | Item | Needed for | Suggested |
 | --- | --- | --- |
-| Reactivation fee: amount and how it is paid | Suspended screen, emails, Terms | Fixed amount by bank transfer to support; support records the reference |
-| Email confirmation: before sign-in or before review | Sign-up flow | Before review only, so people go straight to the dashboard |
+| Reactivation fee | Suspended screen, emails, Terms | **Decided: free for now.** Screens, emails and Terms already say so. If a fee is added later, the Terms promise notice first |
+| Email confirmation | Sign-up flow | **Decided: before sign-in** (as today). The frontend's check-your-email screen and activation link already handle it |
 | Grace period for existing providers | Release | 14 days from release |
 | Support WhatsApp number | The suspended screen's WhatsApp button | Put it in `SUPPORT_WHATSAPP` in `src/utils/providerProgress.ts` (international form, e.g. 2348012345678). Until then only email support shows |
-| Terms of service | Legal | Add the 14-day rule and the reactivation fee before release |
+| Terms of service | Legal | **Done on the frontend:** new section 4 covers email confirmation, the 14-day rule, suspension and free reactivation |
 
 ---
 

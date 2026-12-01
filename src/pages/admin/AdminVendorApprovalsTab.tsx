@@ -33,7 +33,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE' } | null>(null);
 
-  // A suspended (missed the 14-day deadline) account back to Draft, once the fee is paid
+  // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
   const handleReactivate = async (provider: Provider, paymentReference: string) => {
     setBusyId(provider.id);
     try {
@@ -213,7 +213,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   <p className="adm-onboard is-urgent">
                     <AlertTriangle size={15} aria-hidden="true" />
                     <span>
-                      <b>Suspended: profile not completed in 14 days.</b> Reactivate once support has the fee payment.
+                      <b>Suspended: profile not completed in 14 days.</b> Reactivate when they contact support (free for now).
                     </span>
                   </p>
                 )}
@@ -274,10 +274,10 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
       {dialog?.kind === 'REACTIVATE' && (
         <ReasonDialog
           title={`Reactivate ${dialog.provider.name}?`}
-          text="Their account goes back to Draft with 7 days to finish the profile, and they get an email. Enter the reference of the reactivation fee payment; it is saved in the audit log."
-          fieldLabel="Payment reference"
-          placeholder="e.g. bank transfer reference or receipt number"
-          defaultReason=""
+          text="Their account goes back to Draft with 7 days to finish the profile, and they get an email. Reactivation is free for now; the note below is saved in the audit log."
+          fieldLabel="Note for the audit log"
+          placeholder="e.g. Contacted support by email on 2 December"
+          defaultReason="Free reactivation requested through support"
           confirmLabel="Reactivate account"
           onConfirm={async ref => {
             await handleReactivate(dialog.provider, ref);

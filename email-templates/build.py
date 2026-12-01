@@ -169,7 +169,7 @@ EMAILS = [
         'kicker': '{{role_label}} account',
         'title': 'Welcome, {{first_name}}. {{business_name}} is on ECLAT CONNECT.',
         'body': p('Your {{dashboard_label}} is ready. Before customers can find you, our team reviews every profile, and we can only review it once it is complete.')
-        + note('<strong>Finish your profile by {{deadline_date}}</strong> (14 days from today). Profiles that are not complete by then are suspended, and reactivating a suspended account needs a reactivation fee through customer support.', 'warn')
+        + note('<strong>Finish your profile by {{deadline_date}}</strong> (14 days from today). Profiles that are not complete by then are suspended until you contact customer support to reactivate them.', 'warn')
         + p('<strong>What to add:</strong>', 15, CHARCOAL, '6px 0 4px')
         + f'<ul style="margin:0 0 6px;padding-left:20px;font-family:{FONT};font-size:14.5px;line-height:1.8;color:{CHARCOAL};">{MISSING}</ul>'
         + button('Complete my profile', 'dashboard_url')
@@ -205,7 +205,7 @@ EMAILS = [
         'body': p('Hi {{first_name}}, {{business_name}} is still missing information our team needs for review:')
         + f'<ul style="margin:0 0 6px;padding-left:20px;font-family:{FONT};font-size:14.5px;line-height:1.8;color:{RED};font-weight:700;">{MISSING}</ul>'
         + button('Finish my profile now', 'dashboard_url', 'royal')
-        + note('If your profile is not complete by <strong>{{deadline_date}}</strong>, your account will be suspended. To reactivate a suspended account you will need to contact customer support and pay a reactivation fee of <strong>{{reactivation_fee}}</strong>.', 'danger'),
+        + note('If your profile is not complete by <strong>{{deadline_date}}</strong>, your account will be suspended, and you will need to contact customer support to reactivate it.', 'danger'),
     },
     {
         'file': 'account-suspended.html',
@@ -220,8 +220,8 @@ EMAILS = [
         + p('<strong>To reactivate your account:</strong>', 15, CHARCOAL, '6px 0 4px')
         + steps([
             ('Contact customer support', 'Write to {{support_email}} with your account email'),
-            ('Pay the reactivation fee', '{{reactivation_fee}}, using the payment details support sends you'),
-            ('Complete your profile', 'Support reactivates your account; finish every missing item so we can review it'),
+            ('Support reactivates your account', 'Reactivation is free; your dashboard opens again with 7 days to finish'),
+            ('Complete your profile', 'Finish every missing item so our team can review it'),
         ])
         + button('Contact customer support', 'support_url', 'royal')
         + p('If you believe this is a mistake, reply to this email and our team will look into it.', 13, INK2),
@@ -261,7 +261,7 @@ EMAILS = [
         'key': 'PROVIDER_REACTIVATED',
         'subject': 'Your ECLAT CONNECT account is active again',
         'preheader': 'Finish your profile so our team can review it.',
-        'when': 'When support reactivates a suspended account after the fee is paid.',
+        'when': 'When support reactivates a suspended account.',
         'kicker': 'Reactivated',
         'title': 'Welcome back, {{first_name}}',
         'body': p('Your account has been reactivated. {{business_name}} still needs these items before our team can review it:')
@@ -298,7 +298,6 @@ SAMPLE = {
     'expires_in_minutes': '30',
     'days_left': '7',
     'deadline_date': '14 December 2026',
-    'reactivation_fee': 'N5,000 (example)',
     'year': '2026',
     'missing_items_list': '<li>Your main skill</li><li>WhatsApp number</li><li>A landmark customers know</li><li>A photo of you or your work</li>',
 }
