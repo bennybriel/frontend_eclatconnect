@@ -55,7 +55,7 @@ import {
   RequiredKey,
   daysLeft,
   deadlineDate,
-  isDraft,
+  needsCompletion,
   isSuspendedIncomplete,
   requiredItems,
 } from '../utils/providerProgress';
@@ -157,7 +157,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   // Plain-language explanation of where the provider's application stands
   const providerStatus = primaryProvider?.status;
   const statusNotice =
-    providerStatus === 'DRAFT'
+    needsCompletion(primaryProvider, user)
       ? {
           title: 'Finish your profile',
           badge: 'Profile incomplete',
@@ -175,7 +175,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           badge: 'Not approved',
           text: 'Your profile was not approved. Check your notifications for the reason. You can update your profile or contact support@eclatconnect.com.',
         }
-      : providerStatus === 'SUSPENDED' || primaryProvider?.active === false
+      : providerStatus === 'SUSPENDED' || (providerStatus === 'APPROVED' && primaryProvider?.active === false)
       ? {
           title: 'Profile paused',
           badge: 'Paused',
@@ -270,7 +270,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   }, [activeTab, focusField]);
 
   // Onboarding: what is still needed before review, and the deadline
-  const draft = isDraft(primaryProvider);
+  const draft = needsCompletion(primaryProvider, user);
   const required = primaryProvider ? requiredItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
   const missing = required.filter(r => !r.done);
   const missingKeys = new Set(missing.map(m => m.key));

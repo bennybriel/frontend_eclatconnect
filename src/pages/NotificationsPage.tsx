@@ -22,7 +22,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { daysLeft, isDraft, requiredItems } from '../utils/providerProgress';
+import { daysLeft, needsCompletion, requiredItems } from '../utils/providerProgress';
 import { ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
 import { dayGroup, timeAgo } from '../utils/time';
 import { FlowBrand } from '../components/FlowBrand';
@@ -188,7 +188,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
 
   // Pinned while a vendor's or artisan's profile is incomplete: it stays until it is done
   const pinned = (() => {
-    if (!isUserProvider || !provider || !isDraft(provider)) return null;
+    if (!isUserProvider || !provider || !needsCompletion(provider, user)) return null;
     const missing = requiredItems(provider, user, provider.type === 'PROFESSIONAL').filter(r => !r.done);
     const left = daysLeft(provider);
     return (

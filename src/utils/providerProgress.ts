@@ -111,6 +111,18 @@ export const formatDeadline = (d: Date) =>
 /** Signed up, profile not yet complete: the red banner and checklist apply */
 export const isDraft = (p?: Provider | null) => p?.status === 'DRAFT';
 
+/**
+ * The red banner and checklist apply: DRAFT, or (until the backend uses DRAFT) a PENDING
+ * profile that is still missing a required item. With the new backend a PENDING profile is
+ * always complete, so this only changes what people see on today's backend.
+ */
+export function needsCompletion(p: Provider | null | undefined, user: User | null): boolean {
+  if (!p) return false;
+  if (p.status === 'DRAFT') return true;
+  if (p.status !== 'PENDING') return false;
+  return requiredItems(p, user, p.type === 'PROFESSIONAL').some(r => !r.done);
+}
+
 /** Suspended for missing the 14-day deadline: only the suspended screen is shown */
 export const isSuspendedIncomplete = (p?: Provider | null) =>
   p?.status === 'SUSPENDED' && (p.suspended_reason || '').toUpperCase() === 'INCOMPLETE_PROFILE';
