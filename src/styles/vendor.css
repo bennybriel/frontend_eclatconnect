@@ -3202,7 +3202,44 @@ main.main-content.is-portal {
     margin-top: 0;
   }
   .vd-alert .vd-btn-danger {
-    flex: 1 1 160px;
+    flex: 1 1 120px;
+  }
+}
+
+/* Small phones: tighter banner, countdown and button side by side */
+@media (max-width: 400px) {
+  .vd-alert-lg {
+    gap: 10px;
+    padding: 14px;
+  }
+  .vd-alert-lg .vd-alert-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .vd-alert-lg .vd-alert-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .vd-alert-lg .vd-alert-text {
+    flex: 1 1 calc(100% - 50px);
+  }
+  .vd-alert-lg strong {
+    font-size: 15px;
+  }
+  .vd-alert-lg p {
+    font-size: 12.5px;
+  }
+  .vd-alert-lg .vd-countdown {
+    padding: 0 10px;
+  }
+  .vd-alert-lg .vd-countdown b {
+    font-size: 19px;
+  }
+  .vd .vd-alert .vd-btn-danger {
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 13.5px;
   }
 }
 

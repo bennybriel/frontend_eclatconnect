@@ -243,7 +243,9 @@
 .au-card-inner {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* Centred when there is room; starts at the top when the form is taller than the card,
+     so the first fields can always be scrolled to (centring would cut them off) */
+  justify-content: flex-start;
   flex: 1;
   width: 100%;
   max-width: 500px;
@@ -1452,4 +1454,10 @@
 .au-deadline-note svg {
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.au-card-inner::before,
+.au-card-inner::after {
+  content: '';
+  flex: 1 1 0;
 }
