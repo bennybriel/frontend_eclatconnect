@@ -43,9 +43,12 @@ export const ReasonDialog: React.FC<{
   defaultReason: string;
   confirmLabel: string;
   danger?: boolean;
+  /** The field's label; a message to the applicant by default */
+  fieldLabel?: string;
+  placeholder?: string;
   onConfirm: (reason: string) => Promise<void> | void;
   onCancel: () => void;
-}> = ({ title, text, defaultReason, confirmLabel, danger, onConfirm, onCancel }) => {
+}> = ({ title, text, defaultReason, confirmLabel, danger, fieldLabel = 'Message to the applicant', placeholder, onConfirm, onCancel }) => {
   const [reason, setReason] = useState(defaultReason);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -79,9 +82,9 @@ export const ReasonDialog: React.FC<{
         </div>
         <p>{text}</p>
         <label className="adm-label" htmlFor="adm-reason">
-          Message to the applicant
+          {fieldLabel}
         </label>
-        <textarea id="adm-reason" ref={ref} className="adm-textarea" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} />
+        <textarea id="adm-reason" ref={ref} className="adm-textarea" value={reason} placeholder={placeholder} onChange={e => setReason(e.target.value)} maxLength={500} />
         <div className="adm-dialog-actions">
           <button type="button" className="vd-btn vd-btn-outline" onClick={onCancel} disabled={busy}>
             Cancel

@@ -286,12 +286,12 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
           </header>
           <ol className="adm-flow">
             {[
-              ['DRAFT', 'Started, not yet submitted'],
-              ['PENDING', 'Submitted and waiting for review'],
+              ['DRAFT', 'Signed up, finishing the profile (14 days)'],
+              ['PENDING', 'Profile complete, waiting for review'],
               ['MORE_INFO', 'Waiting for details from the applicant'],
               ['APPROVED', 'Can list and appear on the platform'],
               ['REJECTED', 'Not approved, with a reason'],
-              ['SUSPENDED', 'Temporarily restricted'],
+              ['SUSPENDED', 'Restricted, or missed the 14-day deadline'],
             ].map(([s, d]) => (
               <li key={s}>
                 <StatusPill status={s} />

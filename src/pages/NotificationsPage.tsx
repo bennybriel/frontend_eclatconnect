@@ -1,8 +1,28 @@
 import React, { useState } from 'react';
-import { NotificationItem } from '../types';
+import { NotificationItem, Provider } from '../types';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { ArrowRight, BadgeCheck, Bell, Check, CheckCheck, ChevronRight, LayoutDashboard, Megaphone, MessageSquareQuote, Settings, Sparkles, Star } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
+  Bell,
+  Check,
+  CheckCheck,
+  ChevronRight,
+  LayoutDashboard,
+  Mail,
+  Megaphone,
+  MessageSquareQuote,
+  PauseCircle,
+  Pin,
+  PlayCircle,
+  Send,
+  Settings,
+  Sparkles,
+  Star,
+} from 'lucide-react';
+import { daysLeft, needsCompletion, requiredItems } from '../utils/providerProgress';
 import { ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
 import { dayGroup, timeAgo } from '../utils/time';
 import { FlowBrand } from '../components/FlowBrand';
@@ -10,6 +30,8 @@ import '../styles/flows.css';
 
 interface NotificationsPageProps {
   notifications: NotificationItem[];
+  /** The signed-in vendor's or artisan's profile, for the pinned "Finish your profile" item */
+  provider?: Provider | null;
   onRefresh: () => void;
   onNavigate: (page: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
@@ -17,6 +39,7 @@ interface NotificationsPageProps {
 
 export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   notifications,
+  provider = null,
   onRefresh,
   onNavigate,
   onToast,
@@ -53,7 +76,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     } else if (n.link_type === 'RESPONSE') {
       onNavigate('Responses');
     } else if (n.link_type === 'PROVIDER') {
-      onNavigate('Businesses');
+      // A vendor's or artisan's own profile updates open their dashboard
+      onNavigate(isVendor ? 'Vendor Workspace' : 'Businesses');
     } else if (n.link_type === 'REVIEW') {
       onNavigate('My Reviews');
     } else {
@@ -64,6 +88,13 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   /** What kind of update this is, for its icon and label */
   const kindOf = (eventKey?: string): { key: string; label: string; icon: React.ReactNode } => {
     const k = String(eventKey || '').toUpperCase();
+    // Onboarding: the 14-day profile deadline
+    if (k.includes('FINAL_WARNING')) return { key: 'alert', label: 'Final notice', icon: <AlertTriangle size={20} /> };
+    if (k.includes('PROFILE_REMINDER')) return { key: 'alert', label: 'Finish your profile', icon: <AlertTriangle size={20} /> };
+    if (k.includes('SUSPENDED')) return { key: 'alert', label: 'Account suspended', icon: <PauseCircle size={20} /> };
+    if (k.includes('EMAIL_NOT_CONFIRMED') || k.includes('VERIFY_EMAIL')) return { key: 'alert', label: 'Confirm your email', icon: <Mail size={20} /> };
+    if (k.includes('PROFILE_SUBMITTED')) return { key: 'welcome', label: 'Submitted for review', icon: <Send size={20} /> };
+    if (k.includes('REACTIVATED')) return { key: 'approved', label: 'Account active again', icon: <PlayCircle size={20} /> };
     if (k.includes('RESPONSE')) return { key: 'quote', label: 'New quote', icon: <MessageSquareQuote size={20} /> };
     if (k.includes('APPROVED') || k.includes('ACTIVATED')) return { key: 'approved', label: 'Approved', icon: <BadgeCheck size={20} /> };
     if (k.includes('REVIEW')) return { key: 'review', label: 'Review', icon: <Star size={20} /> };
@@ -73,7 +104,17 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   };
 
   const linkText = (t?: string) =>
-    t === 'REQUEST' ? 'View request' : t === 'RESPONSE' ? 'View quotes' : t === 'PROVIDER' ? 'View provider' : t === 'REVIEW' ? 'View reviews' : 'Open';
+    t === 'REQUEST'
+      ? 'View request'
+      : t === 'RESPONSE'
+        ? 'View quotes'
+        : t === 'PROVIDER'
+          ? isVendor
+            ? 'Open my dashboard'
+            : 'View provider'
+          : t === 'REVIEW'
+            ? 'View reviews'
+            : 'Open';
 
   if (!user) {
     const samples = [
@@ -145,6 +186,38 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     .map(d => ({ day: d, items: sorted.filter(n => dayGroup(n.created_at) === d) }))
     .filter(g => g.items.length);
 
+  // Pinned while a vendor's or artisan's profile is incomplete: it stays until it is done
+  const pinned = (() => {
+    if (!isUserProvider || !provider || !needsCompletion(provider, user)) return null;
+    const missing = requiredItems(provider, user, provider.type === 'PROFESSIONAL').filter(r => !r.done);
+    const left = daysLeft(provider);
+    return (
+      <div className="ap-card ap-notes ap-pinned">
+        <div className="ap-note is-unread">
+          <button type="button" className="ap-note-main" onClick={() => onNavigate('Vendor Workspace')}>
+            <span className="ap-note-icon is-alert" aria-hidden="true">
+              <AlertTriangle size={20} />
+            </span>
+            <span className="ap-note-text">
+              <span className="ap-note-kind">
+                <Pin size={12} aria-hidden="true" /> Pinned · Finish your profile
+              </span>
+              <span className="ap-note-msg">
+                {missing.length} item{missing.length === 1 ? '' : 's'} still needed before our team can review your profile
+                {left !== null ? `. ${left} day${left === 1 ? '' : 's'} left before your account is suspended.` : '.'}
+              </span>
+              <span className="ap-note-foot">
+                <span className="ap-note-link">
+                  Finish my profile <ChevronRight size={14} aria-hidden="true" />
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    );
+  })();
+
   let emptyDescription = 'You will get an update here when providers reply to your requests.';
   if (isUserAdmin) emptyDescription = 'You will get updates about provider applications, reports and activity on the platform.';
   else if (isUserProvider) emptyDescription = 'You will get updates about customer requests, enquiries and your listings.';
@@ -185,6 +258,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           />
         </div>
       )}
+
+      {pinned}
 
       {notifications.length === 0 ? (
         <ApEmpty icon={<Bell size={30} />} title="No notifications yet" text={emptyDescription}>

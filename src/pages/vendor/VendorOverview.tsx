@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   BadgeCheck,
   Bell,
@@ -33,6 +34,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { Listing, NotificationItem, Provider, Review, ServiceRequest } from '../../types';
+import { RequiredItem, formatDeadline } from '../../utils/providerProgress';
 
 export type VendorTab = 'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help';
 
@@ -58,6 +60,14 @@ interface VendorOverviewProps {
   onNavigate: (page: string) => void;
   onOpenPublicProfile: () => void;
   onRespondToRequest: (req: ServiceRequest) => void;
+  /** Signed up, profile incomplete: red banner and checklist */
+  draft?: boolean;
+  required?: RequiredItem[];
+  daysLeft?: number | null;
+  deadline?: Date | null;
+  onEditField?: (fieldId?: string) => void;
+  onResendConfirmation?: () => void;
+  resending?: boolean;
 }
 
 const DAY = 86400000;
@@ -163,6 +173,13 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   onNavigate,
   onOpenPublicProfile,
   onRespondToRequest,
+  draft = false,
+  required = [],
+  daysLeft = null,
+  deadline = null,
+  onEditField = () => onTab('settings'),
+  onResendConfirmation,
+  resending = false,
 }) => {
   const [tip, setTip] = useState(0);
   const [chartMode, setChartMode] = useState<'all' | 'mine'>('all');
@@ -181,20 +198,26 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const hasRating = reviewCount > 0;
   const tips = isArtisan ? ARTISAN_TIPS : VENDOR_TIPS;
 
-  // ---------- Profile completion, from the real profile ----------
+  // ---------- Profile completion, from the real profile: every item counts on its own ----------
+  const firstItemCount = isArtisan ? services.length : products.length;
   const checks = [
-    { done: Boolean(provider.name && (provider.category_id || provider.custom_category) && (provider.description || '').trim().length >= 30), label: 'Name, category and a short description', go: () => onTab('settings') },
-    { done: Boolean(provider.phone && provider.whatsapp), label: 'Phone and WhatsApp number', go: () => onTab('settings') },
-    { done: Boolean(provider.location && provider.landmark), label: 'Location and a landmark', go: () => onTab('settings') },
+    { done: Boolean((provider.name || '').trim()), label: isArtisan ? 'Your name or work name' : 'Shop name', go: () => onTab('settings') },
+    { done: Boolean(provider.category_id || provider.custom_category || provider.category_name || provider.category), label: isArtisan ? 'Your main skill' : 'What you sell', go: () => onTab('settings') },
+    { done: (provider.description || '').trim().length >= 30, label: 'A short description', go: () => onTab('settings') },
+    { done: Boolean(provider.phone), label: 'Phone number', go: () => onTab('settings') },
+    { done: Boolean(provider.whatsapp), label: 'WhatsApp number', go: () => onTab('settings') },
+    { done: Boolean(provider.location_area || provider.location || provider.location_id), label: 'Your area', go: () => onTab('settings') },
+    { done: Boolean(provider.landmark), label: 'A landmark customers know', go: () => onTab('settings') },
     { done: Boolean(provider.image_url), label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop or logo', go: () => onTab('settings') },
-    { done: (isArtisan ? services.length : products.length) > 0, label: isArtisan ? 'Your first service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT') },
+    { done: firstItemCount > 0, label: isArtisan ? 'Your first service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT'), afterApproval: true },
     isArtisan
-      ? { done: projects.length > 0, label: 'Past work in your portfolio', go: () => onAdd('PROJECT') }
-      : { done: products.length >= 3, label: 'At least three products listed', go: () => onAdd('PRODUCT') },
+      ? { done: projects.length > 0, label: 'Past work in your portfolio', go: () => onAdd('PROJECT'), afterApproval: true }
+      : { done: products.length >= 3, label: 'At least three products listed', go: () => onAdd('PRODUCT'), afterApproval: true },
   ];
   const doneCount = checks.filter(c => c.done).length;
   const pct = Math.round((doneCount / checks.length) * 100);
-  const nextCheck = checks.find(c => !c.done);
+  // While under review, the next step is the first missing item that can be done now
+  const nextCheck = checks.find(c => !c.done && (isApproved || !('afterApproval' in c && c.afterApproval)));
 
   // ---------- Requests per day, last 30 days (real data) ----------
   const chart = useMemo(() => {
@@ -259,6 +282,372 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { label: isArtisan ? 'Enquiries & bookings' : 'View enquiries', icon: <Bell size={22} />, run: () => onTab('enquiries'), soon: true },
   ];
 
+  const orderedActions = [...ACTIONS].sort((a, b) => Number(Boolean(a.locked || a.soon)) - Number(Boolean(b.locked || b.soon)));
+
+  const completionCard = (
+    <section className="vd-card vd-complete">
+      <header className="vd-card-head">
+        <h2>{isApproved ? 'Profile completion' : 'Finish your profile'}</h2>
+        <span className="vd-pct">{pct}%</span>
+      </header>
+      <div className="vd-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <p className="vd-complete-count">
+        {doneCount} of {checks.length} done
+      </p>
+      <ul className="vd-checks">
+        {checks
+          .filter(c => !c.done)
+          .map(c => {
+            const later = !isApproved && 'afterApproval' in c && c.afterApproval;
+            return (
+              <li key={c.label} className={later ? 'is-later' : ''}>
+                <span className="vd-check-dot" aria-hidden="true" />
+                {later ? (
+                  <span>
+                    {c.label} <small>after approval</small>
+                  </span>
+                ) : (
+                  <button type="button" className="vd-link" onClick={c.go}>
+                    {c.label}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+      {doneCount > 0 && (
+        <p className="vd-checks-done">
+          <Check size={14} strokeWidth={3} aria-hidden="true" /> Done: {checks.filter(c => c.done).map(c => c.label.toLowerCase()).join(', ')}
+        </p>
+      )}
+      {nextCheck ? (
+        <button type="button" className="vd-btn vd-btn-royal vd-btn-block" onClick={nextCheck.go}>
+          <Pencil size={15} aria-hidden="true" /> Complete your profile
+        </button>
+      ) : doneCount === checks.length ? (
+        <p className="vd-complete-done">
+          <Check size={16} aria-hidden="true" /> Your profile is complete. Great work!
+        </p>
+      ) : (
+        <p className="vd-complete-done">
+          <Check size={16} aria-hidden="true" /> Everything you can add now is done.
+        </p>
+      )}
+    </section>
+  );
+
+  const hero = (
+    <section className={`vd-hero ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+      <span className="vd-hero-mark" aria-hidden="true">{isArtisan ? <Wrench size={150} strokeWidth={1.25} /> : <Store size={150} strokeWidth={1.25} />}</span>
+      <div className="vd-hero-avatar">
+        {provider.image_url ? <img src={provider.image_url} alt="" /> : <span>{(provider.name || 'E').charAt(0).toUpperCase()}</span>}
+      </div>
+      <div className="vd-hero-text">
+        <span className={`vd-role-pill ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
+          {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
+          {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
+        </span>
+        <h1 className="vd-hero-title">
+          {isApproved
+            ? `${greeting()}, ${firstName}. ${isArtisan ? 'Here is your work today.' : 'Here is your shop today.'}`
+            : draft
+              ? `Welcome, ${firstName}. Finish your profile to go live.`
+              : statusNotice.badge === 'Under review'
+              ? `Welcome, ${firstName}. Your profile is with our team.`
+              : `${firstName}, ${statusNotice.title.charAt(0).toLowerCase()}${statusNotice.title.slice(1)}.`}
+        </h1>
+        <p className="vd-hero-name">
+          <strong>{provider.name}</strong>
+          {provider.verified && <BadgeCheck size={18} className="vd-verified" aria-label="Verified" />}
+        </p>
+        <p className="vd-hero-meta">
+          {category ? (
+            <span>
+              <Tag size={14} aria-hidden="true" /> {category}
+            </span>
+          ) : (
+            <button type="button" className="vd-link vd-hero-add" onClick={() => onTab('settings')}>
+              <Tag size={14} aria-hidden="true" /> Add your {isArtisan ? 'skill' : 'category'}
+            </button>
+          )}
+          {area && (
+            <span>
+              <MapPin size={14} aria-hidden="true" /> {area}
+            </span>
+          )}
+          {hasRating && (
+            <span>
+              <Star size={14} aria-hidden="true" className="vd-star" /> {avgRating} ({reviewCount})
+            </span>
+          )}
+        </p>
+        {!isApproved && !draft && <p className="vd-hero-sub">{statusNotice.text}</p>}
+      </div>
+      <div className="vd-hero-side">
+        <span className={`vd-status${isApproved ? ' is-ok' : draft ? ' is-bad' : ' is-wait'}`}>
+          {isApproved ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : draft ? <AlertTriangle size={15} aria-hidden="true" /> : <Hourglass size={15} aria-hidden="true" />}
+          {isApproved ? `Approved ${roleLabel}` : statusNotice.badge}
+        </span>
+        {isApproved && (
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onOpenPublicProfile}>
+            View public profile <ExternalLink size={15} aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className="vd-btn vd-btn-royal" onClick={() => onTab('settings')}>
+          <Pencil size={15} aria-hidden="true" /> Edit {isArtisan ? 'artisan profile' : 'shop profile'}
+        </button>
+      </div>
+    </section>
+  );
+
+  const nearbyList = (
+    <section className="vd-card">
+      <header className="vd-card-head">
+        <h2>
+          <Megaphone size={19} aria-hidden="true" /> {matching.length ? 'Requests for you' : 'Requests near you'}
+        </h2>
+        <button type="button" className="vd-link" onClick={() => onTab('leads')}>
+          View all <ArrowRight size={14} aria-hidden="true" />
+        </button>
+      </header>
+      {(matching.length ? matching : leads).slice(0, 3).map(r => (
+        <div key={r.id} className="vd-item">
+          <span className="vd-item-thumb" aria-hidden="true">
+            <Megaphone size={18} />
+          </span>
+          <div className="vd-item-text">
+            <strong>{r.title}</strong>
+            <span>{[r.location_area || r.location, ago(r.created_at), naira(r.budget)].filter(Boolean).join(' · ')}</span>
+          </div>
+          <button type="button" className="vd-pill-btn" onClick={() => (isApproved ? onRespondToRequest(r) : onTab('leads'))}>
+            {isApproved ? 'Quote' : 'View'}
+          </button>
+        </div>
+      ))}
+      {leads.length === 0 && <p className="vd-empty">No open requests right now. New ones will appear here.</p>}
+      {!isApproved && leads.length > 0 && <p className="vd-foot-note">You can send quotes once your profile is approved.</p>}
+    </section>
+  );
+
+  const tipsBox = (
+    <section className="vd-tips" aria-label="Tips to grow">
+      <span className="vd-tips-icon" aria-hidden="true">
+        <Lightbulb size={24} />
+      </span>
+      <div className="vd-tips-text" aria-live="polite">
+        <p className="vd-tips-kicker">Tips to grow your {isArtisan ? 'work' : 'business'}</p>
+        <strong>{tips[tip].title}</strong>
+        <span>{tips[tip].text}</span>
+      </div>
+      <div className="vd-tips-nav">
+        <span>
+          {tip + 1} of {tips.length}
+        </span>
+        <button type="button" aria-label="Previous tip" onClick={() => setTip(t => (t + tips.length - 1) % tips.length)}>
+          <ChevronLeft size={18} />
+        </button>
+        <button type="button" aria-label="Next tip" onClick={() => setTip(t => (t + 1) % tips.length)}>
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </section>
+  );
+
+  // ---------- Under review: a short dashboard about getting ready ----------
+  if (!isApproved) {
+    const WAIT = [
+      { label: 'See what customers need', note: leads.length ? `${leads.length} open request${leads.length === 1 ? '' : 's'} near you` : 'Requests appear here as people post them', icon: <Megaphone size={20} />, run: () => onTab('leads') },
+      { label: 'Sell a used item', note: 'Pre-owned listings do not need approval', icon: <Tag size={20} />, run: () => onNavigate('Sell Pre-owned Item') },
+      { label: 'Post what I need', note: isArtisan ? 'Tools, materials or a helping hand' : 'Stock, supplies or a service', icon: <Send size={20} />, run: () => onNavigate('Post What I Need') },
+      { label: isArtisan ? 'Gather photos of past work' : 'Get product photos ready', note: 'You can upload them the moment you are approved', icon: isArtisan ? <Camera size={20} /> : <Package size={20} />, run: () => onTab(isArtisan ? 'projects' : 'products') },
+    ];
+    // ---------- Signed up, profile incomplete: red banner, countdown and the required list ----------
+    if (draft) {
+      const missingItems = required.filter(r => !r.done);
+      const doneItems = required.filter(r => r.done);
+      const reqPct = required.length ? Math.round((doneItems.length / required.length) * 100) : 0;
+      const urgent = daysLeft !== null && daysLeft <= 3;
+      const firstField = missingItems.find(m => m.fieldId)?.fieldId;
+      return (
+        <div className="vd-overview vd-pending vd-draft">
+          <section className={`vd-alert vd-alert-lg${urgent ? ' is-urgent' : ''}`} role="alert">
+            <span className="vd-alert-icon" aria-hidden="true">
+              <AlertTriangle size={24} />
+            </span>
+            <div className="vd-alert-text">
+              <strong>Your profile will not be reviewed until it is complete.</strong>
+              <p>
+                {missingItems.length} item{missingItems.length === 1 ? '' : 's'} still needed.
+                {daysLeft !== null && deadline && (
+                  <>
+                    {' '}Finish by <b>{formatDeadline(deadline)}</b>, or your account will be suspended and a fee applies to reactivate it.
+                  </>
+                )}
+              </p>
+            </div>
+            {daysLeft !== null && (
+              <div className="vd-countdown" aria-label={`${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}>
+                <b>{daysLeft}</b>
+                <span>day{daysLeft === 1 ? '' : 's'} left</span>
+              </div>
+            )}
+            {firstField && (
+              <button type="button" className="vd-btn vd-btn-danger" onClick={() => onEditField(firstField)}>
+                Finish my profile <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )}
+          </section>
+
+          {hero}
+
+          <div className="vd-row vd-row-a">
+            <section className="vd-card vd-required" aria-labelledby="vd-required-title">
+              <header className="vd-card-head">
+                <h2 id="vd-required-title">Needed for review</h2>
+                <span className="vd-pct is-bad">
+                  {doneItems.length}/{required.length}
+                </span>
+              </header>
+              <div
+                className="vd-bar is-bad"
+                role="progressbar"
+                aria-valuenow={reqPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Required items done"
+              >
+                <span style={{ width: `${reqPct}%` }} />
+              </div>
+              <p className="vd-complete-count">
+                Our team reviews your profile as soon as these are done. Each one opens the right field.
+              </p>
+              <ul className="vd-req-list">
+                {missingItems.map(item => (
+                  <li key={item.key} className="is-missing">
+                    {item.key === 'email_confirmed' ? (
+                      <div className="vd-req-row">
+                        <span className="vd-req-dot" aria-hidden="true" />
+                        <span className="vd-req-text">
+                          <strong>{item.label}</strong>
+                          <span>{item.hint}</span>
+                        </span>
+                        {onResendConfirmation && (
+                          <button type="button" className="vd-pill-btn is-bad" onClick={onResendConfirmation} disabled={resending}>
+                            {resending ? 'Sending…' : 'Resend email'}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <button type="button" className="vd-req-row" onClick={() => onEditField(item.fieldId)}>
+                        <span className="vd-req-dot" aria-hidden="true" />
+                        <span className="vd-req-text">
+                          <strong>{item.label}</strong>
+                          <span>{item.hint}</span>
+                        </span>
+                        <ChevronRight size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {doneItems.length > 0 && (
+                <p className="vd-checks-done">
+                  <Check size={14} strokeWidth={3} aria-hidden="true" /> Done: {doneItems.map(c => c.label.toLowerCase()).join(', ')}
+                </p>
+              )}
+            </section>
+
+            <section className="vd-card">
+              <header className="vd-card-head">
+                <h2>
+                  <Sparkles size={19} aria-hidden="true" /> Meanwhile
+                </h2>
+              </header>
+              <ul className="vd-wait">
+                {WAIT.map(w => (
+                  <li key={w.label}>
+                    <button type="button" onClick={w.run}>
+                      <span className="vd-wait-icon" aria-hidden="true">
+                        {w.icon}
+                      </span>
+                      <span className="vd-wait-text">
+                        <strong>{w.label}</strong>
+                        <span>{w.note}</span>
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="vd-locked-note">
+                <Lock size={14} aria-hidden="true" /> {isArtisan ? 'Adding services and past work' : 'Adding products'} and sending quotes open once you are approved.
+              </p>
+            </section>
+          </div>
+
+          {leads.length > 0 && nearbyList}
+          {tipsBox}
+        </div>
+      );
+    }
+
+    return (
+      <div className="vd-overview vd-pending">
+        {hero}
+
+        {needsUpdate && (
+          <section className="vd-notice" role="status">
+            <span className="vd-notice-icon" aria-hidden="true">
+              <AlertCircle size={22} />
+            </span>
+            <div>
+              <strong>{statusNotice.title}</strong>
+              <p>{statusNotice.text}</p>
+            </div>
+            <button type="button" className="vd-btn vd-btn-royal" onClick={() => onTab('settings')}>
+              Update my profile
+            </button>
+          </section>
+        )}
+
+        <div className="vd-row vd-row-a">
+          {completionCard}
+          <section className="vd-card">
+            <header className="vd-card-head">
+              <h2>
+                <Sparkles size={19} aria-hidden="true" /> While you wait
+              </h2>
+            </header>
+            <ul className="vd-wait">
+              {WAIT.map(w => (
+                <li key={w.label}>
+                  <button type="button" onClick={w.run}>
+                    <span className="vd-wait-icon" aria-hidden="true">
+                      {w.icon}
+                    </span>
+                    <span className="vd-wait-text">
+                      <strong>{w.label}</strong>
+                      <span>{w.note}</span>
+                    </span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="vd-locked-note">
+              <Lock size={14} aria-hidden="true" /> {isArtisan ? 'Adding services and past work' : 'Adding products'} and sending quotes open once you are approved.
+            </p>
+          </section>
+        </div>
+
+        {leads.length > 0 && nearbyList}
+        {tipsBox}
+      </div>
+    );
+  }
+
   const STATS = [
     {
       icon: <Package size={20} />,
@@ -283,62 +672,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
 
   return (
     <div className="vd-overview">
-      {/* Welcome */}
-      <section className={`vd-hero ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
-        <span className="vd-hero-mark" aria-hidden="true">{isArtisan ? <Wrench size={150} strokeWidth={1.25} /> : <Store size={150} strokeWidth={1.25} />}</span>
-        <div className="vd-hero-avatar">
-          {provider.image_url ? <img src={provider.image_url} alt="" /> : <span>{(provider.name || 'E').charAt(0).toUpperCase()}</span>}
-        </div>
-        <div className="vd-hero-text">
-          <span className={`vd-role-pill ${isArtisan ? 'is-artisan' : 'is-vendor'}`}>
-            {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
-            {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
-          </span>
-          <h1 className="vd-hero-title">
-            {greeting()}, {firstName}. {isArtisan ? 'Here is your work today.' : 'Here is your shop today.'}
-          </h1>
-          <p className="vd-hero-name">
-            <strong>{provider.name}</strong>
-            {provider.verified && <BadgeCheck size={18} className="vd-verified" aria-label="Verified" />}
-          </p>
-          <p className="vd-hero-meta">
-            {category && <span><Tag size={14} aria-hidden="true" /> {category}</span>}
-            {area && <span><MapPin size={14} aria-hidden="true" /> {area}</span>}
-            {hasRating && (
-              <span>
-                <Star size={14} aria-hidden="true" className="vd-star" /> {avgRating} ({reviewCount})
-              </span>
-            )}
-          </p>
-        </div>
-        <div className="vd-hero-side">
-          <span className={`vd-status${isApproved ? ' is-ok' : ' is-wait'}`}>
-            {isApproved ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <Hourglass size={15} aria-hidden="true" />}
-            {isApproved ? `Approved ${roleLabel}` : statusNotice.badge}
-          </span>
-          <button type="button" className="vd-btn vd-btn-outline" onClick={onOpenPublicProfile} disabled={!isApproved}>
-            View public profile <ExternalLink size={15} aria-hidden="true" />
-          </button>
-          <button type="button" className="vd-btn vd-btn-royal" onClick={() => onTab('settings')}>
-            <Pencil size={15} aria-hidden="true" /> Edit {isArtisan ? 'artisan profile' : 'shop profile'}
-          </button>
-        </div>
-      </section>
-
-      {!isApproved && (
-        <section className="vd-notice" role="status">
-          <span className="vd-notice-icon" aria-hidden="true"><AlertCircle size={22} /></span>
-          <div>
-            <strong>{statusNotice.title}</strong>
-            <p>{statusNotice.text}</p>
-          </div>
-          {needsUpdate && (
-            <button type="button" className="vd-btn vd-btn-royal" onClick={() => onNavigate('Provider Application')}>
-              Update my profile
-            </button>
-          )}
-        </section>
-      )}
+      {hero}
 
       {/* Numbers */}
       <section className="vd-stats" aria-label="Your numbers">
@@ -362,7 +696,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
             <h2><Sparkles size={19} aria-hidden="true" /> Quick actions</h2>
           </header>
           <div className="vd-actions">
-            {ACTIONS.map(a => (
+            {orderedActions.map(a => (
               <button
                 key={a.label}
                 type="button"
@@ -379,35 +713,12 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
           </div>
         </section>
 
-        <section className="vd-card vd-complete">
-          <header className="vd-card-head">
-            <h2>Profile completion</h2>
-            <span className="vd-pct">{pct}%</span>
-          </header>
-          <div className="vd-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
-            <span style={{ width: `${pct}%` }} />
-          </div>
-          <ul className="vd-checks">
-            {checks.map(c => (
-              <li key={c.label} className={c.done ? 'is-done' : ''}>
-                <span className="vd-check-dot" aria-hidden="true">{c.done && <Check size={12} strokeWidth={3.5} />}</span>
-                {c.done ? c.label : <button type="button" className="vd-link" onClick={c.go}>{c.label}</button>}
-              </li>
-            ))}
-          </ul>
-          {nextCheck ? (
-            <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={nextCheck.go}>
-              Complete your profile
-            </button>
-          ) : (
-            <p className="vd-complete-done"><Check size={16} aria-hidden="true" /> Your profile is complete. Great work!</p>
-          )}
-        </section>
+        {completionCard}
       </div>
 
       {/* Insights + activity */}
-      <div className="vd-row vd-row-b">
-        <section className="vd-card">
+      <div className={`vd-row vd-row-b${activity.length ? '' : ' is-single'}`}>
+        <section className="vd-card vd-chart-card">
           <header className="vd-card-head">
             <h2><TrendingUp size={19} aria-hidden="true" /> Requests near you <small>Last 30 days</small></h2>
           </header>
@@ -431,6 +742,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
           </p>
         </section>
 
+        {activity.length > 0 && (
         <section className="vd-card">
           <header className="vd-card-head">
             <h2><Clock size={19} aria-hidden="true" /> Recent activity</h2>
@@ -450,37 +762,14 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="vd-empty">Your latest reviews, listings and updates will show here.</p>
-          )}
+          ) : null}
         </section>
+        )}
       </div>
 
       {/* Lists */}
       <div className="vd-row vd-row-c">
-        <section className="vd-card">
-          <header className="vd-card-head">
-            <h2><Megaphone size={19} aria-hidden="true" /> {matching.length ? 'Requests for you' : 'Requests near you'}</h2>
-            <button type="button" className="vd-link" onClick={() => onTab('leads')}>View all <ArrowRight size={14} aria-hidden="true" /></button>
-          </header>
-          {(matching.length ? matching : leads).slice(0, 3).map(r => (
-            <div key={r.id} className="vd-item">
-              <span className="vd-item-thumb" aria-hidden="true"><Megaphone size={18} /></span>
-              <div className="vd-item-text">
-                <strong>{r.title}</strong>
-                <span>{[r.location_area || r.location, ago(r.created_at), naira(r.budget)].filter(Boolean).join(' · ')}</span>
-              </div>
-              <button
-                type="button"
-                className="vd-pill-btn"
-                onClick={() => (isApproved ? onRespondToRequest(r) : onTab('leads'))}
-              >
-                {isApproved ? 'Quote' : 'View'}
-              </button>
-            </div>
-          ))}
-          {leads.length === 0 && <p className="vd-empty">No open requests right now. New ones will appear here.</p>}
-        </section>
+        {nearbyList}
 
         <section className="vd-card">
           <header className="vd-card-head">
@@ -533,20 +822,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
         </section>
       </div>
 
-      {/* Tips */}
-      <section className="vd-tips" aria-label="Tips to grow">
-        <span className="vd-tips-icon" aria-hidden="true"><Lightbulb size={24} /></span>
-        <div className="vd-tips-text" aria-live="polite">
-          <p className="vd-tips-kicker">Tips to grow your {isArtisan ? 'work' : 'business'}</p>
-          <strong>{tips[tip].title}</strong>
-          <span>{tips[tip].text}</span>
-        </div>
-        <div className="vd-tips-nav">
-          <span>{tip + 1} of {tips.length}</span>
-          <button type="button" aria-label="Previous tip" onClick={() => setTip(t => (t + tips.length - 1) % tips.length)}><ChevronLeft size={18} /></button>
-          <button type="button" aria-label="Next tip" onClick={() => setTip(t => (t + 1) % tips.length)}><ChevronRight size={18} /></button>
-        </div>
-      </section>
+      {tipsBox}
 
       {/* A quiet reminder of what the space is for */}
       <p className="vd-foot-note">

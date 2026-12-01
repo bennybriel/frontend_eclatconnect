@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
 import { request } from './api/client';
-import { Category, Location, Provider, Listing, ServiceRequest, RequestResponse, NotificationItem, Favorite } from './types';
+import { Category, Location, Provider, Listing, ServiceRequest, RequestResponse, NotificationItem, Favorite, User } from './types';
 
 // Components
 import { Header } from './components/Header';
@@ -41,7 +41,7 @@ const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').t
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
 export const App: React.FC = () => {
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, refreshUser } = useAuth();
 
   // The page comes from the address bar (see routing.ts), so links, refresh and Back all work
   const [page, setPage] = useState<string>(() => pageFor(window.location.pathname));
@@ -304,14 +304,22 @@ export const App: React.FC = () => {
     loadCatalogData();
   }, [page, locationFilter, categoryFilter, isAuthenticated]);
 
-  // Account activation links (?activate=TOKEN) open the sign-in page once the account is active
+  // Email confirmation links (?activate=TOKEN). Someone already signed in (a new vendor or
+  // artisan) goes back to their dashboard with the checklist updated; otherwise to sign in.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const activateToken = params.get('activate');
     if (!activateToken) return;
     request<{ message: string }>('/auth/activate', 'POST', { token: activateToken })
-      .then(res => {
-        showToast(res.message || 'Vendor account activated successfully! You may now sign in.', 'success');
+      .then(async res => {
+        if (localStorage.getItem('token')) {
+          await refreshUser();
+          const me = await request<User>('/me').catch(() => null);
+          showToast('Your email is confirmed.', 'success');
+          handleNavigate(me && (me.role === 'VENDOR' || me.role === 'ARTISAN') ? 'Vendor Workspace' : 'Home', { replace: true });
+          return;
+        }
+        showToast(res.message || 'Your email is confirmed. You can sign in now.', 'success');
         handleNavigate('Auth', { replace: true });
       })
       .catch(err => {
@@ -651,6 +659,7 @@ export const App: React.FC = () => {
         {page === 'Notifications' && (
           <NotificationsPage
             notifications={notifications}
+            provider={myProviders[0] || null}
             onRefresh={refreshUserData}
             onNavigate={handleNavigate}
             onToast={showToast}
