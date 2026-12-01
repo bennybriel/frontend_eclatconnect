@@ -150,14 +150,14 @@ EMAILS = [
         'file': 'verify-email.html',
         'key': 'AUTH_VERIFY_EMAIL',
         'subject': 'Confirm your email for ECLAT CONNECT',
-        'preheader': 'Tap the button or use the 6-digit code to confirm your email.',
+        'preheader': 'Tap the button, or use the code, to confirm your email.',
         'when': 'Right after sign-up (every role), and when someone taps "Resend email".',
         'kicker': 'Confirm your email',
         'title': 'One quick step, {{first_name}}',
         'body': p('Thanks for joining ECLAT CONNECT. Please confirm this is your email so we can keep your account safe and reach you about requests, quotes and reviews.')
         + button('Confirm my email', 'verify_url')
         + p('Or enter this code on the website:', 14, INK2, '14px 0 6px')
-        + f'<p style="margin:0 0 16px;font-family:{FONT};font-size:30px;font-weight:900;letter-spacing:8px;color:{ROYAL};">{{{{code}}}}</p>'
+        + f'<p style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#F6F1F8;font-family:Consolas, Menlo, monospace;font-size:20px;line-height:1.4;font-weight:700;letter-spacing:2px;color:{ROYAL};word-break:break-all;">{{{{code}}}}</p>'
         + p('The link and code expire in {{expires_in_hours}} hours. If you did not create this account, you can ignore this email.', 13, INK2),
     },
     {

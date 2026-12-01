@@ -134,6 +134,15 @@ Nine HTML templates are ready in `email-templates/` (tables and inline styles, t
 
 The confirmation link should point to `https://eclatconnect.com/?activate=TOKEN` (the frontend already handles it and calls `POST /auth/activate`).
 
+**Replace the email that goes out today.** The live activation email (heading "Welcome, {name}! Please Activate Your Vendor Account", purple header box, green "Activate Vendor Account" button, "Next Steps" box) is still the old design. It is built inside the backend, not from these files, and it cannot be changed from the admin console (the "Notification messages" tab only edits short in-app texts). To switch it:
+
+1. Use `email-templates/verify-email.html` as the body and the subject "Confirm your email for ECLAT CONNECT".
+2. Fill `{{verify_url}}` with the same link as today (`https://eclatconnect.com/?activate=TOKEN`) and `{{code}}` with the same activation code. The code box wraps, so today's 24-character code fits on phones; a 6-digit code also works.
+3. Fill `{{first_name}}` with the first name, `{{expires_in_hours}}` with the link's lifetime, `{{support_email}}` and `{{year}}`.
+4. Do the same for every other email the backend sends today (welcome, approved, password reset) with the matching file in the table above.
+
+The new text also fits the new flow: it no longer says "Once activated, you will be able to log in", because vendors and artisans go straight to their dashboard and confirm their email from there.
+
 ---
 
 ## 4. Decisions and settings needed
