@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdmSearch, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
@@ -17,7 +17,7 @@ interface AdminVendorApprovalsTabProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-type StatusFilter = 'WAITING' | 'DRAFT' | 'APPROVED' | 'REJECTED' | 'ALL';
+type StatusFilter = 'WAITING' | 'DRAFT' | 'APPROVED' | 'INACTIVE' | 'REJECTED' | 'ALL';
 
 export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = ({
   providers,
@@ -70,6 +70,25 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     }
   };
 
+  // Approved shops hidden from customers (active = false): switch them back on
+  const handleMakeVisible = async (provider: Provider) => {
+    setBusyId(provider.id);
+    try {
+      await request(`/admin/providers/${provider.id}/active`, 'PATCH', { active: true });
+      onToast(`${provider.name} is visible to customers again`, 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(
+        err?.status === 404 || err?.status === 405
+          ? 'The server cannot switch shops on yet. This is on the backend checklist (PATCH /admin/providers/{id}/active).'
+          : err.message,
+        'error'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleToggleVerified = async (providerId: string, currentVerified: boolean) => {
     setBusyId(providerId);
     try {
@@ -89,8 +108,10 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const waiting = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO');
   const drafts = providers.filter(p => p.status === 'DRAFT');
   const approved = providers.filter(p => p.status === 'APPROVED');
+  // Approved, but hidden from customers by the backend's active flag
+  const inactive = providers.filter(p => p.status === 'APPROVED' && p.active === false);
   const rejected = providers.filter(p => p.status === 'REJECTED' || p.status === 'SUSPENDED');
-  const shown = (status === 'WAITING' ? waiting : status === 'DRAFT' ? drafts : status === 'APPROVED' ? approved : status === 'REJECTED' ? rejected : providers)
+  const shown = (status === 'WAITING' ? waiting : status === 'DRAFT' ? drafts : status === 'APPROVED' ? approved : status === 'INACTIVE' ? inactive : status === 'REJECTED' ? rejected : providers)
     .slice()
     .sort((a, b) =>
       status === 'DRAFT'
@@ -118,6 +139,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
               ['WAITING', 'Waiting', waiting.length],
               ['DRAFT', 'Onboarding', drafts.length],
               ['APPROVED', 'Approved', approved.length],
+              ['INACTIVE', 'Inactive', inactive.length],
               ['REJECTED', 'Rejected and suspended', rejected.length],
               ['ALL', 'All', providers.length],
             ] as [StatusFilter, string, number][]
@@ -152,7 +174,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           <span className="vd-empty-icon" aria-hidden="true">
             <CheckCircle2 size={28} />
           </span>
-          <h2>{status === 'WAITING' ? 'No applications waiting' : status === 'DRAFT' ? 'Nobody is onboarding' : 'Nothing here'}</h2>
+          <h2>{status === 'WAITING' ? 'No applications waiting' : status === 'DRAFT' ? 'Nobody is onboarding' : status === 'INACTIVE' ? 'No hidden shops' : 'Nothing here'}</h2>
           <p>
             {query
               ? `No providers match “${query}”.`
@@ -160,7 +182,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                 ? 'Profiles appear here once every required item is filled in.'
                 : status === 'DRAFT'
                   ? 'New vendors and artisans show here until their profile is complete.'
-                  : 'Try another filter.'}
+                  : status === 'INACTIVE'
+                    ? 'Approved shops that customers cannot see (inactive) show here.'
+                    : 'Try another filter.'}
           </p>
         </section>
       ) : (
@@ -169,6 +193,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             const busy = busyId === p.id;
             const isDraftP = p.status === 'DRAFT';
             const suspendedIncomplete = isSuspendedIncomplete(p);
+            const hidden = p.status === 'APPROVED' && p.active === false;
             const left = isDraftP ? daysLeft(p) : null;
             const missing = isDraftP ? requiredItems(p, null, p.type === 'PROFESSIONAL').filter(r => !r.done) : [];
             return (
@@ -209,6 +234,18 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     </span>
                   </p>
                 )}
+                {hidden && (
+                  <p className="adm-onboard">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <span>
+                      <b>Approved but hidden from customers (inactive).</b>{' '}
+                      {p.inactive_reason === 'DORMANT'
+                        ? 'Not used for 30 days; it comes back when they sign in.'
+                        : 'They do not appear in search or on the public pages.'}
+                      {p.last_active_at ? ` Last active ${shortDate(p.last_active_at)}.` : ''}
+                    </span>
+                  </p>
+                )}
                 {suspendedIncomplete && (
                   <p className="adm-onboard is-urgent">
                     <AlertTriangle size={15} aria-hidden="true" />
@@ -241,6 +278,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                 </div>
 
                 <div className="adm-app-actions">
+                  {hidden && (
+                    <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleMakeVisible(p)}>
+                      <Eye size={16} aria-hidden="true" /> Make visible
+                    </button>
+                  )}
                   {suspendedIncomplete && (
                     <button type="button" className="vd-btn vd-btn-royal" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'REACTIVATE' })}>
                       <PlayCircle size={16} aria-hidden="true" /> Reactivate

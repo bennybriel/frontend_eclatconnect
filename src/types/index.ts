@@ -81,6 +81,10 @@ export interface Provider {
   submitted_at?: string;
   /** INCOMPLETE_PROFILE when suspended for missing the onboarding deadline */
   suspended_reason?: string;
+  /** Why an approved shop is hidden (active = false), e.g. DORMANT after 30 days without use */
+  inactive_reason?: string;
+  /** The owner's last sign-in or activity */
+  last_active_at?: string;
 }
 
 export interface Favorite {

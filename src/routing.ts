@@ -59,6 +59,7 @@ const ROUTES: RouteDef[] = [
   { page: 'My Reviews', path: '/account/reviews', title: 'My reviews' },
   { page: 'Favourites', path: '/saved', aliases: ['/favourites', '/favorites'], title: 'Saved' },
   { page: 'Notifications', path: '/notifications', title: 'Notifications' },
+  { page: 'Messages', path: '/messages', aliases: ['/inbox', '/chat'], title: 'Messages' },
 
   // Providers
   { page: 'Provider Application', path: '/list-your-business', title: 'List your business free' },

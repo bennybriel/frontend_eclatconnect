@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useChat } from '../chat/ChatContext';
+import { MessageSquare } from 'lucide-react';
 import { EclatLogo } from './EclatLogo';
 import './Header.css';
 
@@ -55,6 +57,9 @@ const isSectionActive = (sectionId: string, currentPage: string) =>
 
 export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearch, unreadCount = 0 }) => {
   const { user, isAuthenticated, isAdmin, isVendor, logout } = useAuth();
+  // In-app messages: shown once the backend has messaging
+  const { available: chatLive, unread: chatUnread } = useChat();
+  const chatAvailable = isAuthenticated && chatLive === true;
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -225,6 +230,17 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                 <Bell size={20} aria-hidden="true" />
                 {unreadCount > 0 && <span className="nv-badge" aria-hidden="true">{unreadLabel}</span>}
               </button>
+              {chatAvailable && (
+                <button
+                  type="button"
+                  className={`nv-icon-btn${currentPage === 'Messages' ? ' is-active' : ''}`}
+                  onClick={() => go('Messages')}
+                  aria-label={chatUnread > 0 ? `Messages, ${chatUnread} unread` : 'Messages'}
+                >
+                  <MessageSquare size={20} aria-hidden="true" />
+                  {chatUnread > 0 && <span className="nv-badge" aria-hidden="true">{chatUnread > 9 ? '9+' : chatUnread}</span>}
+                </button>
+              )}
             </div>
 
             <div className="nv-actions">

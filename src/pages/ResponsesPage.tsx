@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { MessageButton } from '../chat/MessageButton';
 import { BadgeCheck, Clock, MessageCircle, MessageSquareQuote, Phone, Plus, Send, Star } from 'lucide-react';
 import { RequestResponse } from '../types';
 import { cleanPhone } from '../api/client';
@@ -134,6 +135,12 @@ export const ResponsesPage: React.FC<ResponsesPageProps> = ({ responses, onNavig
                   {resp.message && <p className="ap-message">{resp.message}</p>}
 
                   <div className="ap-foot">
+                    <MessageButton
+                      target={{ about_type: 'QUOTE', about_id: resp.id, provider_id: resp.provider_id }}
+                      label="Message"
+                      className="ap-btn ap-btn-royal"
+                      onNavigate={onNavigate}
+                    />
                     {providerWa && (
                       <a className="ap-btn ap-btn-wa" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${waNumber}?text=${waMessage}`}>
                         <MessageCircle size={17} aria-hidden="true" /> WhatsApp

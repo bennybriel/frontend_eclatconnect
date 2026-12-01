@@ -819,3 +819,8 @@
     transition: none !important;
   }
 }
+
+/* The in-app Message button sits above Call and WhatsApp once messaging is live */
+.ld-message {
+  margin-bottom: 10px;
+}
