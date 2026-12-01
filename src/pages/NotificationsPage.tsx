@@ -75,6 +75,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       onNavigate('Requests');
     } else if (n.link_type === 'RESPONSE') {
       onNavigate('Responses');
+    } else if (n.link_type === 'MESSAGE') {
+      onNavigate('Messages');
     } else if (n.link_type === 'PROVIDER') {
       // A vendor's or artisan's own profile updates open their dashboard
       onNavigate(isVendor ? 'Vendor Workspace' : 'Businesses');
@@ -95,6 +97,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     if (k.includes('EMAIL_NOT_CONFIRMED') || k.includes('VERIFY_EMAIL')) return { key: 'alert', label: 'Confirm your email', icon: <Mail size={20} /> };
     if (k.includes('PROFILE_SUBMITTED')) return { key: 'welcome', label: 'Submitted for review', icon: <Send size={20} /> };
     if (k.includes('REACTIVATED')) return { key: 'approved', label: 'Account active again', icon: <PlayCircle size={20} /> };
+    if (k.startsWith('CHAT_')) return { key: 'quote', label: 'New message', icon: <MessageSquareQuote size={20} /> };
     if (k.includes('RESPONSE')) return { key: 'quote', label: 'New quote', icon: <MessageSquareQuote size={20} /> };
     if (k.includes('APPROVED') || k.includes('ACTIVATED')) return { key: 'approved', label: 'Approved', icon: <BadgeCheck size={20} /> };
     if (k.includes('REVIEW')) return { key: 'review', label: 'Review', icon: <Star size={20} /> };
@@ -104,7 +107,9 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   };
 
   const linkText = (t?: string) =>
-    t === 'REQUEST'
+    t === 'MESSAGE'
+      ? 'Open chat'
+      : t === 'REQUEST'
       ? 'View request'
       : t === 'RESPONSE'
         ? 'View quotes'

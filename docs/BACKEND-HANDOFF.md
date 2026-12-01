@@ -116,6 +116,10 @@ Many live profiles from `GET /api/public/providers` come back with `category_id`
 
 ---
 
+**Also check: shops showing "Paused" with a complete profile.** At least one live vendor account (injulius, a complete profile, not in the public list) shows "Profile paused" in its dashboard. The dashboard says "Paused" only when `GET /me/providers` returns `status: "SUSPENDED"`, or `status: "APPROVED"` with `active: false`. Please check what that account's provider row holds and why: if new or edited profiles are being set to SUSPENDED or inactive automatically, that is a bug; a profile waiting for review should be `PENDING` (or `DRAFT` while incomplete) with `active` true.
+
+---
+
 ## 3. Emails
 
 Nine HTML templates are ready in `email-templates/` (tables and inline styles, tested at phone and computer width). Swap the `{{placeholders}}` for your template engine's syntax; the full list is in `email-templates/README.md`.
