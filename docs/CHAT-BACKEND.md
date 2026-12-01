@@ -14,6 +14,37 @@ Plan and reasons: https://claude.ai/artifact/YAgoXPJarwfMgnKWuAsUuM
 
 ---
 
+## 0. The live chat API (checked 1 December 2026): questions before the frontend switches over
+
+The live Swagger ("09. Secure Chat (E2EE)") already has chat under `/api/chat/...`:
+- the inbox, one chat and the unread count (`{ "unread_count": N }`);
+- starting a chat (`provider_id`, optional `listing_id`, `title`);
+- listing messages, sending a message (`encrypted_content`, `iv`, `message_type`, `attachment_url`) and marking a chat read.
+
+The frontend still calls `/api/conversations/...` (section 2), so chat stays hidden on the live site. We will point the frontend at `/api/chat/...` as soon as these are answered:
+
+1. **The encryption key (blocking).** Messages must be AES-256-GCM encrypted in the browser, but no endpoint gives the browser a key, and nothing says how the two people get the same key. Which of these is it?
+   - **(a) Real end-to-end:** each user has a key pair, the server stores public keys, and both browsers derive the conversation key. Needs endpoints to publish and fetch public keys. Drawbacks:
+     - a new phone or a cleared browser loses old messages unless keys are backed up;
+     - admins cannot read a reported chat.
+   - **(b) The server hands out the key** (for example `encryption_key` on the conversation). This is not end-to-end, because the server can read everything, so it adds work without adding privacy.
+   - **(c) Our suggestion for launch: no browser encryption.** Plain `body` over HTTPS, encrypted at rest in the database. This is how most marketplaces work, and it keeps reports readable by admins. It also keeps the scam warnings and phone-number checks working, and keeps chats intact on any device.
+2. **The field names in the responses.** Swagger shows untyped maps. Please send one real example of each:
+   - `GET /api/chat/conversations`, `GET /api/chat/conversations/{id}`;
+   - `GET .../messages`, `POST .../messages`.
+   
+   The frontend needs, per chat: the other person's name and photo, the item it is about, the last message and its time, and the unread count. Per message: id, sender, text or photo, time, and read state (see 2.1 and 2.3).
+3. **Chats about requests, quotes and pre-owned items.** Starting a chat takes only `provider_id` and `listing_id`. The frontend also starts chats from a quote (`request_id`, `response_id`) and with pre-owned sellers, who are ordinary users, not providers (`seller_user_id`). Can the start endpoint take these?
+4. **Paging.** `GET .../messages` has `limit` only. Please add `before` (older messages) and `after` (new ones since the last check), or say how to page.
+5. **Photos.** Is one `attachment_url` per message right (with `message_type: IMAGE`)? The frontend allows up to 5 photos per message, and can send them as separate messages instead.
+6. **Not on the backend yet** (the frontend hides or skips these until they exist):
+   - mute and archive (`PATCH /api/chat/conversations/{id}`);
+   - block and unblock (`POST` / `DELETE /api/users/{id}/block`);
+   - the inbox tabs (unread, buying, selling, archived) and search.
+7. **Reports.** The frontend will send chat reports to the existing `POST /api/reports`, with `target_type: "CONVERSATION"` (or `"MESSAGE"`) and `target_id`. Please confirm these target types are accepted.
+
+---
+
 ## 1. Tables
 
 | Table | One row is | Key fields |

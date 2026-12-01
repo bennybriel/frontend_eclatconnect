@@ -309,9 +309,13 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
   const [resending, setResending] = useState(false);
   const resendConfirmation = async () => {
+    if (!user?.email) {
+      onToast('We could not find your email address. Please sign out and sign in again.', 'error');
+      return;
+    }
     setResending(true);
     try {
-      const res = await request<{ message?: string }>('/auth/resend-verification', 'POST');
+      const res = await request<{ message?: string }>('/auth/resend-activation', 'POST', { email: user.email });
       onToast(res?.message || `We sent a new confirmation link to ${user?.email || 'your email'}.`, 'success');
     } catch (err: any) {
       onToast(err.message || 'Could not send the email. Please try again in a few minutes.', 'error');
