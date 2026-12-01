@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Bell,
@@ -49,6 +50,15 @@ import { ImageUpload } from '../components/ImageUpload';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
 import { ProviderOnboarding } from '../components/ProviderOnboarding';
+import { SuspendedScreen } from './vendor/SuspendedScreen';
+import {
+  RequiredKey,
+  daysLeft,
+  deadlineDate,
+  isDraft,
+  isSuspendedIncomplete,
+  requiredItems,
+} from '../utils/providerProgress';
 import '../styles/flows.css';
 import '../styles/auth.css';
 import { CategorySelect } from '../components/CategorySelect';
@@ -147,7 +157,13 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   // Plain-language explanation of where the provider's application stands
   const providerStatus = primaryProvider?.status;
   const statusNotice =
-    providerStatus === 'MORE_INFO'
+    providerStatus === 'DRAFT'
+      ? {
+          title: 'Finish your profile',
+          badge: 'Profile incomplete',
+          text: 'Your profile will not be reviewed until every required item is filled in. Customers cannot find you until it is approved.',
+        }
+      : providerStatus === 'MORE_INFO'
       ? {
           title: 'More information needed',
           badge: 'Action needed',
@@ -168,7 +184,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       : {
           title: 'Your profile is being reviewed',
           badge: 'Under review',
-          text: 'The ECLAT CONNECT team is reviewing your profile. Once it is approved you can add products, services and past work, and customers will be able to find you.',
+          text:
+            user?.role === 'ARTISAN'
+              ? 'We check every artisan before they go live and will email you when you are approved. Then you can add services and past work, and customers can find you.'
+              : 'We check every shop before it goes live and will email you when you are approved. Then you can add products, and customers can find you.',
         };
 
   // New Item Upload Form State
@@ -207,13 +226,71 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileDescription, setProfileDescription] = useState(primaryProvider?.description || '');
   const [profilePhone, setProfilePhone] = useState(primaryProvider?.phone || user?.phone || '');
   const [profileWhatsapp, setProfileWhatsapp] = useState(primaryProvider?.whatsapp || primaryProvider?.phone || user?.phone || '');
-  const [profileLocation, setProfileLocation] = useState(primaryProvider?.location || 'Under G / Adenike, Ogbomoso');
-  const [profileLandmark, setProfileLandmark] = useState(primaryProvider?.landmark || 'Near LAUTECH Second Gate');
+  const [profileLocation, setProfileLocation] = useState(primaryProvider?.location || '');
+  const [profileLandmark, setProfileLandmark] = useState(primaryProvider?.landmark || '');
   const [profileCategoryId, setProfileCategoryId] = useState(primaryProvider?.category_id || '');
   const [profileCustomCategory, setProfileCustomCategory] = useState(primaryProvider?.custom_category || '');
   const [profileLocationId, setProfileLocationId] = useState(primaryProvider?.location_id || '');
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  // The profile usually arrives after this page opens (straight after sign-up, for one):
+  // fill the form from it once it does, instead of keeping empty or made-up values.
+  useEffect(() => {
+    if (!primaryProvider) return;
+    setProfileName(primaryProvider.name || user?.name || '');
+    setProfileDescription(primaryProvider.description || '');
+    setProfilePhone(primaryProvider.phone || user?.phone || '');
+    setProfileWhatsapp(primaryProvider.whatsapp || '');
+    setProfileLocation(primaryProvider.location || '');
+    setProfileLandmark(primaryProvider.landmark || '');
+    setProfileCategoryId(primaryProvider.category_id || '');
+    setProfileCustomCategory(primaryProvider.custom_category || '');
+    setProfileLocationId(primaryProvider.location_id || '');
+    setProfileImageUrl(primaryProvider.image_url || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primaryProvider?.id]);
+
+  // Opening the profile form at one field (from the checklist): scroll to it and focus it
+  const [focusField, setFocusField] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== 'settings' || !focusField) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(focusField);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const target = el.matches('input, textarea, select, button') ? el : el.querySelector<HTMLElement>('input, textarea, select, button');
+        target?.focus({ preventScroll: true });
+        el.classList.add('vd-flash');
+        window.setTimeout(() => el.classList.remove('vd-flash'), 1600);
+      }
+      setFocusField(null);
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [activeTab, focusField]);
+
+  // Onboarding: what is still needed before review, and the deadline
+  const draft = isDraft(primaryProvider);
+  const required = primaryProvider ? requiredItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
+  const missing = required.filter(r => !r.done);
+  const missingKeys = new Set(missing.map(m => m.key));
+  const left = primaryProvider ? daysLeft(primaryProvider) : null;
+  const deadline = primaryProvider ? deadlineDate(primaryProvider) : null;
+  const needMark = (key: RequiredKey) =>
+    (draft || (!isApproved && missingKeys.size > 0)) && missingKeys.has(key) ? <span className="vd-need">Needed for review</span> : null;
+
+  const [resending, setResending] = useState(false);
+  const resendConfirmation = async () => {
+    setResending(true);
+    try {
+      const res = await request<{ message?: string }>('/auth/resend-verification', 'POST');
+      onToast(res?.message || `We sent a new confirmation link to ${user?.email || 'your email'}.`, 'success');
+    } catch (err: any) {
+      onToast(err.message || 'Could not send the email. Please try again in a few minutes.', 'error');
+    } finally {
+      setResending(false);
+    }
+  };
 
   // Delete confirmation
   const [itemToDelete, setItemToDelete] = useState<Listing | null>(null);
@@ -467,7 +544,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         image_url: profileImageUrl || undefined,
       });
 
-      onToast('✓ Store profile updated successfully!', 'success');
+      onToast(draft ? 'Saved. Your checklist is updated.' : 'Your profile is updated.', 'success');
       onRefresh();
       setActiveTab('dashboard');
     } catch (err: any) {
@@ -526,6 +603,23 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     );
   }
 
+  // Suspended for missing the 14-day deadline: no dashboard tools, only how to get back
+  if (isSuspendedIncomplete(primaryProvider)) {
+    return (
+      <SuspendedScreen
+        provider={primaryProvider}
+        userName={user?.name || ''}
+        isArtisan={primaryProvider.type === 'PROFESSIONAL'}
+        onSignOut={() => {
+          logout();
+          onToast('You are signed out', 'info');
+          onNavigate('Home');
+        }}
+        onHome={() => onNavigate('Home')}
+      />
+    );
+  }
+
   const onAdd = (kind: 'PRODUCT' | 'SERVICE' | 'PROJECT') => {
     if (!isApproved) {
       onToast('Your profile needs to be approved before you can add products, services or past work.', 'error');
@@ -539,6 +633,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setActiveTab(tab);
     setDrawerOpen(false);
     window.scrollTo({ top: 0 });
+  };
+  /** Open the profile form at one field, from the checklist */
+  const editField = (fieldId?: string) => {
+    goTab('settings');
+    if (fieldId) setFocusField(fieldId);
   };
   const goPage = (page: string) => {
     setDrawerOpen(false);
@@ -598,8 +697,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           </span>
           <div style={{ minWidth: 0 }}>
             <span className="vd-side-name">{primaryProvider.name}</span>
-            <span className={`vd-side-badge${isApproved ? '' : ' is-wait'}`}>
-              {isApproved ? <Check size={11} strokeWidth={3.5} aria-hidden="true" /> : <Hourglass size={11} aria-hidden="true" />}
+            <span className={`vd-side-badge${isApproved ? '' : draft ? ' is-bad' : ' is-wait'}`}>
+              {isApproved ? <Check size={11} strokeWidth={3.5} aria-hidden="true" /> : draft ? <AlertTriangle size={11} aria-hidden="true" /> : <Hourglass size={11} aria-hidden="true" />}
               {isApproved ? `Approved ${isArtisan ? 'artisan' : 'vendor'}` : statusNotice.badge}
             </span>
           </div>
@@ -722,7 +821,29 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             </div>
           )}
 
-          {activeTab !== 'dashboard' && !isApproved && (
+          {activeTab !== 'dashboard' && !isApproved && draft && (
+            <section className="vd-alert" role="alert" style={{ marginBottom: 18 }}>
+              <span className="vd-alert-icon" aria-hidden="true"><AlertTriangle size={22} /></span>
+              <div>
+                <strong>
+                  {missing.length} item{missing.length === 1 ? '' : 's'} still needed for review
+                  {left !== null && <> · {left} day{left === 1 ? '' : 's'} left</>}
+                </strong>
+                <p>
+                  {activeTab === 'settings'
+                    ? 'Fields marked "Needed for review" are missing. Save when you are done.'
+                    : 'Your profile will not be reviewed until it is complete.'}
+                </p>
+              </div>
+              {activeTab !== 'settings' && (
+                <button type="button" className="vd-btn vd-btn-danger" onClick={() => editField(missing.find(m => m.fieldId)?.fieldId)}>
+                  Finish my profile
+                </button>
+              )}
+            </section>
+          )}
+
+          {activeTab !== 'dashboard' && !isApproved && !draft && (
             <section className="vd-notice" role="status" style={{ marginBottom: 18 }}>
               <span className="vd-notice-icon" aria-hidden="true"><Hourglass size={22} /></span>
               <div>
@@ -743,6 +864,13 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               isApproved={isApproved}
               statusNotice={statusNotice}
               needsUpdate={providerStatus === 'MORE_INFO' || providerStatus === 'REJECTED'}
+              draft={draft}
+              required={required}
+              daysLeft={left}
+              deadline={deadline}
+              onEditField={editField}
+              onResendConfirmation={resendConfirmation}
+              resending={resending}
               listings={myListings}
               reviews={providerReviews}
               avgRating={avgProviderRating}
@@ -1211,9 +1339,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             <form className="vd-card vd-form" onSubmit={handleSaveProfile}>
               <h2 className="vd-form-section">About {isArtisan ? 'you' : 'your business'}</h2>
               <div className="vd-field">
-                <label className="vd-label" htmlFor="vd-p-name">{isArtisan ? 'Name or trade name' : 'Business name'}</label>
+                <label className="vd-label" htmlFor="vd-p-name">{isArtisan ? 'Name or trade name' : 'Business name'} {needMark('name')}</label>
                 <input id="vd-p-name" className="vd-input" required value={profileName} onChange={e => setProfileName(e.target.value)} />
               </div>
+              <div id="vd-p-category" className="vd-anchor">
+              {needMark('category') && <p className="vd-need-line">{needMark('category')}</p>}
               <CategorySelect
                 categories={categories}
                 listingType={primaryProvider?.type === 'PROFESSIONAL' ? 'ARTISAN' : 'BUSINESS'}
@@ -1225,9 +1355,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 label="Main category"
                 placeholder="Choose a category"
               />
+              </div>
               <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-desc">
-                  Description <span className="vd-label-note">{profileDescription.trim().length >= 30 ? 'Good length' : `${30 - profileDescription.trim().length} more characters`}</span>
+                  Description {needMark('description')} <span className="vd-label-note">{profileDescription.trim().length >= 30 ? 'Good length' : `${30 - profileDescription.trim().length} more characters`}</span>
                 </label>
                 <textarea
                   id="vd-p-desc"
@@ -1242,14 +1373,14 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <h2 className="vd-form-section">How customers reach you</h2>
               <div className="vd-grid-2">
                 <div className="vd-field">
-                  <label className="vd-label" htmlFor="vd-p-phone">Phone number</label>
+                  <label className="vd-label" htmlFor="vd-p-phone">Phone number {needMark('phone')}</label>
                   <div className="vd-input-icon">
                     <Phone size={17} aria-hidden="true" />
                     <input id="vd-p-phone" type="tel" inputMode="tel" required value={profilePhone} onChange={e => setProfilePhone(e.target.value)} />
                   </div>
                 </div>
                 <div className="vd-field">
-                  <label className="vd-label" htmlFor="vd-p-wa">WhatsApp number</label>
+                  <label className="vd-label" htmlFor="vd-p-wa">WhatsApp number {needMark('whatsapp')}</label>
                   <div className="vd-input-icon">
                     <MessageCircle size={17} aria-hidden="true" />
                     <input id="vd-p-wa" type="tel" inputMode="tel" placeholder="0803 111 2233" value={profileWhatsapp} onChange={e => setProfileWhatsapp(e.target.value)} />
@@ -1260,7 +1391,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <h2 className="vd-form-section">Where you are</h2>
               <div className="vd-grid-2">
                 <div className="form-group">
-                  <label htmlFor="vd-p-area">Area</label>
+                  <label htmlFor="vd-p-area">Area {needMark('location')}</label>
                   <select id="vd-p-area" value={profileLocationId} onChange={e => setProfileLocationId(e.target.value)}>
                     <option value="">Choose your area</option>
                     {locations.map(loc => (
@@ -1269,7 +1400,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   </select>
                 </div>
                 <div className="vd-field">
-                  <label className="vd-label" htmlFor="vd-p-landmark">Nearby landmark</label>
+                  <label className="vd-label" htmlFor="vd-p-landmark">Nearby landmark {needMark('landmark')}</label>
                   <input id="vd-p-landmark" className="vd-input" placeholder="e.g. Opposite LAUTECH second gate" value={profileLandmark} onChange={e => setProfileLandmark(e.target.value)} />
                 </div>
               </div>
@@ -1278,8 +1409,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <input id="vd-p-loc" className="vd-input" value={profileLocation} onChange={e => setProfileLocation(e.target.value)} />
               </div>
 
-              <h2 className="vd-form-section">{isArtisan ? 'Your photo' : 'Shop photo or logo'}</h2>
-              <div className="vd-field">
+              <h2 className="vd-form-section">{isArtisan ? 'Your photo' : 'Shop photo or logo'} {needMark('photo')}</h2>
+              <div className="vd-field vd-anchor" id="vd-p-photo">
                 <ImageUpload
                   label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
                   value={profileImageUrl}

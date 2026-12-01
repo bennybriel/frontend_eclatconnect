@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdmSearch, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
+import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 
 interface AdminVendorApprovalsTabProps {
   providers: Provider[];
@@ -16,7 +17,7 @@ interface AdminVendorApprovalsTabProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-type StatusFilter = 'WAITING' | 'APPROVED' | 'REJECTED' | 'ALL';
+type StatusFilter = 'WAITING' | 'DRAFT' | 'APPROVED' | 'REJECTED' | 'ALL';
 
 export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = ({
   providers,
@@ -30,7 +31,21 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
 }) => {
   const [status, setStatus] = useState<StatusFilter>('WAITING');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' } | null>(null);
+  const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE' } | null>(null);
+
+  // A suspended (missed the 14-day deadline) account back to Draft, once the fee is paid
+  const handleReactivate = async (provider: Provider, paymentReference: string) => {
+    setBusyId(provider.id);
+    try {
+      await request(`/admin/providers/${provider.id}/reactivate`, 'POST', { payment_reference: paymentReference });
+      onToast(`${provider.name} is reactivated with 7 days to finish the profile`, 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(err.message, 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleUpdateStatus = async (providerId: string, newStatus: string, reason?: string) => {
     setBusyId(providerId);
@@ -63,18 +78,25 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     }
   };
 
-  const waiting = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO' || p.status === 'DRAFT');
+  // Drafts are still onboarding: listed on their own, never in the approval queue
+  const waiting = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO');
+  const drafts = providers.filter(p => p.status === 'DRAFT');
   const approved = providers.filter(p => p.status === 'APPROVED');
   const rejected = providers.filter(p => p.status === 'REJECTED' || p.status === 'SUSPENDED');
-  const shown = (status === 'WAITING' ? waiting : status === 'APPROVED' ? approved : status === 'REJECTED' ? rejected : providers)
+  const shown = (status === 'WAITING' ? waiting : status === 'DRAFT' ? drafts : status === 'APPROVED' ? approved : status === 'REJECTED' ? rejected : providers)
     .slice()
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    .sort((a, b) =>
+      status === 'DRAFT'
+        ? (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99)
+        : new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
 
   // Coming from the overview's Review button: show that application and bring it into view
   useEffect(() => {
     if (!focusId) return;
     const p = providers.find(x => x.id === focusId);
-    if (p && !(p.status === 'PENDING' || p.status === 'MORE_INFO' || p.status === 'DRAFT')) setStatus('ALL');
+    if (p?.status === 'DRAFT') setStatus('DRAFT');
+    else if (p && !(p.status === 'PENDING' || p.status === 'MORE_INFO')) setStatus('ALL');
     const t = setTimeout(() => document.getElementById(`adm-p-${focusId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,8 +109,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           {(
             [
               ['WAITING', 'Waiting', waiting.length],
+              ['DRAFT', 'Onboarding', drafts.length],
               ['APPROVED', 'Approved', approved.length],
-              ['REJECTED', 'Rejected', rejected.length],
+              ['REJECTED', 'Rejected and suspended', rejected.length],
               ['ALL', 'All', providers.length],
             ] as [StatusFilter, string, number][]
           ).map(([v, l, n]) => (
@@ -122,13 +145,25 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           <span className="vd-empty-icon" aria-hidden="true">
             <CheckCircle2 size={28} />
           </span>
-          <h2>{status === 'WAITING' ? 'No applications waiting' : 'Nothing here'}</h2>
-          <p>{query ? `No providers match “${query}”.` : status === 'WAITING' ? 'New business and professional applications will appear here.' : 'Try another filter.'}</p>
+          <h2>{status === 'WAITING' ? 'No applications waiting' : status === 'DRAFT' ? 'Nobody is onboarding' : 'Nothing here'}</h2>
+          <p>
+            {query
+              ? `No providers match “${query}”.`
+              : status === 'WAITING'
+                ? 'Profiles appear here once every required item is filled in.'
+                : status === 'DRAFT'
+                  ? 'New vendors and artisans show here until their profile is complete.'
+                  : 'Try another filter.'}
+          </p>
         </section>
       ) : (
         <ul className="adm-cards">
           {shown.map(p => {
             const busy = busyId === p.id;
+            const isDraftP = p.status === 'DRAFT';
+            const suspendedIncomplete = isSuspendedIncomplete(p);
+            const left = isDraftP ? daysLeft(p) : null;
+            const missing = isDraftP ? requiredItems(p, null, p.type === 'PROFESSIONAL').filter(r => !r.done) : [];
             return (
               <li key={p.id} id={`adm-p-${p.id}`} className={`vd-card adm-app${focusId === p.id ? ' is-focus' : ''}`}>
                 <div className="adm-app-top">
@@ -154,6 +189,28 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   </span>
                 </div>
 
+                {isDraftP && (
+                  <p className={`adm-onboard${left !== null && left <= 3 ? ' is-urgent' : ''}`}>
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <span>
+                      <b>
+                        {left !== null ? `${left} day${left === 1 ? '' : 's'} left` : 'Onboarding'}
+                        {' · '}
+                        {missing.length ? `${missing.length} item${missing.length === 1 ? '' : 's'} missing` : 'All items filled'}
+                      </b>
+                      {missing.length > 0 && <>: {missing.map(m => m.label.toLowerCase()).join(', ')}</>}
+                    </span>
+                  </p>
+                )}
+                {suspendedIncomplete && (
+                  <p className="adm-onboard is-urgent">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <span>
+                      <b>Suspended: profile not completed in 14 days.</b> Reactivate once support has the fee payment.
+                    </span>
+                  </p>
+                )}
+
                 {p.description && <p className="adm-app-desc">{p.description}</p>}
 
                 <div className="adm-app-meta">
@@ -177,7 +234,12 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                 </div>
 
                 <div className="adm-app-actions">
-                  {p.status !== 'APPROVED' && (
+                  {suspendedIncomplete && (
+                    <button type="button" className="vd-btn vd-btn-royal" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'REACTIVATE' })}>
+                      <PlayCircle size={16} aria-hidden="true" /> Reactivate
+                    </button>
+                  )}
+                  {p.status !== 'APPROVED' && !isDraftP && !suspendedIncomplete && (
                     <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleUpdateStatus(p.id, 'APPROVED')}>
                       <Check size={16} aria-hidden="true" /> Approve
                     </button>
@@ -202,7 +264,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         </ul>
       )}
 
-      {dialog && (
+      {dialog?.kind === 'REACTIVATE' && (
+        <ReasonDialog
+          title={`Reactivate ${dialog.provider.name}?`}
+          text="Their account goes back to Draft with 7 days to finish the profile, and they get an email. Enter the reference of the reactivation fee payment; it is saved in the audit log."
+          fieldLabel="Payment reference"
+          placeholder="e.g. bank transfer reference or receipt number"
+          defaultReason=""
+          confirmLabel="Reactivate account"
+          onConfirm={async ref => {
+            await handleReactivate(dialog.provider, ref);
+            setDialog(null);
+          }}
+          onCancel={() => setDialog(null)}
+        />
+      )}
+
+      {dialog && dialog.kind !== 'REACTIVATE' && (
         <ReasonDialog
           title={dialog.kind === 'REJECTED' ? `Reject ${dialog.provider.name}?` : `Ask ${dialog.provider.name} for more information`}
           text={

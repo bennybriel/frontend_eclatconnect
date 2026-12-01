@@ -1303,3 +1303,22 @@
 .ap-fav-badge span {
   font-size: 12px !important;
 }
+
+/* Onboarding notices: profile deadline, suspension, unconfirmed email */
+.ap-note-icon.is-alert {
+  background: #fee4e2;
+  color: #b42318;
+}
+
+/* Pinned "Finish your profile" item above the list */
+.ap-pinned {
+  margin-bottom: 18px;
+  border: 1.5px solid #fda29b;
+}
+
+.ap-pinned .ap-note-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b42318;
+}

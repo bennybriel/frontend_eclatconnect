@@ -1433,3 +1433,23 @@
     display: none;
   }
 }
+
+/* Vendor and artisan sign-up: the 14-day rule, under the button */
+.au-deadline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff6ed;
+  color: #93370d;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.au-deadline-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

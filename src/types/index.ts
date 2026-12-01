@@ -73,6 +73,14 @@ export interface Provider {
   avg_rating?: number;
   review_count?: number;
   created_at: string;
+  /** Onboarding: required items still missing for review (backend keys, plus email_confirmed) */
+  missing_fields?: string[];
+  /** Onboarding: when an incomplete profile is suspended */
+  deadline_at?: string;
+  days_left?: number;
+  submitted_at?: string;
+  /** INCOMPLETE_PROFILE when suspended for missing the onboarding deadline */
+  suspended_reason?: string;
 }
 
 export interface Favorite {

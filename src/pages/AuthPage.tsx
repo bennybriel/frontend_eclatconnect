@@ -20,15 +20,17 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Tag,
   User as UserIcon,
   Wrench,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { request } from '../api/client';
-import { RoleName, User } from '../types';
+import { Category, RoleName, User } from '../types';
 import { EclatLogo } from '../components/EclatLogo';
 import { WelcomeFlow } from '../components/WelcomeFlow';
-import { ProviderOnboarding } from '../components/ProviderOnboarding';
+import { getCategoriesForType } from '../components/CategorySelect';
+import { PROFILE_DEADLINE_DAYS } from '../utils/providerProgress';
 import '../styles/flows.css';
 import '../styles/auth.css';
 
@@ -193,6 +195,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<RoleName>('CUSTOMER');
+  // Vendors and artisans: shop or work name and category, asked at sign-up
+  const [businessName, setBusinessName] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
 
   // Recovery states
   const [recoverEmail, setRecoverEmail] = useState('');
@@ -254,6 +261,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (isProviderRole) {
+      if (businessName.trim().length < 2) {
+        setFormError(role === 'ARTISAN' ? 'Type your name or work name.' : 'Type your shop name.');
+        document.getElementById('fl-reg-business')?.focus();
+        return;
+      }
+      if (!categoryId) {
+        setFormError(role === 'ARTISAN' ? 'Pick your main skill.' : 'Pick what you mainly sell.');
+        document.getElementById('fl-reg-category')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (isOthersCategory && !customCategory.trim()) {
+        setFormError(role === 'ARTISAN' ? 'Type your skill.' : 'Type what you sell.');
+        return;
+      }
+    }
     if (password.length < 10) {
       onToast('Password must be at least 10 characters long', 'error');
       setFormError('Your password needs at least 10 characters.');
@@ -268,7 +291,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         phone: phone.trim() || undefined,
         password,
         role,
+        ...(isProviderRole
+          ? {
+              business_name: businessName.trim(),
+              category_id: categoryId || undefined,
+              custom_category: isOthersCategory ? customCategory.trim() : undefined,
+            }
+          : {}),
       });
+
+      // Vendors and artisans go straight into their dashboard once signed in
+      if (isProviderRole && localStorage.getItem('token') && !res.activation_required) {
+        onToast(`Welcome, ${res.user.name.split(' ')[0]}. ${businessName.trim()} is set up.`, 'success');
+        onSuccess(res.user, 'Vendor Workspace');
+        return;
+      }
 
       if (res.activation_required) {
         setRegisteredVendorInfo({
@@ -357,6 +394,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const isProviderRole = role === 'VENDOR' || role === 'ARTISAN';
   const roleLabel = (r?: string) => (r === 'ARTISAN' ? 'Artisan' : 'Vendor');
+
+  // Categories for the shop or skill chips, loaded once a provider role is picked
+  useEffect(() => {
+    if (!isProviderRole || categories.length) return;
+    request<Category[]>('/public/categories')
+      .then(d => setCategories(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }, [isProviderRole, categories.length]);
+  // A category picked for one role does not carry over to the other
+  useEffect(() => {
+    setCategoryId('');
+    setCustomCategory('');
+  }, [role]);
+  const roleCats = isProviderRole ? getCategoriesForType(categories, role === 'VENDOR' ? 'BUSINESS' : 'ARTISAN') : [];
+  const isOthersCategory = (categories.find(c => c.id === categoryId)?.name || '').trim().toLowerCase() === 'others';
   const chosen = CHOICES.find(c => c.id === role) || CHOICES[0];
 
   const goRecover = () => {
@@ -493,17 +545,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         {/* The form */}
         <div className="au-card">
           <div className="au-card-inner" ref={formRef}>
-            {welcomeUser &&
-              (welcomeUser.role === 'VENDOR' || welcomeUser.role === 'ARTISAN' ? (
-                <ProviderOnboarding
-                  user={welcomeUser}
-                  role={welcomeUser.role}
-                  variant="auth"
-                  onDone={target => onSuccess(welcomeUser, target || 'Vendor Workspace')}
-                />
-              ) : (
-                <WelcomeFlow user={welcomeUser} onDone={target => onSuccess(welcomeUser, target)} />
-              ))}
+            {welcomeUser && <WelcomeFlow user={welcomeUser} onDone={target => onSuccess(welcomeUser, target)} />}
 
             {!welcomeUser && (tab === 'login' || tab === 'register') && (
               <div className="fl-tabs" role="tablist" aria-label="Sign in or create an account">
@@ -757,6 +799,60 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   </div>
                 </div>
 
+                {isProviderRole && (
+                  <>
+                    <div className="fl-field">
+                      <label className="fl-label" htmlFor="fl-reg-business">
+                        {role === 'ARTISAN' ? 'Your name or work name' : 'Shop name'}
+                      </label>
+                      <div className="fl-input">
+                        {role === 'ARTISAN' ? <Wrench size={18} aria-hidden="true" /> : <Store size={18} aria-hidden="true" />}
+                        <input
+                          id="fl-reg-business"
+                          maxLength={80}
+                          autoComplete="organization"
+                          placeholder={role === 'ARTISAN' ? 'e.g. Tunde Electricals' : 'e.g. Gadget Corner'}
+                          value={businessName}
+                          onChange={e => setBusinessName(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="fl-field" id="fl-reg-category">
+                      <span className="fl-label">{role === 'ARTISAN' ? 'Your main skill' : 'What do you mainly sell?'}</span>
+                      {roleCats.length ? (
+                        <div className="po-chips" role="radiogroup" aria-label={role === 'ARTISAN' ? 'Your main skill' : 'What you mainly sell'}>
+                          {roleCats.map(cat => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={categoryId === cat.id}
+                              className={`po-chip${categoryId === cat.id ? ' is-on' : ''}`}
+                              onClick={() => setCategoryId(cat.id)}
+                            >
+                              {categoryId === cat.id && <Check size={14} strokeWidth={3} aria-hidden="true" />} {cat.name}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="fl-hint">Loading categories…</p>
+                      )}
+                      {isOthersCategory && (
+                        <div className="fl-input" style={{ marginTop: 10 }}>
+                          <Tag size={18} aria-hidden="true" />
+                          <input
+                            placeholder={role === 'ARTISAN' ? 'What is your skill?' : 'What do you sell?'}
+                            aria-label={role === 'ARTISAN' ? 'Your skill' : 'What you sell'}
+                            value={customCategory}
+                            onChange={e => setCustomCategory(e.target.value)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
                 <div className="fl-field">
                   <label className="fl-label" htmlFor="fl-reg-email">Email address</label>
                   <div className={`fl-input${touched.email && email && !EMAIL_RE.test(email.trim()) ? ' is-bad' : ''}`}>
@@ -809,8 +905,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   )}
                 </button>
 
+                {isProviderRole && (
+                  <p className="au-deadline-note">
+                    <AlertCircle size={15} aria-hidden="true" />
+                    <span>
+                      You go straight to your {role === 'ARTISAN' ? 'artisan' : 'vendor'} dashboard. Finish your profile within{' '}
+                      {PROFILE_DEADLINE_DAYS} days so our team can review it. Accounts still incomplete after {PROFILE_DEADLINE_DAYS} days
+                      are suspended, and a fee applies to reactivate them.
+                    </span>
+                  </p>
+                )}
+
                 <p className="fl-legal">
-                  {isProviderRole && <>We'll email you a link to activate your account. </>}
+                  {isProviderRole && <>We'll email you a link to confirm your email. </>}
                   By continuing you agree to our{' '}
                   <a href="/terms-of-service" target="_blank" rel="noopener">Terms</a> and{' '}
                   <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.

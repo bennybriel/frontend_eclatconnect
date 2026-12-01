@@ -651,6 +651,7 @@ export const App: React.FC = () => {
         {page === 'Notifications' && (
           <NotificationsPage
             notifications={notifications}
+            provider={myProviders[0] || null}
             onRefresh={refreshUserData}
             onNavigate={handleNavigate}
             onToast={showToast}
