@@ -12,12 +12,41 @@ Related documents:
 
 | # | Work | Why it matters | Size |
 | --- | --- | --- | --- |
+| 0 | **Approving a shop must switch it on (`active = true`)** | Every shop the admin approves stays hidden and its dashboard says "Paused" | Under a day |
 | 1 | Vendor and artisan onboarding (Draft, 14-day deadline, suspension) | The new sign-up screens are built and call these endpoints | 3 to 5 days |
 | 2 | Profiles saving and returning every field | Live profiles come back with category, WhatsApp, landmark, area and photo empty | Under a day to check |
 | 3 | Email sending with the new templates | Confirmation, welcome, reminders, suspension | 1 to 2 days |
 | 4 | Small decisions and settings | Support WhatsApp number (decisions on fee and email confirmation are made) | A conversation |
 | 5 | Growth features | Provider role on an existing account, alerts, profile views | 3 to 5 weeks |
 | 6 | In-app messaging | Keeps conversations and deals on the platform | 4 to 6 weeks |
+
+---
+
+## 0. Approving a shop must switch it on (urgent bug)
+
+**What happens today.** The admin's Approve button sends `PATCH /admin/providers/{id}/status` with `{ "status": "APPROVED" }`. The backend changes `status` but leaves `active` as it was, and new shops are created with `active = false`. So an approved shop stays hidden: it is missing from the public lists and search, and its dashboard shows "Paused" (the dashboard has treated `APPROVED` + `active = false` as not live since the first commit). Confirmed on the live site with the vendor account "injulius", approved by the owner.
+
+**Fix:**
+
+1. When the status becomes `APPROVED` (in the status endpoint), also set `active = true`.
+2. One-off: set `active = true` for every provider that is `APPROVED` today (`UPDATE providers SET active = true WHERE status = 'APPROVED';`).
+3. Keep `active` for its real meaning below; do not create shops as inactive.
+
+**What `active = false` should mean from now on (owner's rule): not used for a month.**
+
+| Field on `providers` | Meaning |
+| --- | --- |
+| `active` | Shown to customers. True for every approved shop, except a dormant one |
+| `inactive_reason` | Why `active` is false: `DORMANT` (not used for 30 days) or `ADMIN` (an admin hid it) |
+| `last_active_at` | The owner's last sign-in or authenticated request (update at most once a day) |
+
+- A daily job sets `active = false`, `inactive_reason = DORMANT` for approved shops whose `last_active_at` is more than 30 days ago. Optional: a reminder email and in-app notice on day 25 ("Sign in to keep your shop visible").
+- When a dormant shop's owner signs in again, set `active = true` and clear `inactive_reason` automatically.
+- `GET /me/providers` and `GET /admin/providers` return `active`, `inactive_reason` and `last_active_at`.
+
+**Admin endpoint the console now calls:** `PATCH /admin/providers/{id}/active` with `{ "active": true }` (or false to hide a shop, which sets `inactive_reason = ADMIN`). Write it to the audit log. The console's new **Inactive** tab lists approved shops with `active = false`, and its **Make visible** button calls this.
+
+**What the frontend shows now:** an approved shop with `active = false` says "Approved, not visible yet" (or, with `inactive_reason = DORMANT`, "Your shop is hidden for now" and why), never "Paused". "Paused" is only for `SUSPENDED`.
 
 ---
 
@@ -116,9 +145,6 @@ Many live profiles from `GET /api/public/providers` come back with `category_id`
 
 ---
 
-**Also check: shops showing "Paused" with a complete profile.** At least one live vendor account (injulius, a complete profile, not in the public list) shows "Profile paused" in its dashboard. The dashboard says "Paused" only when `GET /me/providers` returns `status: "SUSPENDED"`, or `status: "APPROVED"` with `active: false`. Please check what that account's provider row holds and why: if new or edited profiles are being set to SUSPENDED or inactive automatically, that is a bug; a profile waiting for review should be `PENDING` (or `DRAFT` while incomplete) with `active` true.
-
----
 
 ## 3. Emails
 

@@ -191,7 +191,19 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           badge: 'Not approved',
           text: 'Your profile was not approved. Check your notifications for the reason. You can update your profile or contact support@eclatconnect.com.',
         }
-      : providerStatus === 'SUSPENDED' || (providerStatus === 'APPROVED' && primaryProvider?.active === false)
+      : providerStatus === 'APPROVED' && primaryProvider?.active === false
+      ? primaryProvider?.inactive_reason === 'DORMANT'
+        ? {
+            title: 'Your shop is hidden for now',
+            badge: 'Inactive',
+            text: 'Your shop is approved, but it was hidden because it was not used for 30 days. It shows to customers again as soon as you are active.',
+          }
+        : {
+            title: 'Approved, not visible yet',
+            badge: 'Not visible yet',
+            text: 'Your shop is approved, but customers cannot see it yet. If this lasts more than a day, contact support@eclatconnect.com.',
+          }
+      : providerStatus === 'SUSPENDED'
       ? {
           title: 'Profile paused',
           badge: 'Paused',
