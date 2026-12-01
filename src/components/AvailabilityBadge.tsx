@@ -23,7 +23,7 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
   const config = {
     AVAILABLE: {
       label: 'Available',
-      icon: '🟢',
+      dot: '#16a34a',
       bg: '#dcfce7',
       text: '#15803d',
       border: '#86efac',
@@ -31,7 +31,7 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
     },
     RESERVED: {
       label: 'Reserved',
-      icon: '🟡',
+      dot: '#d97706',
       bg: '#fef3c7',
       text: '#b45309',
       border: '#fde68a',
@@ -39,7 +39,7 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
     },
     SOLD: {
       label: 'Sold',
-      icon: '⚪',
+      dot: '#94a3b8',
       bg: '#f1f5f9',
       text: '#64748b',
       border: '#cbd5e1',
@@ -47,7 +47,7 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
     },
   }[normStatus] || {
     label: normStatus,
-    icon: '🏷️',
+    dot: '#64748b',
     bg: '#f1f5f9',
     text: '#475569',
     border: '#cbd5e1',
@@ -55,7 +55,8 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
   };
 
   const padding = size === 'sm' ? '2px 8px' : size === 'lg' ? '6px 14px' : '4px 10px';
-  const fontSize = size === 'sm' ? 11 : size === 'lg' ? 14 : 12;
+  // 12 px is the smallest readable size on phones
+  const fontSize = size === 'lg' ? 14 : 12;
 
   if (interactive && onStatusChange) {
     return (
@@ -77,9 +78,9 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
           }}
           title={`Update availability: currently ${config.label}`}
         >
-          <option value="AVAILABLE">🟢 Available</option>
-          <option value="RESERVED">🟡 Reserved</option>
-          <option value="SOLD">⚪ Sold</option>
+          <option value="AVAILABLE">Available</option>
+          <option value="RESERVED">Reserved</option>
+          <option value="SOLD">Sold</option>
         </select>
       </div>
     );
@@ -90,7 +91,7 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 4,
+        gap: 6,
         background: config.bg,
         color: config.text,
         border: `1px solid ${config.border}`,
@@ -102,7 +103,9 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
       }}
       title={config.hint}
     >
-      {showIcon && <span>{config.icon}</span>}
+      {showIcon && (
+        <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: config.dot, flexShrink: 0 }} />
+      )}
       <span>{config.label}</span>
     </span>
   );

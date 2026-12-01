@@ -184,7 +184,6 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
   if (isCustomer && !existingProvider && !isAdmin && !isVendor) {
     return (
       <section className="form-panel" style={{ textAlign: 'center', padding: '48px 24px', maxWidth: 600, margin: '40px auto' }}>
-        <div style={{ fontSize: 52, marginBottom: 16 }}>🚫</div>
         <h2 style={{ color: 'var(--primary)', marginBottom: 12 }}>Customer Accounts Cannot Register Provider Profiles</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: 14.5, lineHeight: 1.6, marginBottom: 24 }}>
           Your account is currently registered as a <strong>Customer</strong>. Customers use Eclat Connect to post service requests, browse campus vendors, and hire artisans.
@@ -323,7 +322,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         {/* Storefront / Workshop Photo */}
         <div style={{ marginBottom: 20 }}>
           <ImageUpload
-            label="Shop Front / Workshop Photo (Storefront Picture) 🏪"
+            label="Shop Front / Workshop Photo (Storefront Picture) "
             value={imageUrl}
             onChange={setImageUrl}
           />

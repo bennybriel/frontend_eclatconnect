@@ -370,11 +370,9 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
           <button type="button" className="fl-btn fl-btn-lime fl-btn-block" onClick={() => go(1)}>
             {c.start} <ArrowRight size={18} aria-hidden="true" />
           </button>
-          <p className="fl-legal">
-            <button type="button" className="fl-link" onClick={leave}>
-              {leaveLabel}
-            </button>
-          </p>
+          <button type="button" className="fl-btn fl-btn-outline fl-btn-block" style={{ marginTop: 10 }} onClick={leave}>
+            {leaveLabel}
+          </button>
         </>
       )}
 

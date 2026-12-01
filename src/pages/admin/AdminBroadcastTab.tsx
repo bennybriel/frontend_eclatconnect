@@ -154,7 +154,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
         <div className="admin-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span>📢</span> Broadcast New Announcement
+              Broadcast New Announcement
             </h3>
             <span className="badge" style={{ background: 'var(--bg-tag)', color: 'var(--text-muted)' }}>
               Multi-Channel Direct Delivery
@@ -173,25 +173,25 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                 onChange={e => handleAudienceChange(e.target.value)}
                 style={{ width: '100%', padding: '10px 12px' }}
               >
-                <option value="ALL">👥 All Users (Web Accounts & WhatsApp Contacts)</option>
-                <option value="WHATSAPP_ONLY">💬 WhatsApp Users Only (Registered Phones & Inbound Leads)</option>
-                <option value="WEB_ONLY">🌐 Web Accounts Only (All Active Registered Accounts)</option>
-                <option value="PROVIDERS">🛠️ Vendors & Artisans Only (Verified Service Providers)</option>
-                <option value="CUSTOMERS">🛍️ Customers Only (Non-Vendor Registered Users)</option>
+                <option value="ALL">All Users (Web Accounts & WhatsApp Contacts)</option>
+                <option value="WHATSAPP_ONLY">WhatsApp Users Only (Registered Phones & Inbound Leads)</option>
+                <option value="WEB_ONLY">Web Accounts Only (All Active Registered Accounts)</option>
+                <option value="PROVIDERS">Vendors & Artisans Only (Verified Service Providers)</option>
+                <option value="CUSTOMERS">Customers Only (Non-Vendor Registered Users)</option>
               </select>
 
               {/* Dynamic Reach Pill */}
               <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🎯 Estimated Reach:</span>
+                <span>Estimated Reach:</span>
                 {loadingEstimates ? (
                   <span>Calculating audience...</span>
                 ) : estimates ? (
                   <>
                     <span className="badge" style={{ background: '#ede7f6', color: '#4a148c' }}>
-                      🌐 {estimates.web_users_count} Web users
+                      {estimates.web_users_count} Web users
                     </span>
                     <span className="badge" style={{ background: '#e8f5e9', color: '#1b5e20' }}>
-                      💬 {estimates.whatsapp_recipients_count} WhatsApp phones
+                      {estimates.whatsapp_recipients_count} WhatsApp phones
                     </span>
                   </>
                 ) : null}
@@ -210,7 +210,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                     checked={channelInApp}
                     onChange={e => setChannelInApp(e.target.checked)}
                   />
-                  <span>🔔 <strong>Web In-App</strong> (Notification Bell)</span>
+                  <span><strong>Web In-App</strong> (Notification Bell)</span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14 }}>
                   <input
@@ -218,7 +218,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                     checked={channelWhatsApp}
                     onChange={e => setChannelWhatsApp(e.target.checked)}
                   />
-                  <span>💬 <strong>WhatsApp</strong> (Direct Cloud API)</span>
+                  <span><strong>WhatsApp</strong> (Direct Cloud API)</span>
                 </label>
               </div>
             </div>
@@ -286,7 +286,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
               {broadcasting ? (
                 <>⏳ Dispatching Broadcast...</>
               ) : (
-                <>🚀 Review & Send Broadcast</>
+                <>Review & Send Broadcast</>
               )}
             </button>
           </form>
@@ -295,7 +295,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
         {/* Right: Live Preview Panel */}
         <div className="admin-card" style={{ background: '#fdfdfd' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>📱 Live Recipient Preview</h3>
+            <h3 style={{ margin: 0, fontSize: 16 }}>Live Recipient Preview</h3>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
@@ -343,7 +343,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                 }}
               >
                 <div style={{ fontWeight: 700, color: '#075E54', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span>📢</span> ECLAT CONNECT Announcement
+                  ECLAT CONNECT Announcement
                 </div>
                 {title ? (
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8, color: '#128C7E' }}>
@@ -363,11 +363,11 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                 </div>
                 {actionUrl ? (
                   <div style={{ color: '#007aff', wordBreak: 'break-all', marginBottom: 8 }}>
-                    🔗 {actionUrl}
+                    {actionUrl}
                   </div>
                 ) : (
                   <div style={{ color: '#007aff', wordBreak: 'break-all', marginBottom: 8 }}>
-                    🔗 https://eclatconnect.com
+                    https://eclatconnect.com
                   </div>
                 )}
                 <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 6, fontSize: 11, color: '#888', fontStyle: 'italic', display: 'flex', justifyContent: 'space-between' }}>
@@ -400,7 +400,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span className="badge" style={{ background: '#ede7f6', color: '#4a148c', fontWeight: 600 }}>
-                    📢 Announcement
+                    Announcement
                   </span>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Just now</span>
                 </div>
@@ -415,7 +415,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
           )}
 
           <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            💡 <strong>Delivery Note:</strong> When both channels are checked, registered web users receive a clean in-app bell alert, and recipients with WhatsApp phone numbers receive the message directly in their WhatsApp chat.
+            <strong>Delivery Note:</strong> When both channels are checked, registered web users receive a clean in-app bell alert, and recipients with WhatsApp phone numbers receive the message directly in their WhatsApp chat.
           </div>
         </div>
       </div>
@@ -423,15 +423,14 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
       {/* Broadcast History Table */}
       <div className="admin-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0 }}>📜 Past Broadcast History</h3>
+          <h3 style={{ margin: 0 }}>Past Broadcast History</h3>
           <button className="btn-outline btn-sm" onClick={loadHistory} disabled={loadingHistory}>
-            {loadingHistory ? 'Refreshing...' : '🔄 Refresh History'}
+            {loadingHistory ? 'Refreshing...' : 'Refresh History'}
           </button>
         </div>
 
         {broadcasts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: 32, marginBottom: 10 }}>📢</div>
             <p style={{ margin: 0 }}>No broadcasts sent yet. Use the composer above to dispatch your first announcement!</p>
           </div>
         ) : (
@@ -477,12 +476,12 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                         {b.channels.includes('IN_APP') && (
                           <span className="badge" style={{ background: '#ede7f6', color: '#4a148c', fontSize: 11 }}>
-                            🔔 In-App
+                            In-App
                           </span>
                         )}
                         {b.channels.includes('WHATSAPP') && (
                           <span className="badge" style={{ background: '#e8f5e9', color: '#1b5e20', fontSize: 11 }}>
-                            💬 WhatsApp
+                            WhatsApp
                           </span>
                         )}
                       </div>
@@ -516,7 +515,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="modal-content" style={{ maxWidth: 520, width: '90%', padding: 24 }}>
             <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span>🚀</span> Confirm Broadcast Dispatch
+              Confirm Broadcast Dispatch
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
               You are about to dispatch an official announcement across the selected channels:
@@ -531,8 +530,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
               </div>
               <div style={{ marginBottom: 6 }}>
                 <strong>Active Channels:</strong>{' '}
-                {channelInApp && <span className="badge" style={{ marginRight: 6 }}>🔔 In-App</span>}
-                {channelWhatsApp && <span className="badge">💬 WhatsApp</span>}
+                {channelInApp && <span className="badge" style={{ marginRight: 6 }}>In-App</span>}
+                {channelWhatsApp && <span className="badge">WhatsApp</span>}
               </div>
               <div>
                 <strong>Estimated Reach:</strong>{' '}
@@ -541,7 +540,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
             </div>
 
             <p style={{ fontSize: 12, color: 'var(--warning)', fontWeight: 600 }}>
-              ⚠️ Once dispatched, the message will be sent immediately to all eligible recipients.
+              Once dispatched, the message will be sent immediately to all eligible recipients.
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 20 }}>

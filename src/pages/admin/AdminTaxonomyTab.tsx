@@ -155,7 +155,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div>
             <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span>📥 Custom Category Submissions</span>
+              <span>Custom Category Submissions</span>
               {pendingSuggestions.length > 0 && (
                 <span style={{ background: '#ef4444', color: '#fff', fontSize: 12, padding: '2px 8px', borderRadius: 12, fontWeight: 700 }}>
                   {pendingSuggestions.length} Pending Review
@@ -167,7 +167,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
             </p>
           </div>
           <button className="btn-outline btn-sm" onClick={loadSuggestions} disabled={loadingSuggestions}>
-            {loadingSuggestions ? 'Refreshing...' : '🔄 Refresh'}
+            {loadingSuggestions ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
 
@@ -194,7 +194,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <strong style={{ fontSize: 15, color: 'var(--text-dark)' }}>🏷️ {sugg.name}</strong>
+                    <strong style={{ fontSize: 15, color: 'var(--text-dark)' }}>{sugg.name}</strong>
                     <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: '#e0e7ff', color: '#3730a3', fontWeight: 600 }}>
                       {sugg.target_type}
                     </span>
@@ -372,7 +372,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
           <div style={{ maxHeight: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
             {locations.map(loc => (
               <div key={loc.id} style={{ padding: '6px 10px', background: 'var(--warm-ivory)', borderRadius: 6, fontSize: 12.5, border: '1px solid var(--border)' }}>
-                <strong>📍 {loc.area}</strong> {loc.landmark && <span style={{ color: '#666' }}>({loc.landmark})</span>}
+                <strong>{loc.area}</strong> {loc.landmark && <span style={{ color: '#666' }}>({loc.landmark})</span>}
               </div>
             ))}
           </div>

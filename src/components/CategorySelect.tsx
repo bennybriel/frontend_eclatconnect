@@ -108,7 +108,7 @@ export const CategorySelect: React.FC<CategorySelectProps> = ({
             }}
           />
           <small style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4, display: 'block' }}>
-            💡 Your specified category will be saved, immediately searchable, and reviewed for inclusion by administrators.
+            Your specified category will be saved, immediately searchable, and reviewed for inclusion by administrators.
           </small>
         </div>
       )}

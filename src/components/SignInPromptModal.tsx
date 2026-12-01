@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react';
 import React from 'react';
 import { useEscapeToClose } from './useEscapeToClose';
 
@@ -86,7 +87,7 @@ export const SignInPromptModal: React.FC<SignInPromptModalProps> = ({
             margin: '0 auto 16px',
           }}
         >
-          ❤️
+          <Heart size={30} aria-hidden="true" />
         </div>
 
         <h3 style={{ margin: '0 0 10px', fontSize: 20, color: 'var(--charcoal)', fontWeight: 700 }}>

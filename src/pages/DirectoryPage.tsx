@@ -1,3 +1,5 @@
+import { useAuth } from '../context/AuthContext';
+import { providerCta, roleOf } from '../utils/access';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -315,6 +317,20 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
   loading = false,
 }) => {
   const config = PAGES[pageTitle] || FALLBACK_PAGE;
+  // Calls to action by role: "List your business" becomes "Go to my dashboard" for vendors
+  // and artisans; admins (who moderate) see neither listing nor posting buttons
+  const { user } = useAuth();
+  const role = roleOf(user);
+  const adapt = (c: { label: string; target: string }) => {
+    if (c.target === 'Provider Application') {
+      const p = providerCta(role, c.label);
+      return p ? { label: p.label, target: p.page } : null;
+    }
+    if (role === 'ADMIN' && /^(Post|Sell)/.test(c.target)) return null;
+    return c;
+  };
+  const primary = adapt(config.primary);
+  const secondary = adapt(config.secondary);
   const PageIcon = config.icon;
   const isPreownedPage = pageTitle === 'Pre-owned Items';
 
@@ -432,12 +448,16 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
           </p>
         </div>
         <div className="dx-head-actions">
-          <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate(config.primary.target)}>
-            {config.primary.label} <ArrowRight size={17} aria-hidden="true" />
-          </button>
-          <button type="button" className="dx-btn dx-btn-ghost" onClick={() => onNavigate(config.secondary.target)}>
-            {config.secondary.label}
-          </button>
+          {primary && (
+            <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate(primary.target)}>
+              {primary.label} <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          )}
+          {secondary && (
+            <button type="button" className="dx-btn dx-btn-ghost" onClick={() => onNavigate(secondary.target)}>
+              {secondary.label}
+            </button>
+          )}
         </div>
         <span className="dx-head-art" aria-hidden="true">
           <PageIcon size={56} strokeWidth={1.6} />
@@ -709,12 +729,16 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                 </>
               ) : (
                 <>
-                  <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate(config.primary.target)}>
-                    {config.primary.label} <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                  <button type="button" className="dx-btn dx-btn-outline" onClick={() => onNavigate(config.secondary.target)}>
-                    {config.secondary.label}
-                  </button>
+                  {primary && (
+                    <button type="button" className="dx-btn dx-btn-lime" onClick={() => onNavigate(primary.target)}>
+                      {primary.label} <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  )}
+                  {secondary && (
+                    <button type="button" className="dx-btn dx-btn-outline" onClick={() => onNavigate(secondary.target)}>
+                      {secondary.label}
+                    </button>
+                  )}
                 </>
               )}
             </div>

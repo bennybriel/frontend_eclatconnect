@@ -125,13 +125,13 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'CUSTOMER':
-        return <span style={{ background: '#e0e7ff', color: '#4338ca', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>👤 Customer</span>;
+        return <span style={{ background: '#e0e7ff', color: '#4338ca', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>Customer</span>;
       case 'PROVIDER':
-        return <span style={{ background: '#fef3c7', color: '#b45309', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>🏪 Provider</span>;
+        return <span style={{ background: '#fef3c7', color: '#b45309', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>Provider</span>;
       case 'ADMINISTRATOR':
-        return <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>🛡️ Administrator</span>;
+        return <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>Administrator</span>;
       default:
-        return <span style={{ background: '#f3e8ff', color: '#6b21a8', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>🌐 General / Platform</span>;
+        return <span style={{ background: '#f3e8ff', color: '#6b21a8', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>General / Platform</span>;
     }
   };
 
@@ -141,7 +141,7 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 20, color: 'var(--brand-purple)' }}>
-            📢 Notification Messages & Dynamic Copy
+            Notification Messages & Dynamic Copy
           </h2>
           <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 13.5 }}>
             Update and customize official notification templates for customers, providers, and administrators.
@@ -164,7 +164,7 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
             style={{ fontWeight: 700 }}
             onClick={() => setBroadcastModalOpen(true)}
           >
-            📣 Broadcast System Alert
+            Broadcast System Alert
           </button>
         </div>
       </div>
@@ -183,28 +183,28 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
           onClick={() => setSelectedRole('CUSTOMER')}
           className={`btn-sm ${selectedRole === 'CUSTOMER' ? 'btn-primary' : 'btn-outline'}`}
         >
-          👤 Customer ({templates.filter(t => t.target_role === 'CUSTOMER').length})
+          Customer ({templates.filter(t => t.target_role === 'CUSTOMER').length})
         </button>
         <button
           type="button"
           onClick={() => setSelectedRole('PROVIDER')}
           className={`btn-sm ${selectedRole === 'PROVIDER' ? 'btn-primary' : 'btn-outline'}`}
         >
-          🏪 Provider ({templates.filter(t => t.target_role === 'PROVIDER').length})
+          Provider ({templates.filter(t => t.target_role === 'PROVIDER').length})
         </button>
         <button
           type="button"
           onClick={() => setSelectedRole('ADMINISTRATOR')}
           className={`btn-sm ${selectedRole === 'ADMINISTRATOR' ? 'btn-primary' : 'btn-outline'}`}
         >
-          🛡️ Administrator ({templates.filter(t => t.target_role === 'ADMINISTRATOR').length})
+          Administrator ({templates.filter(t => t.target_role === 'ADMINISTRATOR').length})
         </button>
         <button
           type="button"
           onClick={() => setSelectedRole('GENERAL')}
           className={`btn-sm ${selectedRole === 'GENERAL' ? 'btn-primary' : 'btn-outline'}`}
         >
-          🎉 Welcome & WhatsApp ({templates.filter(t => t.target_role === 'GENERAL').length})
+          Welcome & WhatsApp ({templates.filter(t => t.target_role === 'GENERAL').length})
         </button>
       </div>
 
@@ -212,7 +212,7 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
       <div style={{ marginBottom: 20 }}>
         <input
           type="text"
-          placeholder="🔍 Search templates by event name, event code, or message text..."
+          placeholder="Search templates by event name, event code, or message text..."
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)' }}
@@ -310,7 +310,7 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
                   onClick={() => handleSave(tpl)}
                   disabled={isSaving || !isDirty}
                 >
-                  {isSaving ? 'Saving...' : isDirty ? '💾 Save Changes' : '✓ Saved'}
+                  {isSaving ? 'Saving...' : isDirty ? 'Save Changes' : '✓ Saved'}
                 </button>
               </div>
             </div>
@@ -320,7 +320,6 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
 
       {filteredTemplates.length === 0 && !loading && (
         <div style={{ textAlign: 'center', padding: '60px 20px', background: '#fff', borderRadius: 12, border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}>🔍</div>
           <h3>No templates found matching your search</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: 13.5 }}>Try clearing filters or resetting search keywords.</p>
         </div>
@@ -331,7 +330,7 @@ export const AdminNotificationTemplatesTab: React.FC<AdminNotificationTemplatesT
         <div className="modal-backdrop" onClick={() => setBroadcastModalOpen(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 520 }}>
             <button className="modal-close" onClick={() => setBroadcastModalOpen(false)}>×</button>
-            <h3 style={{ margin: '0 0 8px', color: 'var(--brand-purple)' }}>📣 Broadcast System Notification</h3>
+            <h3 style={{ margin: '0 0 8px', color: 'var(--brand-purple)' }}>Broadcast System Notification</h3>
             <p style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 13 }}>
               Send an official in-app broadcast alert to users or administrators.
             </p>

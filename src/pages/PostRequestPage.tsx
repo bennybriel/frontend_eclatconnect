@@ -172,6 +172,17 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     };
   }
 
+  // Vendors post what their shop needs and artisans what their work needs: same form, their own words
+  if (!isPreownedSale && !isPreownedRequest && !isProduct) {
+    if (user?.role === 'VENDOR') {
+      pageHeading = 'Post a supply request';
+      pageSubtitle = 'Stock, packaging, repairs or a service for your shop. Suppliers and providers nearby send you quotes.';
+    } else if (user?.role === 'ARTISAN') {
+      pageHeading = 'Post what your work needs';
+      pageSubtitle = 'Tools, materials or a helping hand for a job. People nearby send you quotes.';
+    }
+  }
+
   const handleSubmit = async (e?: { preventDefault: () => void }) => {
     e?.preventDefault();
     if (!isAuthenticated) {

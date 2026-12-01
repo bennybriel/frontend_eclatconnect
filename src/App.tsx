@@ -16,6 +16,8 @@ import { DirectoryPage } from './pages/DirectoryPage';
 import { RequestsPage } from './pages/RequestsPage';
 import { PostRequestPage, RETURN_TO_KEY } from './pages/PostRequestPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { SignInGate } from './components/SignInGate';
+import { Access, WORKSPACE_TAB_KEY, accessFor, homeFor, roleOf } from './utils/access';
 import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, pageFor, pathFor, sectionPageFor, titleFor } from './routing';
 import { recordRecent } from './utils/recent';
 
@@ -38,10 +40,11 @@ const AccountPage = lazy(() => import('./pages/AccountPage').then(m => ({ defaul
 const AuthPage = lazy(() => import('./pages/AuthPage').then(m => ({ default: m.AuthPage })));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
+const BecomeProviderPage = lazy(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
 export const App: React.FC = () => {
-  const { user, isAuthenticated, isAdmin, refreshUser } = useAuth();
+  const { user, token, isAuthenticated, isAdmin, refreshUser } = useAuth();
 
   // The page comes from the address bar (see routing.ts), so links, refresh and Back all work
   const [page, setPage] = useState<string>(() => pageFor(window.location.pathname));
@@ -450,9 +453,43 @@ export const App: React.FC = () => {
     }
   };
 
+  // ---- Access: who may open which page (src/utils/access.ts) ----
+  const role = roleOf(user);
+  // Signed in, but the account is still loading: do not judge access yet
+  const authResolving = Boolean(token) && !user;
+  // Sign in opened by someone already signed in goes to their own home. Only when they
+  // arrived signed in (or while loading), so the sign-in and welcome flows are not cut short.
+  const authEntryRef = useRef<{ page: string; state: 'in' | 'loading' | 'out' }>({ page: '', state: 'out' });
+  if (authEntryRef.current.page !== page) {
+    authEntryRef.current = { page, state: user ? 'in' : authResolving ? 'loading' : 'out' };
+  }
+  const access: Access = authResolving
+    ? { kind: 'ok' }
+    : page === 'Auth'
+      ? user && authEntryRef.current.state !== 'out'
+        ? { kind: 'redirect', to: homeFor(role) }
+        : { kind: 'ok' }
+      : accessFor(page, role);
+  useEffect(() => {
+    if (access.kind !== 'redirect') return;
+    if (access.notice) showToast(access.notice, 'info');
+    // The old "edit provider profile" page now lives in the dashboard's profile tab
+    if (page === 'Provider Application' && access.to === 'Vendor Workspace') {
+      try {
+        sessionStorage.setItem(WORKSPACE_TAB_KEY, 'settings');
+      } catch {
+        // the dashboard opens on its overview instead
+      }
+    }
+    handleNavigate(access.to, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, role, authResolving, access.kind]);
+  // The page actually shown: none while being redirected or replaced by a gate
+  const shownPage = access.kind === 'ok' ? page : '__gated__';
+
   // The vendor and artisan dashboard has its own sidebar, top bar and phone tab bar
   // Dashboards with their own sidebar hide the site header and phone menu
-  const isPortalPage = page === 'Vendor Workspace' || page === 'Vendor Dashboard' || (page === 'Admin' && isAdmin);
+  const isPortalPage = shownPage === 'Vendor Workspace' || shownPage === 'Vendor Dashboard' || (shownPage === 'Admin' && isAdmin);
 
   return (
     <>
@@ -477,8 +514,12 @@ export const App: React.FC = () => {
           }
         >
 
+        {/* Gates from the access table: sign in, or become a provider */}
+        {access.kind === 'signin' && <SignInGate page={page} title={access.title} text={access.text} onNavigate={handleNavigate} />}
+        {access.kind === 'become-provider' && <BecomeProviderPage onNavigate={handleNavigate} onToast={showToast} />}
+
         {/* 1. Home Module */}
-        {page === 'Home' && (
+        {shownPage === 'Home' && (
           <HomePage
             categories={categories}
             locations={locations}
@@ -498,9 +539,9 @@ export const App: React.FC = () => {
         )}
 
         {/* 2. Directory Modules (Businesses, Products, Artisans, Services, Pre-owned) */}
-        {['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned'].includes(page) && (
+        {['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned'].includes(shownPage) && (
           <DirectoryPage
-            pageTitle={page === 'Professionals' || page === 'Artisans' ? 'Campus Artisans' : page === 'Pre-owned' ? 'Pre-owned Items' : page}
+            pageTitle={shownPage === 'Professionals' || shownPage === 'Artisans' ? 'Campus Artisans' : shownPage === 'Pre-owned' ? 'Pre-owned Items' : page}
             items={items}
             categories={categories}
             locations={locations}
@@ -521,7 +562,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 3. Public Service Requests Feed */}
-        {page === 'Requests' && (
+        {shownPage === 'Requests' && (
           <RequestsPage
             requests={items}
             categories={categories}
@@ -541,21 +582,21 @@ export const App: React.FC = () => {
         )}
 
         {/* 4. Post What I Need (Request Wizard & Pre-owned Sales/Requests) */}
-        {(page === 'Post What I Need' || page === 'Post Pre-owned Request' || page === 'Post Product Request' || page === 'Post Service Request' || page === 'Sell Pre-owned Item') && (
+        {(shownPage === 'Post What I Need' || shownPage === 'Post Pre-owned Request' || shownPage === 'Post Product Request' || shownPage === 'Post Service Request' || shownPage === 'Sell Pre-owned Item') && (
           <PostRequestPage
             categories={categories}
             locations={locations}
-            currentPage={page}
+            currentPage={shownPage}
             defaultMode={
-              page === 'Sell Pre-owned Item'
+              shownPage === 'Sell Pre-owned Item'
                 ? 'PREOWNED_SALE'
-                : page === 'Post Pre-owned Request'
+                : shownPage === 'Post Pre-owned Request'
                 ? 'PREOWNED_REQUEST'
-                : page === 'Post Product Request'
+                : shownPage === 'Post Product Request'
                 ? 'PRODUCT'
                 : 'SERVICE'
             }
-            initialLookingForPreowned={page === 'Post Pre-owned Request'}
+            initialLookingForPreowned={shownPage === 'Post Pre-owned Request'}
             onSuccess={() => {
               refreshUserData();
               handleNavigate('My Requests');
@@ -566,7 +607,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 5. My Requests Activity */}
-        {page === 'My Requests' && (
+        {shownPage === 'My Requests' && (
           <MyRequestsPage
             requests={myRequests}
             onRefresh={() => {
@@ -578,7 +619,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 6. Quotes / Responses Received */}
-        {page === 'Responses' && (
+        {shownPage === 'Responses' && (
           <ResponsesPage
             responses={responses}
             onNavigate={handleNavigate}
@@ -587,7 +628,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 6b. My Customer Reviews */}
-        {page === 'My Reviews' && (
+        {shownPage === 'My Reviews' && (
           <MyReviewsPage
             onNavigate={handleNavigate}
             onToast={showToast}
@@ -595,7 +636,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 6c. My Saved Favourites */}
-        {page === 'Favourites' && (
+        {shownPage === 'Favourites' && (
           <FavouritesPage
             favorites={favoritesList}
             onRemoveFavorite={handleRemoveFavorite}
@@ -606,7 +647,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 7. Vendor Workspace & Dashboard Portal */}
-        {(page === 'Vendor Workspace' || page === 'Vendor Dashboard') && (
+        {(shownPage === 'Vendor Workspace' || shownPage === 'Vendor Dashboard') && (
           <VendorWorkspacePage
             myProviders={myProviders}
             myListings={myListings}
@@ -626,7 +667,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 8. Provider Application (Register / Edit Profile) */}
-        {page === 'Provider Application' && (
+        {shownPage === 'Provider Application' && (
           <ProviderApplicationPage
             categories={categories}
             locations={locations}
@@ -641,7 +682,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 9. Publish New Listing */}
-        {page === 'New Listing' && (
+        {shownPage === 'New Listing' && (
           <NewListingPage
             categories={categories}
             locations={locations}
@@ -656,7 +697,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 10. Notifications Center */}
-        {page === 'Notifications' && (
+        {shownPage === 'Notifications' && (
           <NotificationsPage
             notifications={notifications}
             provider={myProviders[0] || null}
@@ -667,7 +708,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 11. User Account & Dashboard */}
-        {page === 'Account' && (
+        {shownPage === 'Account' && (
           <AccountPage
             myProviders={myProviders}
             myRequestsCount={myRequests.length}
@@ -681,7 +722,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 12. Authentication & Onboarding */}
-        {page === 'Auth' && (
+        {shownPage === 'Auth' && (
           <AuthPage
             onSuccess={(signedInUser, chosenTarget) => {
               refreshUserData();
@@ -710,7 +751,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 13. Administrator Console */}
-        {page === 'Admin' && isAdmin && (
+        {shownPage === 'Admin' && isAdmin && (
           <AdminDashboardPage
             overviewData={adminOverview}
             providers={adminProviders}
@@ -730,13 +771,13 @@ export const App: React.FC = () => {
         )}
 
         {/* 14. Legal Documents: Privacy Policy & Terms of Service */}
-        {page === 'Privacy Policy' && (
+        {shownPage === 'Privacy Policy' && (
           <PrivacyPolicyPage onNavigate={handleNavigate} />
         )}
-        {page === 'Terms of Service' && (
+        {shownPage === 'Terms of Service' && (
           <TermsOfServicePage onNavigate={handleNavigate} />
         )}
-        {page === NOT_FOUND && <NotFoundPage onNavigate={handleNavigate} />}
+        {shownPage === NOT_FOUND && <NotFoundPage onNavigate={handleNavigate} />}
         </Suspense>
       </main>
 

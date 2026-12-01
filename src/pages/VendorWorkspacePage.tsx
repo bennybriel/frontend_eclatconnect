@@ -51,6 +51,7 @@ import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
 import { ProviderOnboarding } from '../components/ProviderOnboarding';
 import { SuspendedScreen } from './vendor/SuspendedScreen';
+import { WORKSPACE_TAB_KEY } from '../utils/access';
 import {
   RequiredKey,
   daysLeft,
@@ -94,7 +95,18 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const { user, logout } = useAuth();
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>(() => {
+    // Opened from an old "edit my profile" link: start on the profile form
+    try {
+      if (sessionStorage.getItem(WORKSPACE_TAB_KEY) === 'settings') {
+        sessionStorage.removeItem(WORKSPACE_TAB_KEY);
+        return 'settings';
+      }
+    } catch {
+      // private browsing
+    }
+    return 'dashboard';
+  });
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -419,7 +431,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       });
 
       const kindLabel = itemKind === 'PRODUCT' ? 'Product item' : itemKind === 'SERVICE' ? 'Service' : 'Project portfolio';
-      onToast(`🎉 ${kindLabel} added successfully to your catalog!`, 'success');
+      onToast(`${kindLabel} added successfully to your catalog!`, 'success');
       setItemName('');
       setItemPrice('');
       setPriceOnRequest(false);

@@ -269,7 +269,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         ))}
       </div>
 
-      {!isProvider && (
+      {!isProvider && !isAdmin && (
         <div className="ac-card ac-promo">
           <span className="ac-feature-icon" aria-hidden="true"><Store size={24} /></span>
           <div>
