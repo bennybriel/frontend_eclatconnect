@@ -84,6 +84,24 @@ const readLastEmail = (): string => {
   }
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Common slips in email domains, caught at sign-up before a confirmation email goes nowhere */
+const DOMAIN_FIXES: Record<string, string> = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com',
+  'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com',
+  'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmali.com': 'gmail.com',
+  'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+  'yhoo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.co': 'hotmail.com',
+  'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'icloud.co': 'icloud.com', 'iclod.com': 'icloud.com',
+};
+/** "tunde@gmial.com" -> "tunde@gmail.com"; null when nothing looks wrong */
+const suggestEmail = (v: string): string | null => {
+  const [user, domain] = v.trim().toLowerCase().split('@');
+  if (!user || !domain) return null;
+  const fix = DOMAIN_FIXES[domain];
+  return fix ? `${user}@${fix}` : null;
+};
+/** Words the backend uses when sign-in is refused because the email was never confirmed */
+const NOT_CONFIRMED_RE = /activat|confirm|verif|not enabled|inactive/i;
 /** Nigerian mobile numbers: 080..., 070..., 090..., 081..., 091... or the same with 234 / +234 */
 const phoneOk = (v: string) => {
   const d = v.replace(/\D/g, '');
@@ -188,7 +206,7 @@ const Strength: React.FC<{ value: string }> = ({ value }) => {
 
 export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const { login, register } = useAuth();
-  const [tab, setTab] = useState<'login' | 'register' | 'recover' | 'activate'>('login');
+  const [tab, setTab] = useState<'login' | 'register' | 'recover' | 'activate' | 'fixemail'>('login');
 
   // Form states
   const [email, setEmail] = useState(readLastEmail);
@@ -207,6 +225,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const [resetToken, setResetToken] = useState('');
   const [tokenReceived, setTokenReceived] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+
+  // Fix a mistyped email (unconfirmed accounts): phone and password from sign-up, then the right email
+  const [fixPhone, setFixPhone] = useState('');
+  const [fixPassword, setFixPassword] = useState('');
+  const [fixEmail, setFixEmail] = useState('');
+  const [fixNotFound, setFixNotFound] = useState(false);
 
   // Activation states
   const [activationTokenInput, setActivationTokenInput] = useState('');
@@ -277,6 +301,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         setFormError(role === 'ARTISAN' ? 'Type your skill.' : 'Type what you sell.');
         return;
       }
+    }
+    if (isProviderRole && !phoneOk(phone)) {
+      setFormError('Add your phone number, e.g. 0801 234 5678. If your email is ever mistyped, it is how you get your account back.');
+      setTouched(t => ({ ...t, phone: true }));
+      document.getElementById('fl-reg-phone')?.focus();
+      return;
     }
     if (password.length < 10) {
       onToast('Password must be at least 10 characters long', 'error');
@@ -393,6 +423,73 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
     }
   };
 
+  // What each refusal from POST /auth/correct-email means, in plain words (see docs/EMAIL-CORRECTION-BACKEND.md)
+  const fixEmailError = (err: any): string | null => {
+    const code = String(err?.data?.code || '').toUpperCase();
+    const status = err?.status;
+    if (code === 'PHONE_NOT_FOUND') return null; // shown as its own panel with "Create a new account"
+    if (code === 'WRONG_PASSWORD' || status === 401)
+      return "That phone number and password don't match. Use the password you chose when you signed up.";
+    if (code === 'ALREADY_ACTIVE')
+      return 'This account is already confirmed, so its email cannot be changed here. Sign in, or reset your password.';
+    if (code === 'EMAIL_TAKEN' || status === 409)
+      return 'That email already belongs to another account. Sign in with it, or use a different email.';
+    if (code === 'TOO_MANY_ATTEMPTS' || status === 429) return 'Too many tries. Please wait an hour, then try again.';
+    if (status === 404 || status === 405 || status === 501)
+      return "Fixing your email here isn't available yet. Email support@eclatconnect.com with your phone number and the correct email, and we'll fix it for you.";
+    return err?.message || 'Something went wrong. Please try again.';
+  };
+
+  const handleFixEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    setFixNotFound(false);
+    const newEmail = fixEmail.trim();
+    if (!phoneOk(fixPhone)) {
+      setFormError('Type the phone number you used when you signed up, e.g. 0801 234 5678.');
+      document.getElementById('fl-fix-phone')?.focus();
+      return;
+    }
+    if (!fixPassword) {
+      setFormError('Type the password you chose when you signed up.');
+      document.getElementById('fl-fix-password')?.focus();
+      return;
+    }
+    if (!EMAIL_RE.test(newEmail)) {
+      setFormError("That email doesn't look complete, e.g. yourname@gmail.com");
+      document.getElementById('fl-fix-email')?.focus();
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await request<{ message?: string; email?: string; role?: string }>('/auth/correct-email', 'POST', {
+        phone: fixPhone.replace(/\D/g, ''),
+        password: fixPassword,
+        new_email: newEmail,
+      });
+      const sentTo = res?.email || newEmail;
+      setRegisteredVendorInfo({ email: sentTo, roleName: res?.role || registeredVendorInfo?.roleName });
+      setEmail(sentTo);
+      setFixPassword('');
+      setFixEmail('');
+      setTab('login');
+      setCheckEmail(true);
+      onToast(`Email corrected. We sent a new confirmation link to ${sentTo}.`, 'success');
+    } catch (err: any) {
+      const msg = fixEmailError(err);
+      if (msg === null) setFixNotFound(true);
+      else setFormError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openFixEmail = () => {
+    if (!fixPhone && phone) setFixPhone(phone);
+    setFixNotFound(false);
+    setTab('fixemail');
+  };
+
   const isProviderRole = role === 'VENDOR' || role === 'ARTISAN';
   const roleLabel = (r?: string) => (r === 'ARTISAN' ? 'Artisan' : 'Vendor');
 
@@ -502,7 +599,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
               <span className="fl-script">you.</span>
             </>
           ),
-          lede: 'Only someone with access to your email inbox can make changes to your account.',
+          lede:
+            tab === 'fixemail'
+              ? 'Typed your email wrong? Your phone number and password prove the account is yours.'
+              : 'Only someone with access to your email inbox can make changes to your account.',
         };
 
   const floats =
@@ -587,7 +687,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
               </div>
             )}
 
-            {!welcomeUser && (tab === 'recover' || tab === 'activate') && (
+            {!welcomeUser && (tab === 'recover' || tab === 'activate' || tab === 'fixemail') && (
               <button type="button" className="fl-back" style={{ color: 'var(--brand-royal)' }} onClick={() => setTab('login')}>
                 <ArrowLeft size={16} /> Back to sign in
               </button>
@@ -605,6 +705,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   <p className="fl-sub">
                     We sent a confirmation link to <b>{registeredVendorInfo.email}</b>. Your{' '}
                     {roleLabel(registeredVendorInfo.roleName).toLowerCase()} account is ready once you open it.
+                  </p>
+                  {suggestEmail(registeredVendorInfo.email) && (
+                    <div className="fl-notice is-amber" role="alert">
+                      <AlertTriangle size={20} />
+                      <div className="fl-notice-body">
+                        <strong>Is that email right?</strong>
+                        Did you mean <b>{suggestEmail(registeredVendorInfo.email)}</b>? If so, fix it now, or the email will not reach you.
+                      </div>
+                    </div>
+                  )}
+                  <p className="au-wrong-email">
+                    Typed the wrong email?{' '}
+                    <button type="button" className="fl-link" onClick={openFixEmail}>
+                      Fix your email
+                    </button>
                   </p>
                   <ol className="au-check-steps">
                     <li><b>1</b> Open the email from ECLAT CONNECT</li>
@@ -644,6 +759,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       here as a {roleLabel(registeredVendorInfo.roleName).toLowerCase()}.{' '}
                       <button type="button" className="fl-link" onClick={() => setTab('activate')}>
                         I have a code
+                      </button>
+                      {' · '}
+                      <button type="button" className="fl-link" onClick={openFixEmail}>
+                        Wrong email? Fix it
                       </button>
                     </div>
                   </div>
@@ -687,6 +806,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     <AlertCircle size={16} aria-hidden="true" /> {formError}
                   </p>
                 )}
+                {formError && NOT_CONFIRMED_RE.test(formError) && (
+                  <div className="fl-notice is-amber">
+                    <MailCheck size={20} />
+                    <div className="fl-notice-body">
+                      <strong>Never got the confirmation email?</strong>
+                      Check your spam folder. If you typed your email wrong when signing up, you can fix it with your phone number.{' '}
+                      <button type="button" className="fl-link" onClick={openFixEmail}>
+                        Fix your email
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <button type="submit" className="fl-btn fl-btn-lime fl-btn-block" style={{ marginTop: 6 }} disabled={loading}>
                   {loading ? (
@@ -704,6 +835,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                 <button type="button" className="fl-btn fl-btn-outline fl-btn-block" onClick={openRegister}>
                   Create a free account
                 </button>
+
+                <p className="au-wrong-email">
+                  Signed up but never got the confirmation email?{' '}
+                  <button type="button" className="fl-link" onClick={openFixEmail}>
+                    Fix your email
+                  </button>
+                </p>
 
                 <p className="au-secure">
                   <Lock size={13} aria-hidden="true" /> Your details are private and never shown publicly.
@@ -791,13 +929,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   </div>
                   <div className="fl-field">
                     <label className="fl-label" htmlFor="fl-reg-phone">
-                      Phone <span className="fl-label-note">{isProviderRole ? 'Recommended' : 'Optional'}</span>
+                      Phone <span className="fl-label-note">{isProviderRole ? 'Required' : 'Optional'}</span>
                     </label>
                     <div className={`fl-input${touched.phone && phone && !phoneOk(phone) ? ' is-bad' : ''}`}>
                       <Phone size={18} aria-hidden="true" />
                       <input
                         id="fl-reg-phone"
                         type="tel"
+                        required={isProviderRole}
                         autoComplete="tel"
                         inputMode="tel"
                         placeholder="0801 234 5678"
@@ -811,6 +950,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       <p className="fl-hint is-bad" id="fl-reg-phone-hint">Use a Nigerian number, e.g. 0801 234 5678</p>
                     ) : touched.phone && phone ? (
                       <p className="fl-hint is-good" id="fl-reg-phone-hint"><Check size={14} aria-hidden="true" /> Looks good</p>
+                    ) : isProviderRole ? (
+                      <p className="fl-hint" id="fl-reg-phone-hint">If you ever mistype your email, this gets your account back.</p>
                     ) : null}
                   </div>
                 </div>
@@ -885,9 +1026,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       onBlur={() => setTouched(t => ({ ...t, email: true }))}
                     />
                   </div>
-                  {touched.email && email && !EMAIL_RE.test(email.trim()) && (
+                  {touched.email && email && !EMAIL_RE.test(email.trim()) ? (
                     <p className="fl-hint is-bad">That email doesn't look complete, e.g. yourname@gmail.com</p>
-                  )}
+                  ) : suggestEmail(email) ? (
+                    <p className="fl-hint is-bad" role="status">
+                      Did you mean <b>{suggestEmail(email)}</b>?{' '}
+                      <button type="button" className="fl-link" onClick={() => setEmail(suggestEmail(email) || email)}>
+                        Use it
+                      </button>
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="fl-field">
@@ -1056,6 +1204,108 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     </>
                   )}
                 </button>
+              </form>
+            )}
+
+            {/* 5. Fix a mistyped email: only for accounts that were never confirmed */}
+            {!welcomeUser && tab === 'fixemail' && (
+              <form onSubmit={handleFixEmail} className="fl-anim" key="fixemail" noValidate>
+                <h2 className="fl-title">Fix your email</h2>
+                <p className="fl-sub">
+                  Typed your email wrong when you signed up? Confirm it's you with the phone number and password you used,
+                  then enter the right email. We'll send a new confirmation link there.
+                </p>
+
+                {fixNotFound && (
+                  <div className="fl-notice is-amber" role="alert">
+                    <AlertTriangle size={20} />
+                    <div className="fl-notice-body">
+                      <strong>No account with that phone number</strong>
+                      Check the number you typed. If you never finished signing up, create a new account.
+                      <div className="fl-notice-action">
+                        <button type="button" className="fl-btn fl-btn-outline" onClick={openRegister}>
+                          Create a new account
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="fl-field">
+                  <label className="fl-label" htmlFor="fl-fix-phone">Phone number you signed up with</label>
+                  <div className="fl-input">
+                    <Phone size={18} aria-hidden="true" />
+                    <input
+                      id="fl-fix-phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      inputMode="tel"
+                      placeholder="0801 234 5678"
+                      value={formatPhone(fixPhone)}
+                      onChange={e => setFixPhone(e.target.value.replace(/\s/g, ''))}
+                    />
+                  </div>
+                </div>
+
+                <div className="fl-field">
+                  <label className="fl-label" htmlFor="fl-fix-password">Password you chose at sign-up</label>
+                  <PasswordInput
+                    id="fl-fix-password"
+                    value={fixPassword}
+                    onChange={setFixPassword}
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                  />
+                </div>
+
+                <div className="fl-field">
+                  <label className="fl-label" htmlFor="fl-fix-email">Correct email address</label>
+                  <div className="fl-input">
+                    <Mail size={18} aria-hidden="true" />
+                    <input
+                      id="fl-fix-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      inputMode="email"
+                      placeholder="yourname@gmail.com"
+                      value={fixEmail}
+                      onChange={e => setFixEmail(e.target.value)}
+                    />
+                  </div>
+                  {suggestEmail(fixEmail) && (
+                    <p className="fl-hint is-bad" role="status">
+                      Did you mean <b>{suggestEmail(fixEmail)}</b>?{' '}
+                      <button type="button" className="fl-link" onClick={() => setFixEmail(suggestEmail(fixEmail) || fixEmail)}>
+                        Use it
+                      </button>
+                    </p>
+                  )}
+                </div>
+
+                {formError && (
+                  <p className="au-error" role="alert">
+                    <AlertCircle size={16} aria-hidden="true" /> {formError}
+                  </p>
+                )}
+
+                <button type="submit" className="fl-btn fl-btn-lime fl-btn-block" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <span className="fl-spinner" aria-hidden="true" /> Checking…
+                    </>
+                  ) : (
+                    <>
+                      Fix email and resend link <ArrowRight size={18} />
+                    </>
+                  )}
+                </button>
+
+                <p className="au-secure">
+                  <ShieldCheck size={13} aria-hidden="true" /> This only works for accounts that were never confirmed. A
+                  confirmed account's email can't be changed here.
+                </p>
               </form>
             )}
 
