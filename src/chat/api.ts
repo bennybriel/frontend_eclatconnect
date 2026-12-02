@@ -24,8 +24,8 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 export const chatApi = {
   /** Total unread messages, for the badge */
   unreadCount: async (): Promise<number> => {
-    const r = await request<{ count?: number } | number>('/conversations/unread-count');
-    return typeof r === 'number' ? r : Number(r?.count || 0);
+    const r = await request<{ count?: number; unread_count?: number } | number>('/conversations/unread-count');
+    return typeof r === 'number' ? r : Number(r?.count ?? r?.unread_count ?? 0) || 0;
   },
 
   list: async (tab: InboxTab, q: string, cursor?: string | null) =>
