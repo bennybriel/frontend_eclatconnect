@@ -320,6 +320,19 @@
   color: #13794a;
 }
 
+/* "Typed the wrong email? Fix your email" */
+.au-wrong-email {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.au-wrong-email .fl-link {
+  font-weight: 700;
+}
+
 /* ---------- Create account, step 1: what brings you here ---------- */
 
 .au-choices {
