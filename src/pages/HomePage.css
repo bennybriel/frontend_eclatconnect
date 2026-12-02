@@ -1345,10 +1345,68 @@
   color: var(--ink-2);
 }
 
-.hx-rail {
+/* Category blocks share a 4-column grid (3 on smaller screens); each block spans as many
+   columns as it has cards, so short categories sit side by side */
+.hx-rails {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: 16px;
+}
+
+.hx-rails > .hx-rail-block {
+  grid-column: span var(--n4, 4);
+  min-width: 0;
+}
+
+.hx-rail {
+  display: grid;
+  grid-template-columns: repeat(var(--n4, 4), minmax(0, 1fr));
   gap: 16px;
+}
+
+.hx-rail-head .hx-h3 {
+  min-width: 0;
+}
+
+.hx-rail-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-rail-head .hx-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* A category one or two cards wide: a slimmer heading so the name fits beside "See all" */
+.hx-rails > .hx-rail-block {
+  container-type: inline-size;
+}
+
+@container (max-width: 360px) {
+  .hx-rail-head {
+    gap: 8px;
+  }
+  .hx-rail-head .hx-h3 {
+    gap: 8px;
+    font-size: 15.5px;
+  }
+  .hx-rail-head .hx-h3-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+  .hx-rail-head .hx-count,
+  .hx-rail-head .hx-link svg {
+    display: none;
+  }
+  /* Long names wrap onto a second line rather than being cut off */
+  .hx-rail-name {
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
 
 /* ---------- Listing card ---------- */
@@ -2021,8 +2079,14 @@
    ===================================================================== */
 
 @media (max-width: 1180px) {
-  .hx-rail {
+  .hx-rails {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hx-rails > .hx-rail-block {
+    grid-column: span var(--n3, 3);
+  }
+  .hx-rail {
+    grid-template-columns: repeat(var(--n3, 3), minmax(0, 1fr));
   }
 }
 
@@ -2048,7 +2112,10 @@
   .hx-section {
     margin-top: 56px;
   }
-  /* Listing rails scroll sideways on phones */
+  /* Phones: one category per row; its listings scroll sideways */
+  .hx-rails {
+    display: block;
+  }
   .hx-rail {
     grid-template-columns: none;
     grid-auto-flow: column;

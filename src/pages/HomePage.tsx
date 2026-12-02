@@ -267,6 +267,27 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
 // Page
 // ---------------------------------------------------------------------------
 
+/* Arms an entrance animation: hidden until any part of it is on screen, then it plays.
+   A fallback shows it anyway after 2.5 s, so a fast scroll, a full-page screenshot or a
+   missed observer never leaves a blank section. Returns the cleanup. */
+function revealOnScroll(el: HTMLElement) {
+  el.classList.add('is-armed');
+  const show = () => {
+    el.classList.add('is-in');
+    observer.disconnect();
+    window.clearTimeout(timer);
+  };
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) show();
+  });
+  const timer = window.setTimeout(show, 2500);
+  observer.observe(el);
+  return () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+  };
+}
+
 export const HomePage: React.FC<HomePageProps> = ({
   categories,
   locations,
@@ -553,18 +574,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     const el = tilesRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    el.classList.add('is-armed');
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(e => e.isIntersecting)) {
-          el.classList.add('is-in');
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    return revealOnScroll(el);
   }, []);
 
   // How many listings sit in each area, matched by area name
@@ -616,18 +626,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     const el = launchRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    el.classList.add('is-armed');
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(e => e.isIntersecting)) {
-          el.classList.add('is-in');
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    return revealOnScroll(el);
   }, [loadingListings, categorySections.length]);
 
   const heroStats = React.useMemo<HeroStats | null>(
@@ -887,15 +886,20 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {!loadingListings &&
-          categorySections.map(cat => {
+        {/* Categories share rows: each takes as many columns as it has cards (up to a full row),
+            so a category with one listing does not leave a row of empty space */}
+        {!loadingListings && (
+          <div className="hx-rails">
+          {categorySections.map(cat => {
             const Icon = categoryIconFor(cat.name);
+            const shown = Math.min(cat.items.length, 8);
+            const span = { '--n4': Math.max(1, Math.min(shown, 4)), '--n3': Math.max(1, Math.min(shown, 3)) } as React.CSSProperties;
             return (
-              <div key={cat.id} id={`hx-cat-${cat.id}`} className="hx-rail-block">
+              <div key={cat.id} id={`hx-cat-${cat.id}`} className="hx-rail-block" style={span}>
                 <div className="hx-rail-head">
                   <h3 className="hx-h3">
                     <span className="hx-h3-icon"><Icon size={18} aria-hidden="true" /></span>
-                    {cat.name}
+                    <span className="hx-rail-name" title={cat.name}>{cat.name}</span>
                     <span className="hx-count">{cat.items.length}</span>
                   </h3>
                   <button type="button" className="hx-link" onClick={() => handleViewMoreCategory(cat)}>
@@ -917,6 +921,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             );
           })}
+          </div>
+        )}
       </section>
 
       {/* ================================================================ */}
