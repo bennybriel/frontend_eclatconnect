@@ -49,10 +49,11 @@ fi
 echo "Starting container with Docker Compose..."
 docker compose up -d --no-build --force-recreate
 
-# 7. Connect Caddy to eclat_network if running
+# 7. Connect Caddy to eclat_network if running and reload so DNS resolves cleanly
 if docker ps -qf "name=ihrms-caddy-1" | grep -q .; then
   echo "Connecting ihrms-caddy-1 to eclat_network..."
   docker network connect eclat_network ihrms-caddy-1 2>/dev/null || true
+  docker exec -w /etc/caddy ihrms-caddy-1 caddy reload --force 2>/dev/null || true
 fi
 
 # 8. Wait for health check
