@@ -70,7 +70,7 @@ const COPY = {
       { icon: <Store size={18} />, t: 'Tell us about your shop', d: 'Name, what you sell, where you are' },
       { icon: <BadgeCheck size={18} />, t: 'We review it', d: 'Our team checks every shop before it goes live' },
       { icon: <Package size={18} />, t: 'Add your products', d: 'Photos and prices, from your dashboard' },
-      { icon: <Users size={18} />, t: 'Customers reach you', d: 'Calls, WhatsApp and requests for what you sell' },
+      { icon: <Users size={18} />, t: 'Customers reach you', d: 'Chats, calls and requests for what you sell' },
     ],
     start: 'Set up my shop',
     s1: { title: 'About your shop', sub: 'This is the name and type of shop customers will see.' },
@@ -508,7 +508,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
             <span className="fl-toggle-track" aria-hidden="true" />
             <span className="fl-toggle-text">
               <strong>My WhatsApp is the same number</strong>
-              Customers can tap to chat with you on WhatsApp.
+              We send WhatsApp alerts here when customers message you in the app.
             </span>
           </label>
 
@@ -594,7 +594,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
                   <Phone size={14} aria-hidden="true" /> Call
                 </span>
                 <span className="is-wa">
-                  <MessageCircle size={14} aria-hidden="true" /> WhatsApp
+                  <MessageCircle size={14} aria-hidden="true" /> Chat now
                 </span>
               </div>
             </div>

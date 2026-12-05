@@ -12,6 +12,7 @@ export const STATUS_LABEL: Record<string, string> = {
   SUSPENDED: 'Suspended',
   OPEN: 'Open',
   RESOLVED: 'Resolved',
+  DISMISSED: 'Dismissed',
   SUCCESS: 'Success',
   FAILED: 'Failed',
   BLOCKED: 'Blocked',
@@ -90,6 +91,57 @@ export const ReasonDialog: React.FC<{
             Cancel
           </button>
           <button type="button" className={`vd-btn ${danger ? 'vd-btn-danger' : 'vd-btn-royal'}`} onClick={go} disabled={busy || !reason.trim()}>
+            {busy ? 'Please wait…' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** A lightweight confirmation dialog for sensitive one-click admin actions */
+export const ConfirmDialog: React.FC<{
+  title: string;
+  text: string;
+  confirmLabel: string;
+  tone?: 'royal' | 'lime' | 'danger';
+  onConfirm: () => Promise<void> | void;
+  onCancel: () => void;
+}> = ({ title, text, confirmLabel, tone = 'royal', onConfirm, onCancel }) => {
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onCancel]);
+
+  const go = async () => {
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const btnClass = tone === 'danger' ? 'vd-btn-danger' : tone === 'lime' ? 'vd-btn-lime' : 'vd-btn-royal';
+
+  return (
+    <div className="adm-overlay" role="presentation" onMouseDown={e => e.target === e.currentTarget && !busy && onCancel()}>
+      <div className="adm-dialog" role="dialog" aria-modal="true" aria-labelledby="adm-confirm-title">
+        <div className="adm-dialog-head">
+          <h2 id="adm-confirm-title">{title}</h2>
+          <button type="button" className="adm-dialog-close" onClick={onCancel} aria-label="Close" disabled={busy}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p>{text}</p>
+        <div className="adm-dialog-actions">
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onCancel} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className={`vd-btn ${btnClass}`} onClick={go} disabled={busy}>
             {busy ? 'Please wait…' : confirmLabel}
           </button>
         </div>

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Hourglass, Mail, Phone, Search, Users } from 'lucide-react';
+import { CheckCircle2, Hourglass, Mail, Phone, RefreshCw, Search, Users } from 'lucide-react';
 import { User, Role } from '../../types';
 import { request } from '../../api/client';
-import { AdmSearch, shortDate } from './adminShared';
+import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
 
 interface AdminUserRolesTabProps {
   users: User[];
@@ -30,6 +30,8 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   const setSearch = onQuery ?? setLocalSearch;
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [assigningUserId, setAssigningUserId] = useState<string | null>(null);
+  const [pendingRole, setPendingRole] = useState<{ user: User; role: Role } | null>(null);
+  const [limit, setLimit] = useState(50);
 
   const handleRoleChange = async (userId: string, newRoleId: string) => {
     if (!newRoleId) return;
@@ -71,16 +73,21 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
     <div className="adm-stack">
       <div className="adm-toolbar">
         <div className="vd-seg" role="tablist" aria-label="Role">
-          <button type="button" role="tab" aria-selected={roleFilter === 'ALL'} className={roleFilter === 'ALL' ? 'is-on' : ''} onClick={() => setRoleFilter('ALL')}>
+          <button type="button" role="tab" aria-selected={roleFilter === 'ALL'} className={roleFilter === 'ALL' ? 'is-on' : ''} onClick={() => { setRoleFilter('ALL'); setLimit(50); }}>
             All <span>{users.length}</span>
           </button>
           {Object.entries(roleCounts).map(([l, n]) => (
-            <button key={l} type="button" role="tab" aria-selected={roleFilter === l} className={roleFilter === l ? 'is-on' : ''} onClick={() => setRoleFilter(l)}>
+            <button key={l} type="button" role="tab" aria-selected={roleFilter === l} className={roleFilter === l ? 'is-on' : ''} onClick={() => { setRoleFilter(l); setLimit(50); }}>
               {l} <span>{n}</span>
             </button>
           ))}
         </div>
-        <AdmSearch value={searchTerm} onChange={setSearch} placeholder="Search name, email, phone or role" icon={<Search size={16} aria-hidden="true" />} />
+        <div className="adm-toolbar-right">
+          <AdmSearch value={searchTerm} onChange={setSearch} placeholder="Search name, email, phone or role" icon={<Search size={16} aria-hidden="true" />} />
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onRefresh}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh
+          </button>
+        </div>
       </div>
 
       {awaiting > 0 && (
@@ -110,7 +117,7 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map(u => {
+              {filteredUsers.slice(0, limit).map(u => {
                 const r = roleOf(u);
                 return (
                   <tr key={u.id}>
@@ -156,13 +163,14 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                         defaultValue=""
                         aria-label={`Change role for ${u.name}`}
                         onChange={e => {
-                          if (e.target.value) {
-                            handleRoleChange(u.id, e.target.value);
-                            e.target.value = '';
+                          const role = roles.find(item => item.id === e.target.value);
+                          if (role) {
+                            setPendingRole({ user: u, role });
                           }
+                          e.target.value = '';
                         }}
                       >
-                        <option value="">{assigningUserId === u.id ? 'Saving…' : 'Choose a role…'}</option>
+                        <option value="">{assigningUserId === u.id ? 'Saving…' : `Current: ${ROLE_LABEL[r] || r} — change…`}</option>
                         {roles.map(role => (
                           <option key={role.id} value={role.id}>
                             {role.name} {role.user_category ? `(${role.user_category})` : ''}
@@ -175,7 +183,32 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
               })}
             </tbody>
           </table>
+          {filteredUsers.length > limit && (
+            <div style={{ padding: '10px 6px 6px' }}>
+              <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={() => setLimit(l => l + 50)}>
+                Show more ({filteredUsers.length - limit} left)
+              </button>
+            </div>
+          )}
         </div>
+      )}
+
+      {pendingRole && (
+        <ConfirmDialog
+          title={`Change ${pendingRole.user.name}'s role?`}
+          text={
+            /ADMIN/i.test(`${pendingRole.role.name} ${pendingRole.role.user_category || ''}`)
+              ? `You are about to grant "${pendingRole.role.name}" (${pendingRole.role.user_category || 'Admin'}) privileges to ${pendingRole.user.email}. Administrative roles can approve providers, read reported chats, and manage users.`
+              : `This will change ${pendingRole.user.name}'s role from ${ROLE_LABEL[roleOf(pendingRole.user)] || roleOf(pendingRole.user)} to ${pendingRole.role.name}.`
+          }
+          confirmLabel={`Assign ${pendingRole.role.name}`}
+          tone={/ADMIN/i.test(`${pendingRole.role.name} ${pendingRole.role.user_category || ''}`) ? 'danger' : 'royal'}
+          onConfirm={async () => {
+            await handleRoleChange(pendingRole.user.id, pendingRole.role.id);
+            setPendingRole(null);
+          }}
+          onCancel={() => setPendingRole(null)}
+        />
       )}
     </div>
   );

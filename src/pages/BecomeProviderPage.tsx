@@ -19,7 +19,7 @@ interface BecomeProviderPageProps {
 const STEPS = [
   { icon: <UserRound size={20} />, title: 'Create your account', text: 'Your name, shop or work name, and what you sell or do.' },
   { icon: <MailCheck size={20} />, title: 'Confirm your email', text: 'Open the link we send you, then sign in.' },
-  { icon: <BadgeCheck size={20} />, title: 'Complete your profile', text: 'WhatsApp, area, landmark and a photo, within 14 days.' },
+  { icon: <BadgeCheck size={20} />, title: 'Complete your profile', text: 'Phone, area, landmark and a photo, within 14 days.' },
   { icon: <ShieldCheck size={20} />, title: 'We review it', text: 'Once approved, customers around LAUTECH can find you.' },
 ];
 
@@ -50,7 +50,7 @@ export const BecomeProviderPage: React.FC<BecomeProviderPageProps> = ({ onNaviga
         <p className="bp-kicker">For shops, sellers and artisans</p>
         <h1 id="bp-title">Sell or offer your skill on ECLAT CONNECT</h1>
         <p className="bp-lead">
-          Get a free page that students and residents around LAUTECH and Ogbomoso can find. They call or WhatsApp you
+          Get a free page that students and residents around LAUTECH and Ogbomoso can find. They chat with you in the app
           directly: no fees, no middleman.
         </p>
         {isCustomer && (

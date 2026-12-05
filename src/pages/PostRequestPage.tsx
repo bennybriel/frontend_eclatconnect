@@ -148,7 +148,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
 
   if (isPreownedSale) {
     pageHeading = 'Sell a used item';
-    pageSubtitle = 'List a gadget, appliance, textbook or hostel item. Buyers nearby call or WhatsApp you.';
+    pageSubtitle = 'List a gadget, appliance, textbook or hostel item. Buyers nearby chat with you in the app.';
     switchOffer = {
       text: 'Looking to buy a used item instead of selling?',
       actionText: 'Request a Used Item →',
@@ -380,7 +380,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   const howSteps = isPreownedSale
     ? [
         ['You list it', 'Your item shows in Pre-owned with your general area.'],
-        ['Buyers reach out', 'Interested buyers call or WhatsApp you.'],
+        ['Buyers reach out', 'Interested buyers chat with you in the app.'],
         ['Meet and sell', 'Meet in a public place and get paid.'],
       ]
     : [
@@ -772,7 +772,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                 <Phone size={18} />
                 <div className="fl-notice-body">
                   <strong>Buyers will see your phone number</strong>
-                  So they can call or WhatsApp you{user?.phone ? <> on <b>{user.phone}</b></> : null}.
+                  Signed-in buyers can also call you{user?.phone ? <> on <b>{user.phone}</b></> : null}. Most will chat with you in the app.
                   {isAuthenticated && !user?.phone && ' Your account has no phone number yet, so buyers may not be able to reach you.'}
                 </div>
               </div>

@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               and contact them directly.
             </p>
             <p className="fx-pill">
-              <MessageCircle size={16} aria-hidden="true" /> Direct call and WhatsApp · No fees
+              <MessageCircle size={16} aria-hidden="true" /> Chat in the app · No fees
             </p>
           </div>
 

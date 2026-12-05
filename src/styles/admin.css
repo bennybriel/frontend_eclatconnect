@@ -8,6 +8,18 @@
   color: var(--brand-charcoal);
 }
 
+.adm button.vd-side-logo {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 8px 18px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.adm button.vd-side-logo:hover {
+  background: transparent;
+}
+
 .adm .vd-side-avatar svg {
   color: var(--brand-electric);
 }
@@ -207,10 +219,29 @@
   white-space: nowrap;
 }
 
-.adm button.vd-btn.adm-sm {
+.adm button.vd-btn.adm-sm,
+.adm a.vd-btn.adm-sm {
   min-height: 36px;
   padding: 0 14px;
   font-size: 13px;
+}
+
+.adm a.vd-btn-lime,
+.adm a.vd-btn-lime:hover {
+  background: var(--brand-electric);
+  color: var(--brand-charcoal);
+}
+
+.adm a.vd-btn-outline {
+  border-color: #d9cde3;
+  background: #fff;
+  color: var(--brand-royal);
+}
+
+.adm a.vd-btn-outline:hover {
+  border-color: var(--brand-royal);
+  background: #fff;
+  color: var(--brand-royal);
 }
 
 .adm-clear {
@@ -626,6 +657,7 @@
   border-radius: 50%;
   background: var(--brand-royal);
   color: var(--brand-electric);
+  font-size: 15px;
   font-weight: 900;
 }
 
@@ -634,7 +666,7 @@
   overflow-wrap: anywhere;
 }
 
-.adm-person span {
+.adm-person > div > span {
   font-size: 12.5px;
   color: var(--ink-2);
 }
@@ -920,6 +952,12 @@
 /* ---------- The settings tools (older layouts) brought in line ---------- */
 
 .adm-legacy {
+  --bg-tag: #f2eff5;
+  --bg-subtle: #faf9fb;
+  --text-main: var(--brand-charcoal);
+  --text-dark: var(--brand-charcoal);
+  --brand-green: #13794a;
+  --dark-moss: var(--brand-royal);
   font-size: 14px;
   color: var(--brand-charcoal);
 }
@@ -942,6 +980,17 @@
   border-radius: 20px !important;
   background: #fff !important;
   box-shadow: 0 1px 2px rgba(30, 29, 27, 0.03), 0 8px 24px rgba(30, 29, 27, 0.04);
+}
+
+.adm-legacy .admin-card {
+  padding: 20px;
+}
+
+.adm-legacy .admin-table th,
+.adm-legacy .admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0edf3;
+  vertical-align: middle;
 }
 
 .adm-legacy .stat-num {
@@ -1028,8 +1077,31 @@
 
 .adm-legacy .card-badge,
 .adm-legacy .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
   border-radius: 999px !important;
+  font-size: 12px;
   font-weight: 800;
+}
+
+.adm-wa-send-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.adm-wa-sim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.adm-wa-sim-phone {
+  width: 160px;
 }
 
 /* ---------- Smaller screens ---------- */
@@ -1048,7 +1120,10 @@
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
+  .adm .vd-main {
+    padding-bottom: 32px;
+  }
   .adm button.adm-side-close {
     position: absolute;
     top: 18px;
@@ -1150,6 +1225,22 @@
   .adm-select {
     width: 100%;
   }
+  .adm-table td[data-label='Change role']::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .adm-wa-send-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-wa-sim-phone {
+    width: 100%;
+  }
   .adm-log-time {
     width: 100%;
     margin-left: 0;
@@ -1222,4 +1313,428 @@
 .adm-onboard.is-urgent {
   background: #fef3f2;
   color: #b42318;
+}
+
+/* ---------- Reported chats ---------- */
+.adm-chat-privacy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff7e6;
+  color: #7a4b00;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.adm-chat-privacy svg {
+  flex-shrink: 0;
+}
+
+.adm-chat-thread {
+  margin-top: 12px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--line, #e4e1e8);
+  border-radius: 14px;
+  background: #faf8fc;
+}
+
+.adm-chat-thread ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-chat-thread li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #eee9f2;
+}
+
+.adm-chat-thread li.is-reported {
+  border-color: #d93025;
+  box-shadow: 0 0 0 2px rgba(217, 48, 37, 0.12);
+}
+
+.adm-chat-thread p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.adm-chat-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.adm-chat-who span {
+  color: #8a8492;
+  font-size: 12px;
+}
+
+.adm-chat-who em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d93025;
+}
+
+.adm-chat-photo img {
+  display: block;
+  max-width: 180px;
+  margin-top: 6px;
+  border-radius: 10px;
+}
+
+.adm-chat-thread audio {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 6px;
+}
+
+.adm-chat-note {
+  color: #8a8492;
+  font-size: 13px;
+}
+
+.adm-chat-decide {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- Unified Settings & Tools tabs (Roles, Taxonomy, Templates, Broadcasts, WhatsApp) ---------- */
+
+.adm-2col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.adm-stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.adm-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.adm-form-row > .vd-input,
+.adm-form-row > .adm-select {
+  flex: 1 1 180px;
+}
+
+.adm-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.adm-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #faf9fb;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand-charcoal);
+  cursor: pointer;
+}
+
+.adm-check-pill:has(input:checked) {
+  border-color: var(--brand-royal);
+  background: var(--brand-royal-tint);
+}
+
+.adm-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-role-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #faf9fb;
+}
+
+.adm-role-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-role-card p {
+  margin: 6px 0 8px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.adm-perm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-perm-chip {
+  padding: 3px 8px;
+  border: 1px solid #e4dfeb;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-charcoal);
+}
+
+.adm-perm-box {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1.5px solid #e3dfe8;
+  border-radius: 14px;
+  background: #faf9fb;
+}
+
+.adm-perm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.adm-perm-item small {
+  color: var(--ink-2);
+}
+
+.adm-tax-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.adm-tax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #faf9fb;
+  font-size: 13px;
+}
+
+.adm-tax-chip.is-others {
+  border-color: #f59e0b;
+  background: #fff8e6;
+}
+
+.adm-tax-chip span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(76, 1, 106, 0.08);
+  color: var(--brand-royal);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.adm-zone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-zone-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #faf9fb;
+  font-size: 13.5px;
+}
+
+.adm-zone-item span {
+  color: var(--ink-2);
+}
+
+.adm-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+
+.adm-tpl-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adm-tpl-card.is-dirty {
+  border-color: var(--brand-royal);
+  box-shadow: 0 0 0 3px rgba(76, 1, 106, 0.1), 0 8px 24px rgba(30, 29, 27, 0.05);
+}
+
+.adm-tpl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-tpl-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.adm-tpl-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.adm-bc-preview-wa {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 280px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #e5ddd5;
+}
+
+.adm-bc-bubble {
+  max-width: 92%;
+  padding: 14px 16px;
+  border-radius: 12px 12px 12px 2px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--brand-charcoal);
+}
+
+.adm-bc-preview-app {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 280px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #faf9fb;
+  border: 1px solid var(--line);
+}
+
+.adm-bc-app-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand-royal);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.adm-wa-card.is-pending {
+  border-left: 4px solid #d97706;
+}
+
+.adm-wa-body {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #ece8f0;
+  border-radius: 12px;
+  background: #faf9fb;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.adm-wa-bot-reply {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-left: 4px solid #25d366;
+  border-radius: 12px;
+  background: #111b21;
+  color: #e9edef;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.adm-wa-edit {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #faf9fb;
+  display: grid;
+  gap: 10px;
+}
+
+.adm-callout-green {
+  border-color: #b7ebc6;
+  background: #f4fcf6;
+}
+
+@media (max-width: 1180px) {
+  .adm-stats-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .adm-table td[data-label='Audience']::before,
+  .adm-table td[data-label='Delivery']::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
 }

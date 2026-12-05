@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
-import { MessageSquare } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { MessageCircle } from 'lucide-react';
 import { useChat } from './ChatContext';
 import { StartChat } from './types';
-import { RETURN_TO_KEY } from '../pages/PostRequestPage';
 
-/* "Message" button: starts (or reopens) a chat about this listing, provider or quote
-   and opens it. Shows nothing until the backend has messaging, so WhatsApp and Call
-   stay the way to reach people until then. */
+/* A chat button for a specific target (for example a quote): starts or reopens that chat
+   and opens it. Visitors are sent to sign in first, and the chat opens right after.
+   Always shown: every deal happens in the app's chat. */
 
 interface MessageButtonProps {
   target: StartChat;
-  onNavigate: (page: string) => void;
+  /** Kept for callers that pass it; navigation goes through the chat context */
+  onNavigate?: (page: string) => void;
   onToast?: (msg: string, type?: 'info' | 'success' | 'error') => void;
   label?: string;
   className?: string;
@@ -23,37 +22,21 @@ interface MessageButtonProps {
 
 export const MessageButton: React.FC<MessageButtonProps> = ({
   target,
-  onNavigate,
   onToast,
-  label = 'Message',
+  label = 'Chat now',
   className = 'ch-msg-btn',
   returnTo,
   hidden,
 }) => {
-  const { user } = useAuth();
-  const { available, startChat } = useChat();
+  const { openChat } = useChat();
   const [busy, setBusy] = useState(false);
 
-  // Only once the backend has messaging (checked after sign-in); visitors keep Call and WhatsApp
-  if (hidden || available !== true) return null;
+  if (hidden) return null;
 
   const go = async () => {
-    if (!user) {
-      try {
-        if (returnTo) sessionStorage.setItem(RETURN_TO_KEY, returnTo);
-      } catch {
-        // private browsing
-      }
-      onToast?.('Sign in to send a message.', 'info');
-      onNavigate('Auth');
-      return;
-    }
     setBusy(true);
     try {
-      await startChat(target);
-      onNavigate('Messages');
-    } catch (err: any) {
-      onToast?.(err?.message || 'Could not open the chat. Please try again.', 'error');
+      await openChat(target, { returnTo, onToast });
     } finally {
       setBusy(false);
     }
@@ -61,7 +44,7 @@ export const MessageButton: React.FC<MessageButtonProps> = ({
 
   return (
     <button type="button" className={className} onClick={go} disabled={busy}>
-      <MessageSquare size={17} aria-hidden="true" /> {busy ? 'Opening…' : label}
+      <MessageCircle size={17} aria-hidden="true" /> {busy ? 'Opening chat…' : label}
     </button>
   );
 };

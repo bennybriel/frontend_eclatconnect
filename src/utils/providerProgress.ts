@@ -80,7 +80,7 @@ export function requiredItems(provider: Provider, user: User | null, isArtisan: 
     { key: 'category', label: isArtisan ? 'Your main skill' : 'What you sell', hint: 'So the right customers find you', fieldId: 'vd-p-category', done: done('category') },
     { key: 'description', label: 'A description of 30 characters or more', hint: isArtisan ? 'Your experience and the jobs you do' : 'What you sell and when you open', fieldId: 'vd-p-desc', done: done('description') },
     { key: 'phone', label: 'Phone number', hint: 'A Nigerian number customers can call', fieldId: 'vd-p-phone', done: done('phone') },
-    { key: 'whatsapp', label: 'WhatsApp number', hint: 'Most customers message first', fieldId: 'vd-p-wa', done: done('whatsapp') },
+    { key: 'whatsapp', label: 'WhatsApp number', hint: 'For alerts when customers message you', fieldId: 'vd-p-wa', done: done('whatsapp') },
     { key: 'location', label: 'Your area', hint: 'Customers filter by area', fieldId: 'vd-p-area', done: done('location') },
     { key: 'landmark', label: 'A landmark customers know', hint: 'e.g. Opposite LAUTECH second gate', fieldId: 'vd-p-landmark', done: done('landmark') },
     { key: 'photo', label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop front', hint: 'Real photos build trust', fieldId: 'vd-p-photo', done: done('photo') },

@@ -300,7 +300,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         </div>
 
         <div className="form-group">
-          <label>WhatsApp Business Number (For customer click-to-chat)</label>
+          <label>WhatsApp number (for alerts when customers message you)</label>
           <input
             placeholder="e.g. 08022334455"
             value={whatsapp}

@@ -931,6 +931,26 @@
   color: var(--ink-2, #5f5a66);
 }
 
+.ch-soon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ch-btn-ghost {
+  background: transparent;
+  border: 1.5px solid var(--line, #e4e1e8);
+  color: var(--brand-royal);
+}
+
+.ch-soon p.ch-soon-code {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #8a8492;
+  word-break: break-word;
+}
+
 /* "Message" buttons around the site */
 .ch-msg-btn {
   display: inline-flex;
@@ -999,4 +1019,146 @@
 
 .ch button svg {
   flex-shrink: 0;
+}
+
+/* ---------- Voice notes ---------- */
+.ch-voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+  max-width: 280px;
+  padding: 2px 0 4px;
+}
+
+.ch-voice-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand-royal, #4c016a);
+  color: #baf80f;
+  cursor: pointer;
+}
+
+.ch-voice.is-mine .ch-voice-play {
+  background: #baf80f;
+  color: #4c016a;
+}
+
+.ch-voice-bar {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(76, 1, 106, 0.15);
+  cursor: pointer;
+}
+
+.ch-voice.is-mine .ch-voice-bar {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.ch-voice-bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.ch-voice-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+/* Recording bar in the composer */
+.ch-recording {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+}
+
+.ch-rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d93025;
+  animation: ch-rec-pulse 1s ease-in-out infinite;
+}
+
+@keyframes ch-rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.ch-rec-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-rec-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-2, #5f5a66);
+}
+
+.ch-send.ch-mic {
+  background: var(--brand-royal, #4c016a);
+  color: #baf80f;
+}
+
+/* Call records in the chat ("Voice call · 2:05", "Missed call") */
+.ch-call-log {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px auto;
+  padding: 6px 12px;
+  width: fit-content;
+  border-radius: 99px;
+  background: #f1ecf5;
+  color: var(--brand-royal, #4c016a);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ch-call-log.is-missed {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.ch-call-log span {
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-rec-dot {
+    animation: none;
+  }
+}
+
+/* Voice call button in the chat header */
+.ch .ch-icon-btn.ch-call-btn {
+  color: var(--brand-royal, #4c016a);
+  background: #f1ecf5;
+  margin-left: auto;
+}
+
+.ch .ch-icon-btn.ch-call-btn:hover {
+  background: #e6dcef;
 }

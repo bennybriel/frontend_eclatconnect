@@ -1,26 +1,30 @@
 import React, { useState } from 'react';
-import { Check, CheckCircle2, Clock, Flag, Mail } from 'lucide-react';
+import { Check, CheckCircle2, Clock, ExternalLink, Flag, Mail, RefreshCw, Search } from 'lucide-react';
 import { request } from '../../api/client';
-import { StatusPill, dateTime } from './adminShared';
+import { AdmSearch, ReasonDialog, StatusPill, dateTime } from './adminShared';
 
 interface AdminReportsTabProps {
   reports: any[];
+  onInspectProvider?: (providerId: string) => void;
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
 const TARGET: Record<string, string> = { listing: 'Listing', provider: 'Provider', request: 'Request', review: 'Review' };
 
-export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRefresh, onToast }) => {
+export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onInspectProvider, onRefresh, onToast }) => {
   const [filter, setFilter] = useState<'OPEN' | 'RESOLVED' | 'ALL'>('OPEN');
+  const [targetFilter, setTargetFilter] = useState<'ALL' | 'listing' | 'provider' | 'other'>('ALL');
+  const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [resolving, setResolving] = useState<any | null>(null);
 
-  const handleResolve = async (reportId: string) => {
+  const handleResolve = async (reportId: string, resolution: string) => {
     setBusyId(reportId);
     try {
       await request(`/admin/reports/${reportId}`, 'PATCH', {
         status: 'RESOLVED',
-        resolution: 'Investigated and resolved by platform administrator',
+        resolution: resolution.trim() || 'Investigated and resolved by platform administrator',
       });
       onToast('Report marked as resolved', 'success');
       onRefresh();
@@ -32,7 +36,18 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRef
   };
 
   const open = reports.filter(r => r.status === 'OPEN');
-  const shown = (filter === 'OPEN' ? open : filter === 'RESOLVED' ? reports.filter(r => r.status !== 'OPEN') : reports)
+  const q = search.trim().toLowerCase();
+  const shown = reports
+    .filter(r => {
+      if (filter === 'OPEN' && r.status !== 'OPEN') return false;
+      if (filter === 'RESOLVED' && r.status === 'OPEN') return false;
+      const t = String(r.target_type || '').toLowerCase();
+      if (targetFilter === 'listing' && t !== 'listing') return false;
+      if (targetFilter === 'provider' && t !== 'provider') return false;
+      if (targetFilter === 'other' && ['listing', 'provider'].includes(t)) return false;
+      if (!q) return true;
+      return `${r.reason || ''} ${r.reporter_email || ''} ${r.target_id || ''} ${r.resolution || ''} ${t}`.toLowerCase().includes(q);
+    })
     .slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
@@ -52,6 +67,26 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRef
             </button>
           ))}
         </div>
+        <div className="adm-toolbar-right">
+          <div className="vd-seg" role="group" aria-label="Target type">
+            {(
+              [
+                ['ALL', 'All targets'],
+                ['listing', 'Listings'],
+                ['provider', 'Providers'],
+                ['other', 'Other'],
+              ] as ['ALL' | 'listing' | 'provider' | 'other', string][]
+            ).map(([v, l]) => (
+              <button key={v} type="button" className={targetFilter === v ? 'is-on' : ''} aria-pressed={targetFilter === v} onClick={() => setTargetFilter(v)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <AdmSearch value={search} onChange={setSearch} placeholder="Search reason, reporter or ID" icon={<Search size={16} aria-hidden="true" />} />
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onRefresh}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh
+          </button>
+        </div>
       </div>
 
       {shown.length === 0 ? (
@@ -59,14 +94,21 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRef
           <span className="vd-empty-icon" aria-hidden="true">
             <CheckCircle2 size={28} />
           </span>
-          <h2>{filter === 'OPEN' ? 'No open reports' : 'Nothing here'}</h2>
-          <p>{filter === 'OPEN' ? 'When someone flags a listing or provider, it shows up here for review.' : 'Try another filter.'}</p>
+          <h2>{filter === 'OPEN' && !search && targetFilter === 'ALL' ? 'No open reports' : 'Nothing here'}</h2>
+          <p>
+            {search
+              ? `No reports match “${search}”.`
+              : filter === 'OPEN'
+              ? 'When someone flags a listing or provider, it shows up here for review.'
+              : 'Try another filter.'}
+          </p>
         </section>
       ) : (
         <ul className="adm-cards">
           {shown.map(r => {
             const [headline, ...rest] = String(r.reason || '').split(': ');
             const details = rest.join(': ');
+            const targetType = String(r.target_type || '').toLowerCase();
             return (
               <li key={r.id} className={`vd-card adm-report${r.status === 'OPEN' ? ' is-open' : ''}`}>
                 <div className="adm-app-top">
@@ -77,7 +119,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRef
                     <h3>{headline || 'No reason given'}</h3>
                     <div className="adm-app-tags">
                       <StatusPill status={r.status} />
-                      <span className="adm-type">{TARGET[String(r.target_type).toLowerCase()] || r.target_type || 'Item'}</span>
+                      <span className="adm-type">{TARGET[targetType] || r.target_type || 'Item'}</span>
                     </div>
                   </div>
                   <span className="adm-app-date">
@@ -92,19 +134,42 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onRef
                     </a>
                   )}
                   {r.target_id && <span>ID {String(r.target_id).slice(0, 8)}</span>}
-                  {r.resolution && r.status !== 'OPEN' && <span>{r.resolution}</span>}
+                  {r.resolution && r.status !== 'OPEN' && <span>Resolution: {r.resolution}</span>}
                 </div>
-                {r.status === 'OPEN' && (
+                {(r.status === 'OPEN' || (targetType === 'provider' && r.target_id && onInspectProvider)) && (
                   <div className="adm-app-actions">
-                    <button type="button" className="vd-btn vd-btn-lime" disabled={busyId === r.id} onClick={() => handleResolve(r.id)}>
-                      <Check size={16} aria-hidden="true" /> {busyId === r.id ? 'Saving…' : 'Mark as resolved'}
-                    </button>
+                    {r.status === 'OPEN' && (
+                      <button type="button" className="vd-btn vd-btn-lime" disabled={busyId === r.id} onClick={() => setResolving(r)}>
+                        <Check size={16} aria-hidden="true" /> {busyId === r.id ? 'Saving…' : 'Resolve with notes'}
+                      </button>
+                    )}
+                    {targetType === 'provider' && r.target_id && onInspectProvider && (
+                      <button type="button" className="vd-btn vd-btn-outline" onClick={() => onInspectProvider(String(r.target_id))}>
+                        <ExternalLink size={15} aria-hidden="true" /> Inspect provider
+                      </button>
+                    )}
                   </div>
                 )}
               </li>
             );
           })}
         </ul>
+      )}
+
+      {resolving && (
+        <ReasonDialog
+          title="Resolve this report?"
+          text="Record what you checked or what action you took. This resolution note is stored on the report."
+          fieldLabel="Resolution notes"
+          placeholder="e.g. Contacted provider, removed misleading price, or verified listing is accurate"
+          defaultReason="Investigated and resolved by platform administrator"
+          confirmLabel="Mark as resolved"
+          onConfirm={async note => {
+            await handleResolve(resolving.id, note);
+            setResolving(null);
+          }}
+          onCancel={() => setResolving(null)}
+        />
       )}
     </div>
   );
