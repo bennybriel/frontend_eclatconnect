@@ -1,7 +1,7 @@
 import React from 'react';
 import { Heart, MapPin, Megaphone, Package, Search, Store, Wrench } from 'lucide-react';
 import { Favorite } from '../types';
-import { DirectContactButtons } from '../components/DirectContactButtons';
+import { ChatCta } from '../chat/ChatCta';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { ApEmpty, ApHead, ApSkeleton } from '../components/AccountShell';
 import { naira } from '../utils/time';
@@ -74,6 +74,7 @@ export const FavouritesPage: React.FC<FavouritesPageProps> = ({ favorites, onRem
               location: location,
               image_url: imageUrl,
               provider_name: providerName,
+              provider_id: (fav as any).provider_id || (fav as any).current_provider_id,
               phone: phone,
               whatsapp: whatsapp,
               description: description,
@@ -123,7 +124,7 @@ export const FavouritesPage: React.FC<FavouritesPageProps> = ({ favorites, onRem
                     <button type="button" className="ap-btn ap-btn-outline" onClick={() => onSelectItem(modalItem)}>
                       View details
                     </button>
-                    {(phone || whatsapp) && <DirectContactButtons phone={phone} whatsapp={whatsapp} listingTitle={title} variant="compact" />}
+                    <ChatCta item={modalItem} variant="compact" returnTo="Favourites" />
                   </div>
                 </div>
               </article>

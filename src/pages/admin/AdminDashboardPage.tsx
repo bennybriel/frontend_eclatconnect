@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -36,6 +36,7 @@ import { AdminRolesPermissionsTab } from './AdminRolesPermissionsTab';
 import { AdminActivityAuditTab } from './AdminActivityAuditTab';
 import { AdminWhatsAppTab } from './AdminWhatsAppTab';
 import { AdminReportsTab } from './AdminReportsTab';
+import { AdminChatReportsTab } from './AdminChatReportsTab';
 import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
@@ -55,6 +56,7 @@ interface AdminDashboardPageProps {
   categories: Category[];
   locations: Location[];
   unreadCount?: number;
+  loading?: boolean;
   onRefresh: () => void;
   onNavigate: (page: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
@@ -86,7 +88,7 @@ const TITLE: Record<AdminTab, string> = {
   notifications: 'Notification messages',
   broadcasts: 'Broadcasts',
   whatsapp: 'WhatsApp',
-  messages: 'Messages',
+  messages: 'Reported chats',
   reviews: 'Reviews moderation',
   analytics: 'Analytics',
 };
@@ -96,11 +98,50 @@ const SUB: Partial<Record<AdminTab, string>> = {
   users: 'Everyone with an account, their role and whether they activated their email.',
   roles: 'What each role is allowed to do.',
   reports: 'Listings and providers that people flagged.',
+  messages: 'Conversations flagged by users. Viewing a chat is recorded in the audit log.',
   activity: 'Sign-ins, changes and admin actions across the platform.',
   taxonomy: 'The categories and areas people choose from.',
   notifications: 'The wording of messages the platform sends.',
   broadcasts: 'Send an announcement on the website and WhatsApp.',
   whatsapp: 'WhatsApp Cloud API messages and test tools.',
+};
+
+const VALID_TABS: AdminTab[] = [
+  'overview',
+  'approvals',
+  'users',
+  'roles',
+  'reports',
+  'activity',
+  'taxonomy',
+  'notifications',
+  'broadcasts',
+  'whatsapp',
+  'messages',
+  'reviews',
+  'analytics',
+];
+
+const readUrlTab = (): { tab: AdminTab; type: 'ALL' | 'BUSINESS' | 'PROFESSIONAL' } => {
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab') as AdminTab | null;
+  const rawType = (params.get('type') || '').toUpperCase();
+  return {
+    tab: rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'overview',
+    type: rawType === 'BUSINESS' || rawType === 'PROFESSIONAL' ? rawType : 'ALL',
+  };
+};
+
+const writeUrlTab = (t: AdminTab, type: 'ALL' | 'BUSINESS' | 'PROFESSIONAL', replace = false) => {
+  const params = new URLSearchParams();
+  if (t !== 'overview') params.set('tab', t);
+  if (t === 'approvals' && type !== 'ALL') params.set('type', type);
+  const qs = params.toString();
+  const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+  if (next !== window.location.pathname + window.location.search) {
+    if (replace) window.history.replaceState(window.history.state, '', next);
+    else window.history.pushState(window.history.state, '', next);
+  }
 };
 
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
@@ -115,16 +156,36 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   categories,
   locations,
   unreadCount = 0,
+  loading = false,
   onRefresh,
   onNavigate,
   onToast,
 }) => {
   const { user, logout } = useAuth();
-  const [tab, setTab] = useState<AdminTab>('overview');
-  const [typeFilter, setTypeFilter] = useState<'ALL' | 'BUSINESS' | 'PROFESSIONAL'>('ALL');
+  const [tab, setTab] = useState<AdminTab>(() => readUrlTab().tab);
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'BUSINESS' | 'PROFESSIONAL'>(() => readUrlTab().type);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const onPop = () => {
+      const next = readUrlTab();
+      setTab(next.tab);
+      setTypeFilter(next.type);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
   const pendingCount = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO').length;
   const openReports = reports.filter(r => r.status === 'OPEN').length;
@@ -132,11 +193,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const proCount = providers.filter(p => p.type === 'PROFESSIONAL').length;
 
   const goTab = (t: AdminTab, opts?: { type?: 'ALL' | 'BUSINESS' | 'PROFESSIONAL'; focus?: string | null }) => {
+    const nextType = opts?.type ?? (t === 'approvals' ? typeFilter : 'ALL');
     setTab(t);
     if (opts?.type) setTypeFilter(opts.type);
     setFocusId(opts?.focus ?? null);
     setDrawerOpen(false);
+    writeUrlTab(t, nextType);
     window.scrollTo({ top: 0 });
+  };
+  const changeTypeFilter = (nextType: 'ALL' | 'BUSINESS' | 'PROFESSIONAL') => {
+    setTypeFilter(nextType);
+    writeUrlTab(tab, nextType, true);
   };
   const goPage = (page: string) => {
     setDrawerOpen(false);
@@ -194,9 +261,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     <div className="vd adm">
       {/* Sidebar (slide-out menu on phones) */}
       <aside className={`vd-side${drawerOpen ? ' is-open' : ''}`} aria-label="Admin menu">
-        <div className="vd-side-logo" onClick={() => goPage('Home')} role="link" tabIndex={0} onKeyDown={e => e.key === 'Enter' && goPage('Home')}>
+        <button type="button" className="vd-side-logo" onClick={() => goPage('Home')} aria-label="ECLAT CONNECT home">
           <EclatLogo light={true} size={34} />
-        </div>
+        </button>
         <button type="button" className="adm-side-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
           <X size={20} aria-hidden="true" />
         </button>
@@ -228,7 +295,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <NavBtn t="roles" icon={<KeyRound size={19} />} label="Roles & permissions" />
           <NavBtn t="reports" icon={<Flag size={19} />} label="Reports" count={openReports} alert />
           <NavBtn t="reviews" icon={<Star size={19} />} label="Reviews" soon />
-          <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
+          <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Reported chats" />
         </nav>
 
         <p className="vd-side-label">Marketplace</p>
@@ -309,6 +376,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               users={users}
               reports={reports}
               activityLogs={activityLogs}
+              loading={loading}
               onTab={goTab}
               onNavigate={goPage}
             />
@@ -324,44 +392,58 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {SUB[tab] && <p className="adm-page-sub">{SUB[tab]}</p>}
               </div>
 
-              {tab === 'approvals' && (
-                <AdminVendorApprovalsTab
-                  providers={filteredProviders}
-                  allCount={providers.length}
-                  query={query}
-                  onQuery={setQuery}
-                  typeFilter={typeFilter}
-                  onTypeFilter={setTypeFilter}
-                  focusId={focusId}
-                  onRefresh={onRefresh}
+              {loading && providers.length === 0 && users.length === 0 && !['messages', 'roles', 'taxonomy', 'notifications', 'broadcasts'].includes(tab) ? (
+                <section className="vd-card adm-soon" role="status">
+                  <p>Loading admin data…</p>
+                </section>
+              ) : (
+                <>
+                  {tab === 'approvals' && (
+                    <AdminVendorApprovalsTab
+                      providers={filteredProviders}
+                      allCount={providers.length}
+                      query={query}
+                      onQuery={setQuery}
+                      typeFilter={typeFilter}
+                      onTypeFilter={changeTypeFilter}
+                      focusId={focusId}
+                      onRefresh={onRefresh}
+                      onToast={onToast}
+                    />
+                  )}
+                  {tab === 'users' && <AdminUserRolesTab users={users} roles={roles} query={query} onQuery={setQuery} onRefresh={onRefresh} onToast={onToast} />}
+                  {tab === 'reports' && (
+                    <AdminReportsTab
+                      reports={reports}
+                      onInspectProvider={id => goTab('approvals', { type: 'ALL', focus: id })}
+                      onRefresh={onRefresh}
+                      onToast={onToast}
+                    />
+                  )}
+                  {tab === 'messages' && <AdminChatReportsTab onToast={onToast} />}
+                  {tab === 'activity' && <AdminActivityAuditTab logs={activityLogs} onRefresh={onRefresh} />}
+                </>
+              )}
+
+              {tab === 'roles' && <AdminRolesPermissionsTab roles={roles} permissions={permissions} onRefresh={onRefresh} onToast={onToast} />}
+              {tab === 'taxonomy' && <AdminTaxonomyTab categories={categories} locations={locations} onRefresh={onRefresh} onToast={onToast} />}
+              {tab === 'notifications' && (
+                <AdminNotificationTemplatesTab
+                  onOpenBroadcasts={() => goTab('broadcasts')}
                   onToast={onToast}
                 />
               )}
-              {tab === 'users' && <AdminUserRolesTab users={users} roles={roles} query={query} onQuery={setQuery} onRefresh={onRefresh} onToast={onToast} />}
-              {tab === 'reports' && <AdminReportsTab reports={reports} onRefresh={onRefresh} onToast={onToast} />}
-              {tab === 'activity' && <AdminActivityAuditTab logs={activityLogs} onRefresh={onRefresh} />}
+              {tab === 'broadcasts' && <AdminBroadcastTab onToast={onToast} />}
+              {tab === 'whatsapp' && <AdminWhatsAppTab logs={whatsappLogs} onRefresh={onRefresh} onToast={onToast} />}
 
-              {/* Settings tools keep their own layout inside a styled panel */}
-              {['roles', 'taxonomy', 'notifications', 'broadcasts', 'whatsapp'].includes(tab) && (
-                <div className="adm-legacy">
-                  {tab === 'roles' && <AdminRolesPermissionsTab roles={roles} permissions={permissions} onRefresh={onRefresh} onToast={onToast} />}
-                  {tab === 'taxonomy' && <AdminTaxonomyTab categories={categories} locations={locations} onRefresh={onRefresh} onToast={onToast} />}
-                  {tab === 'notifications' && <AdminNotificationTemplatesTab onToast={onToast} />}
-                  {tab === 'broadcasts' && <AdminBroadcastTab onToast={onToast} />}
-                  {tab === 'whatsapp' && <AdminWhatsAppTab logs={whatsappLogs} onRefresh={onRefresh} onToast={onToast} />}
-                </div>
-              )}
-
-              {['messages', 'reviews', 'analytics'].includes(tab) && (
+              {['reviews', 'analytics'].includes(tab) && (
                 <section className="vd-card adm-soon">
                   <span className="vd-empty-icon" aria-hidden="true">
-                    {tab === 'messages' ? <MessagesSquare size={28} /> : tab === 'reviews' ? <Star size={28} /> : <BarChart3 size={28} />}
+                    {tab === 'reviews' ? <Star size={28} /> : <BarChart3 size={28} />}
                   </span>
                   <h2>{TITLE[tab]} is coming soon</h2>
                   <p>
-                    {tab === 'messages'
-                      ? 'In-app messaging between customers and providers is planned. Moderation tools for it will live here.'
-                      : tab === 'reviews'
+                    {tab === 'reviews'
                       ? 'Tools to hide or restore reviews need a new backend endpoint. Until then, reported providers show up in Reports.'
                       : 'Charts for growth, listings and requests over time need reporting endpoints on the backend. The overview already shows the last 30 days.'}
                   </p>

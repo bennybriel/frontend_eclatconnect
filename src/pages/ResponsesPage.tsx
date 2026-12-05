@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { MessageButton } from '../chat/MessageButton';
-import { BadgeCheck, Clock, MessageCircle, MessageSquareQuote, Phone, Plus, Send, Star } from 'lucide-react';
+import { BadgeCheck, Clock, MessageSquareQuote, Phone, Plus, Send, Star } from 'lucide-react';
 import { RequestResponse } from '../types';
-import { cleanPhone } from '../api/client';
 import { ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
 import { naira, timeAgo } from '../utils/time';
 
@@ -48,7 +47,7 @@ export const ResponsesPage: React.FC<ResponsesPageProps> = ({ responses, onNavig
       <ApHead
         icon={<MessageSquareQuote size={26} />}
         title="Quotes received"
-        sub="Offers from providers for the things you asked for. Compare them, then call or WhatsApp the one you like."
+        sub="Offers from providers for the things you asked for. Compare them, then chat with the one you like."
         onBack={() => onNavigate('Account')}
         actions={
           <button type="button" className="ap-btn ap-btn-ghost" onClick={() => onNavigate('My Requests')}>
@@ -100,11 +99,6 @@ export const ResponsesPage: React.FC<ResponsesPageProps> = ({ responses, onNavig
             </h2>
             {group.items.map(resp => {
               const providerPhone = resp.provider_phone || resp.phone;
-              const providerWa = resp.provider_whatsapp || resp.whatsapp || providerPhone;
-              const waNumber = cleanPhone(providerWa);
-              const waMessage = encodeURIComponent(
-                `Hello! I received your quote of ${resp.price ? naira(resp.price) : 'your price'} for "${resp.request_title || 'my request'}" on ECLAT CONNECT. I would like to proceed!`
-              );
               const isBest = group.lowest != null && Number(resp.price) === group.lowest;
               return (
                 <article key={resp.id} className={`ap-card ap-quote${isBest ? ' is-best' : ''}`}>
@@ -137,15 +131,10 @@ export const ResponsesPage: React.FC<ResponsesPageProps> = ({ responses, onNavig
                   <div className="ap-foot">
                     <MessageButton
                       target={{ about_type: 'QUOTE', about_id: resp.id, provider_id: resp.provider_id }}
-                      label="Message"
+                      label="Chat about this quote"
                       className="ap-btn ap-btn-royal"
                       onNavigate={onNavigate}
                     />
-                    {providerWa && (
-                      <a className="ap-btn ap-btn-wa" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${waNumber}?text=${waMessage}`}>
-                        <MessageCircle size={17} aria-hidden="true" /> WhatsApp
-                      </a>
-                    )}
                     {providerPhone && (
                       <a className="ap-btn ap-btn-outline" href={`tel:${providerPhone}`}>
                         <Phone size={16} aria-hidden="true" /> Call

@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Category, Location } from '../types';
-import { DirectContactButtons } from '../components/DirectContactButtons';
+import { ChatCta } from '../chat/ChatCta';
 import { request } from '../api/client';
 import { DirectoryCardsSkeleton } from '../components/SkeletonLoader';
 import { TrustBadge } from '../components/TrustBadge';
@@ -155,7 +155,7 @@ const STEPS: { title: string; text: string; icon: LucideIcon }[] = [
   {
     icon: MessageCircle,
     title: 'Contact directly',
-    text: 'Call or WhatsApp the seller or artisan yourself. No middleman and no platform fees.',
+    text: 'Tap Chat now and talk to the seller or artisan right here in the app. No middleman and no platform fees.',
   },
   {
     icon: BadgeCheck,
@@ -251,9 +251,9 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
         </button>
       )}
 
-      {!isWantedRequest && (item.phone || item.whatsapp) && (
+      {!isWantedRequest && (
         <div className="hx-card-actions">
-          <DirectContactButtons phone={item.phone} whatsapp={item.whatsapp} listingTitle={item.name} variant="compact" />
+          <ChatCta item={item} variant="compact" returnTo="Home" />
         </div>
       )}
       {isWantedRequest && (
@@ -599,7 +599,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       },
       {
         q: 'How do I contact a seller or artisan?',
-        a: 'Open any listing and tap Call or WhatsApp. You talk to them directly and agree the price and details together.',
+        a: 'Open any listing and tap Chat now. You chat with them in the app and agree the price and details together. Sign in first; it is free.',
       },
       {
         q: 'How do I post what I need?',
@@ -716,7 +716,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </li>
                 <li>
                   <span className="hx-req-step-num" aria-hidden="true">3</span>
-                  <span><strong>Chat on WhatsApp</strong> Agree the price and details directly</span>
+                  <span><strong>Chat in the app</strong> Agree the price and details in your ECLAT CONNECT chat</span>
                 </li>
               </ol>
 
@@ -1054,7 +1054,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </h2>
             <ul className="hx-business-points">
               <li><BadgeCheck size={18} aria-hidden="true" /> Free profile for your shop or trade</li>
-              <li><MessageCircle size={18} aria-hidden="true" /> Customers call or WhatsApp you directly</li>
+              <li><MessageCircle size={18} aria-hidden="true" /> Customers chat with you in the app</li>
               <li><Megaphone size={18} aria-hidden="true" /> See requests from people who need your service</li>
             </ul>
           </div>

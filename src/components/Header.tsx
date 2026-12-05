@@ -59,7 +59,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
   const { user, isAuthenticated, isAdmin, isVendor, logout } = useAuth();
   // In-app messages: shown once the backend has messaging
   const { available: chatLive, unread: chatUnread } = useChat();
-  const chatAvailable = isAuthenticated && chatLive === true;
+  // Chat is the way buyers and sellers talk, so every signed-in user gets the Messages icon
+  const chatAvailable = isAuthenticated && chatLive !== undefined;
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

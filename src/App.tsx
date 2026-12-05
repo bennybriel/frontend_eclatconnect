@@ -23,6 +23,7 @@ import { recordRecent } from './utils/recent';
 
 // Modals
 import { ListingDetailsModal } from './pages/ListingDetailsModal';
+import { useChat } from './chat/ChatContext';
 import { RespondModal } from './pages/RespondModal';
 import { ReportModal } from './pages/ReportModal';
 import { ReviewModal, ReviewTarget } from './pages/ReviewModal';
@@ -438,6 +439,12 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Every "Chat now" button opens chats and sends visitors to sign in through this
+  const { registerNavigator } = useChat();
+  useEffect(() => {
+    registerNavigator(target => handleNavigate(target), showToast);
+  });
+
   // Header search: search the section the visitor is browsing, otherwise Products.
   // Clears category and area filters so a new keyword search starts fresh.
   const handleHeaderSearch = (searchQ: string) => {
@@ -768,6 +775,7 @@ export const App: React.FC = () => {
             categories={categories}
             locations={locations}
             unreadCount={unreadCount}
+            loading={loadingCatalog}
             onRefresh={loadCatalogData}
             onNavigate={handleNavigate}
             onToast={showToast}
@@ -858,7 +866,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Public Footer (hidden when inside full Portal layout) */}
-      {!['Vendor Workspace', 'Vendor Dashboard'].includes(page) && (
+      {!isPortalPage && (
         <Footer onNavigate={handleNavigate} />
       )}
 

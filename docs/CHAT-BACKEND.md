@@ -27,6 +27,22 @@ The frontend reads the unread count as `count` or `unread_count`.
 
 ---
 
+## 0b. Decision: every deal happens in the app (December 2026)
+
+The owner's decision: buyers and sellers talk **only** inside ECLAT CONNECT. WhatsApp is never where a deal happens; its only job is to **bring people back into the app**.
+
+What the frontend now does:
+- There are no WhatsApp contact buttons. Every listing, provider, pre-owned item and quote has **Chat now** (in-app chat), with a small **Call** icon beside it.
+- Chat and Call need an account. A visitor who taps either is sent to sign in, and the chat they asked for opens straight after.
+- "Share on WhatsApp" stays, because it sends a link that brings people into the app.
+- `/messages?chat=CONVERSATION_ID` opens that chat directly, even if the person has to sign in first.
+
+Backend work this needs:
+1. **WhatsApp and email alerts point into the app.** When someone gets a new message, quote or reply, the alert says, for example, *"Tolu sent you a message on ECLAT CONNECT: Is this still available?"*, with the link `https://eclatconnect.com/messages?chat=CONVERSATION_ID`. Never a seller's WhatsApp number or a `wa.me` link.
+2. **Hide phone numbers from people who aren't signed in.** The public endpoints (`/api/public/listings`, `/api/public/providers`, `/api/public/requests` and the single-item ones) currently return `phone`, `whatsapp` and `customer_phone` to anyone. The buttons are hidden, but anyone can still read the numbers from the data. Please return them only when the request has a valid sign-in token, and leave them empty otherwise.
+3. **Provider WhatsApp numbers** are now labelled "for chat alerts". They are used to send alerts, and are never shown to customers.
+4. **Lead tracking.** `POST /api/whatsapp/track-click` is now only called with `action: CALL`. Chats are counted from conversations.
+
 ## 1. Tables
 
 | Table | One row is | Key fields |

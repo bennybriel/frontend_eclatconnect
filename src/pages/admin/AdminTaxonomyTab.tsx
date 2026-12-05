@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Check, CheckCircle2, FolderTree, MapPin, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Category, Location, CategorySuggestion } from '../../types';
 import { request } from '../../api/client';
 
@@ -23,7 +24,6 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
   const [submittingCat, setSubmittingCat] = useState(false);
   const [submittingLoc, setSubmittingLoc] = useState(false);
 
-  // Suggestions state
   const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [selectedMergeTargets, setSelectedMergeTargets] = useState<{ [id: string]: string }>({});
@@ -72,7 +72,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
         name: sugg.name,
         target_type: sugg.target_type,
       });
-      onToast(`✓ Approved "${sugg.name}" as an active ${sugg.target_type} category. Associated items updated!`, 'success');
+      onToast(`Approved "${sugg.name}" as an active ${sugg.target_type} category. Associated items updated!`, 'success');
       await loadSuggestions();
       onRefresh();
     } catch (err: any) {
@@ -94,7 +94,7 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
       await request(`/admin/category-suggestions/${sugg.id}/merge`, 'POST', {
         target_category_id: targetCatId,
       });
-      onToast(`✓ Grouped "${sugg.name}" under "${targetCat?.name || 'selected category'}". All matching items re-assigned!`, 'success');
+      onToast(`Grouped "${sugg.name}" under "${targetCat?.name || 'selected category'}". All matching items re-assigned!`, 'success');
       await loadSuggestions();
       onRefresh();
     } catch (err: any) {
@@ -149,159 +149,137 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
   const pendingSuggestions = suggestions.filter(s => s.status === 'PENDING');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Pending Custom Category Submissions (Review & Grouping) */}
-      <div style={{ background: '#fff', padding: 24, borderRadius: 12, border: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span>Custom Category Submissions</span>
-              {pendingSuggestions.length > 0 && (
-                <span style={{ background: '#ef4444', color: '#fff', fontSize: 12, padding: '2px 8px', borderRadius: 12, fontWeight: 700 }}>
-                  {pendingSuggestions.length} Pending Review
-                </span>
-              )}
-            </h3>
-            <p style={{ margin: '4px 0 0 0', color: 'var(--text-muted)', fontSize: 13 }}>
-              When users select "Others" and specify a custom category, their submissions appear here. Approve them to make them official searchable categories, or group similar submissions under an existing category.
-            </p>
-          </div>
-          <button className="btn-outline btn-sm" onClick={loadSuggestions} disabled={loadingSuggestions}>
-            {loadingSuggestions ? 'Refreshing...' : 'Refresh'}
+    <div className="adm-stack">
+      {/* Pending Custom Category Submissions */}
+      <section className="vd-card">
+        <header className="vd-card-head">
+          <h2>
+            <Sparkles size={19} aria-hidden="true" /> Custom category submissions
+            {pendingSuggestions.length > 0 && <span className="adm-count is-hot">{pendingSuggestions.length}</span>}
+          </h2>
+          <button type="button" className="vd-btn vd-btn-outline adm-sm" onClick={loadSuggestions} disabled={loadingSuggestions}>
+            <RefreshCw size={14} aria-hidden="true" /> {loadingSuggestions ? 'Refreshing…' : 'Refresh'}
           </button>
-        </div>
+        </header>
+        <p className="adm-page-sub" style={{ marginBottom: 14 }}>
+          When users select &ldquo;Others&rdquo; and enter a custom category, their submissions appear here. Approve them to make them official searchable categories, or merge them into an existing one.
+        </p>
 
         {pendingSuggestions.length === 0 ? (
-          <div style={{ padding: '20px', background: 'var(--warm-ivory)', borderRadius: 8, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
-            ✓ All custom categories have been reviewed. No pending suggestions right now.
+          <div className="adm-clear">
+            <CheckCircle2 size={20} aria-hidden="true" />
+            <p>
+              <strong>All reviewed.</strong> No pending custom category submissions right now.
+            </p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <ul className="adm-cards">
             {pendingSuggestions.map(sugg => (
-              <div
-                key={sugg.id}
-                style={{
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  padding: 16,
-                  background: '#fcfcfc',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <strong style={{ fontSize: 15, color: 'var(--text-dark)' }}>{sugg.name}</strong>
-                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: '#e0e7ff', color: '#3730a3', fontWeight: 600 }}>
-                      {sugg.target_type}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    Submitted by: <strong>{sugg.submitted_by_name || sugg.submitted_by_email || 'Community Member'}</strong>
-                    {sugg.provider_name && <span> • Provider: <em>{sugg.provider_name}</em></span>}
-                    {sugg.listing_name && <span> • Item: <em>{sugg.listing_name}</em></span>}
-                    {sugg.request_title && <span> • Request: <em>{sugg.request_title}</em></span>}
-                  </div>
+              <li key={sugg.id} className="adm-role-card">
+                <div className="adm-role-card-head">
+                  <strong>{sugg.name}</strong>
+                  <span className="adm-type">{sugg.target_type}</span>
                 </div>
+                <p>
+                  Submitted by <strong>{sugg.submitted_by_name || sugg.submitted_by_email || 'Community member'}</strong>
+                  {sugg.provider_name ? ` · Provider: ${sugg.provider_name}` : ''}
+                  {sugg.listing_name ? ` · Item: ${sugg.listing_name}` : ''}
+                  {sugg.request_title ? ` · Request: ${sugg.request_title}` : ''}
+                </p>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  {/* Action 1: Approve as New Official Category */}
+                <div className="adm-app-actions" style={{ marginTop: 10, paddingTop: 10 }}>
                   <button
-                    className="btn-lime btn-sm"
+                    type="button"
+                    className="vd-btn vd-btn-lime adm-sm"
                     disabled={processingId === sugg.id}
                     onClick={() => handleApproveSuggestion(sugg)}
-                    title="Creates this category and updates all matching listings and requests"
                   >
-                    ✓ Approve as Category
+                    <Check size={15} aria-hidden="true" /> Approve as category
                   </button>
 
-                  {/* Action 2: Group / Merge under Existing Category */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <select
-                      style={{ padding: '6px 10px', fontSize: 12.5, borderRadius: 6, border: '1px solid var(--border)' }}
-                      value={selectedMergeTargets[sugg.id] || ''}
-                      onChange={e => setSelectedMergeTargets(prev => ({ ...prev, [sugg.id]: e.target.value }))}
-                    >
-                      <option value="">Group under existing category...</option>
-                      {categories.filter(c => c.name.toLowerCase() !== 'others').map(c => (
+                  <select
+                    className="adm-select"
+                    aria-label={`Merge ${sugg.name} under existing category`}
+                    value={selectedMergeTargets[sugg.id] || ''}
+                    onChange={e => setSelectedMergeTargets(prev => ({ ...prev, [sugg.id]: e.target.value }))}
+                  >
+                    <option value="">Group under existing category…</option>
+                    {categories
+                      .filter(c => c.name.toLowerCase() !== 'others')
+                      .map(c => (
                         <option key={c.id} value={c.id}>
                           {c.name} ({c.target_type || 'ALL'})
                         </option>
                       ))}
-                    </select>
-                    <button
-                      className="btn-outline btn-sm"
-                      disabled={processingId === sugg.id || !selectedMergeTargets[sugg.id]}
-                      onClick={() => handleMergeSuggestion(sugg)}
-                      title="Reassigns all associated items to this chosen category"
-                    >
-                      Merge
-                    </button>
-                  </div>
-
-                  {/* Action 3: Dismiss */}
+                  </select>
                   <button
-                    className="btn-outline btn-sm"
-                    style={{ color: '#ef4444' }}
+                    type="button"
+                    className="vd-btn vd-btn-outline adm-sm"
+                    disabled={processingId === sugg.id || !selectedMergeTargets[sugg.id]}
+                    onClick={() => handleMergeSuggestion(sugg)}
+                  >
+                    Merge
+                  </button>
+
+                  <button
+                    type="button"
+                    className="vd-btn vd-btn-outline adm-danger adm-sm adm-push"
                     disabled={processingId === sugg.id}
                     onClick={() => handleRejectSuggestion(sugg)}
                   >
-                    ✕ Dismiss
+                    <X size={15} aria-hidden="true" /> Dismiss
                   </button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {/* Categories & Campus Locations Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 20 }}>
-        {/* Categories Management by Listing Type */}
-        <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-          <h3 style={{ margin: '0 0 8px 0' }}>Marketplace Categories ({categories.length})</h3>
-          <p style={{ margin: '0 0 14px 0', color: 'var(--text-muted)', fontSize: 12.5 }}>
-            Specific category taxonomies mapped to each listing type: Businesses, Artisans, Services, and Products.
+      <div className="adm-2col">
+        {/* Categories */}
+        <section className="vd-card adm-form-stack">
+          <header className="vd-card-head" style={{ marginBottom: 0 }}>
+            <h2>
+              <FolderTree size={19} aria-hidden="true" /> Marketplace categories <small>{categories.length}</small>
+            </h2>
+          </header>
+          <p className="adm-page-sub" style={{ marginTop: 0 }}>
+            Category taxonomies mapped to Businesses, Artisans, Services, and Products.
           </p>
 
-          {/* Type Filter Pills */}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+          <div className="vd-seg" role="tablist" aria-label="Category type filter" style={{ maxWidth: '100%', overflowX: 'auto' }}>
             {(['ALL', 'BUSINESS', 'ARTISAN', 'SERVICE', 'PRODUCT'] as const).map(type => (
               <button
                 key={type}
+                type="button"
+                role="tab"
+                aria-selected={activeTypeTab === type}
+                className={activeTypeTab === type ? 'is-on' : ''}
                 onClick={() => setActiveTypeTab(type)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 16,
-                  fontSize: 12,
-                  fontWeight: activeTypeTab === type ? 700 : 500,
-                  border: '1px solid var(--border)',
-                  background: activeTypeTab === type ? 'var(--dark-moss, #2e4a3d)' : '#fff',
-                  color: activeTypeTab === type ? '#fff' : 'var(--text-dark)',
-                  cursor: 'pointer',
-                }}
               >
-                {type === 'ALL' ? 'All Types' : type === 'BUSINESS' ? 'Businesses' : type === 'ARTISAN' ? 'Artisans' : type === 'SERVICE' ? 'Services' : 'Products'}
+                {type === 'ALL' ? 'All' : type === 'BUSINESS' ? 'Businesses' : type === 'ARTISAN' ? 'Artisans' : type === 'SERVICE' ? 'Services' : 'Products'}
               </button>
             ))}
           </div>
 
-          {/* Add Category Form */}
-          <form onSubmit={handleAddCategory} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-            <div style={{ display: 'flex', gap: 8 }}>
+          <form onSubmit={handleAddCategory} className="adm-form-stack">
+            <div className="adm-form-row">
+              <label className="vd-sr" htmlFor="adm-cat-name">New category name</label>
               <input
-                placeholder="New Category Name..."
+                id="adm-cat-name"
+                className="vd-input"
+                placeholder="New category name…"
                 value={catName}
                 onChange={e => setCatName(e.target.value)}
-                style={{ flex: 1, padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13 }}
               />
+              <label className="vd-sr" htmlFor="adm-cat-type">Category type</label>
               <select
+                id="adm-cat-type"
+                className="adm-select"
                 value={catTargetType}
                 onChange={e => setCatTargetType(e.target.value as any)}
-                style={{ padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12.5 }}
               >
                 <option value="BUSINESS">Businesses</option>
                 <option value="ARTISAN">Artisans</option>
@@ -310,73 +288,67 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
                 <option value="ALL">All Types</option>
               </select>
             </div>
-            <button type="submit" className="btn-lime btn-sm" disabled={submittingCat || !catName.trim()} style={{ alignSelf: 'flex-start' }}>
-              + Add Category
+            <button type="submit" className="vd-btn vd-btn-lime adm-sm" disabled={submittingCat || !catName.trim()} style={{ alignSelf: 'flex-start' }}>
+              <Plus size={15} aria-hidden="true" /> Add category
             </button>
           </form>
 
-          {/* Categorized List */}
-          <div style={{ maxHeight: 260, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div className="adm-tax-chips">
             {filteredCategories.map(c => {
               const isOthers = c.name.toLowerCase() === 'others';
               return (
-                <span
-                  key={c.id}
-                  style={{
-                    background: isOthers ? '#fef3c7' : 'var(--warm-ivory)',
-                    border: isOthers ? '1px solid #f59e0b' : '1px solid var(--border)',
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    fontSize: 12.5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
+                <span key={c.id} className={`adm-tax-chip${isOthers ? ' is-others' : ''}`}>
                   <strong>{c.name}</strong>
-                  <span style={{ fontSize: 10, color: '#666', background: 'rgba(0,0,0,0.06)', padding: '1px 5px', borderRadius: 4 }}>
-                    {c.target_type || 'ALL'}
-                  </span>
+                  <span>{c.target_type || 'ALL'}</span>
                 </span>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* Campus Locations Management */}
-        <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-          <h3 style={{ margin: '0 0 8px 0' }}>LAUTECH & Ogbomoso Zones ({locations.length})</h3>
-          <p style={{ margin: '0 0 14px 0', color: 'var(--text-muted)', fontSize: 12.5 }}>
-            General campus and town areas used to protect private customer addresses while enabling zone-based search.
+        {/* Campus Locations */}
+        <section className="vd-card adm-form-stack">
+          <header className="vd-card-head" style={{ marginBottom: 0 }}>
+            <h2>
+              <MapPin size={19} aria-hidden="true" /> LAUTECH &amp; Ogbomoso zones <small>{locations.length}</small>
+            </h2>
+          </header>
+          <p className="adm-page-sub" style={{ marginTop: 0 }}>
+            General campus and town zones used to protect private addresses while enabling area-based search.
           </p>
-          <form onSubmit={handleAddLocation} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+
+          <form onSubmit={handleAddLocation} className="adm-form-stack">
+            <label className="vd-sr" htmlFor="adm-zone-area">Campus area</label>
             <input
-              placeholder="Campus Area (e.g. Stadium Road, Adenike, Under G)"
+              id="adm-zone-area"
+              className="vd-input"
+              placeholder="Campus area (e.g. Stadium Road, Adenike, Under G)"
               value={areaName}
               onChange={e => setAreaName(e.target.value)}
-              style={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13 }}
             />
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="adm-form-row">
+              <label className="vd-sr" htmlFor="adm-zone-landmark">Landmark</label>
               <input
+                id="adm-zone-landmark"
+                className="vd-input"
                 placeholder="Landmark (e.g. Near Bovas, Main Gate)"
                 value={landmark}
                 onChange={e => setLandmark(e.target.value)}
-                style={{ flex: 1, padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13 }}
               />
-              <button type="submit" className="btn-lime btn-sm" disabled={submittingLoc || !areaName.trim()}>
-                + Add Zone
+              <button type="submit" className="vd-btn vd-btn-lime adm-sm" disabled={submittingLoc || !areaName.trim()}>
+                <Plus size={15} aria-hidden="true" /> Add zone
               </button>
             </div>
           </form>
 
-          <div style={{ maxHeight: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <ul className="adm-zone-list">
             {locations.map(loc => (
-              <div key={loc.id} style={{ padding: '6px 10px', background: 'var(--warm-ivory)', borderRadius: 6, fontSize: 12.5, border: '1px solid var(--border)' }}>
-                <strong>{loc.area}</strong> {loc.landmark && <span style={{ color: '#666' }}>({loc.landmark})</span>}
-              </div>
+              <li key={loc.id} className="adm-zone-item">
+                <strong>{loc.area}</strong> {loc.landmark && <span>({loc.landmark})</span>}
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { Bell, CheckCircle2, Eye, Megaphone, MessageCircle, RefreshCw, Send, Users } from 'lucide-react';
 import { BroadcastItem } from '../../types';
 import { request } from '../../api/client';
+import { dateTime } from './adminShared';
 
 interface AdminBroadcastTabProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
@@ -18,7 +20,6 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [broadcasting, setBroadcasting] = useState(false);
 
-  // Form State
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [targetAudience, setTargetAudience] = useState<string>('ALL');
@@ -27,11 +28,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
   const [actionUrl, setActionUrl] = useState('');
   const [previewTab, setPreviewTab] = useState<'WHATSAPP' | 'IN_APP'>('WHATSAPP');
 
-  // Estimates
   const [estimates, setEstimates] = useState<AudienceEstimates | null>(null);
   const [loadingEstimates, setLoadingEstimates] = useState(false);
-
-  // Confirmation Modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const loadHistory = async () => {
@@ -52,7 +50,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
       const data = await request<AudienceEstimates>(`/admin/broadcasts/audience-estimates?audience=${encodeURIComponent(audience)}`);
       setEstimates(data);
     } catch {
-      // Fallback if fails
+      // ignore fallback
     } finally {
       setLoadingEstimates(false);
     }
@@ -62,6 +60,15 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
     loadHistory();
     loadAudienceEstimates(targetAudience);
   }, []);
+
+  useEffect(() => {
+    if (!showConfirmModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !broadcasting) setShowConfirmModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showConfirmModal, broadcasting]);
 
   const handleAudienceChange = (newAudience: string) => {
     setTargetAudience(newAudience);
@@ -115,392 +122,286 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
     }
   };
 
-  // Metrics
   const totalBroadcasts = broadcasts.length;
   const totalInAppDelivered = broadcasts.reduce((acc, b) => acc + (b.in_app_count || 0), 0);
   const totalWhatsAppDelivered = broadcasts.reduce((acc, b) => acc + (b.whatsapp_count || 0), 0);
 
   return (
-    <div>
+    <div className="adm-stack">
       {/* KPI Stats */}
-      <div className="stats-grid" style={{ marginBottom: 24 }}>
-        <div className="stat-card">
-          <div className="stat-num">{totalBroadcasts}</div>
-          <div className="stat-label">Total Broadcasts Sent</div>
+      <section className="vd-stats adm-stats-4" aria-label="Broadcast metrics">
+        <div className="vd-stat" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gridTemplateRows: 'auto auto', columnGap: 10, alignItems: 'center', padding: 16, border: '1px solid var(--line)', borderRadius: 20, background: '#fff' }}>
+          <span className="vd-stat-icon" aria-hidden="true"><Megaphone size={20} /></span>
+          <span className="vd-stat-value">{totalBroadcasts}</span>
+          <span className="vd-stat-label">Broadcasts sent</span>
         </div>
-        <div className="stat-card">
-          <div className="stat-num" style={{ color: 'var(--brand-purple)' }}>
-            {totalInAppDelivered}
-          </div>
-          <div className="stat-label">In-App Web Deliveries</div>
+        <div className="vd-stat" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gridTemplateRows: 'auto auto', columnGap: 10, alignItems: 'center', padding: 16, border: '1px solid var(--line)', borderRadius: 20, background: '#fff' }}>
+          <span className="vd-stat-icon" aria-hidden="true"><Bell size={20} /></span>
+          <span className="vd-stat-value">{totalInAppDelivered}</span>
+          <span className="vd-stat-label">In-app deliveries</span>
         </div>
-        <div className="stat-card">
-          <div className="stat-num" style={{ color: '#128C7E' }}>
-            {totalWhatsAppDelivered}
-          </div>
-          <div className="stat-label">WhatsApp Dispatches</div>
+        <div className="vd-stat" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gridTemplateRows: 'auto auto', columnGap: 10, alignItems: 'center', padding: 16, border: '1px solid var(--line)', borderRadius: 20, background: '#fff' }}>
+          <span className="vd-stat-icon" aria-hidden="true"><MessageCircle size={20} /></span>
+          <span className="vd-stat-value">{totalWhatsAppDelivered}</span>
+          <span className="vd-stat-label">WhatsApp dispatches</span>
         </div>
-        <div className="stat-card">
-          <div className="stat-num" style={{ color: 'var(--brand-green)' }}>
-            {estimates ? estimates.total_estimated_reach : '...'}
-          </div>
-          <div className="stat-label">Estimated Current Reach</div>
+        <div className="vd-stat is-lime" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gridTemplateRows: 'auto auto', columnGap: 10, alignItems: 'center', padding: 16, border: '1px solid #dff3a8', borderRadius: 20, background: 'linear-gradient(140deg, var(--brand-sage), #fff 80%)' }}>
+          <span className="vd-stat-icon" aria-hidden="true"><Users size={20} /></span>
+          <span className="vd-stat-value">{estimates ? estimates.total_estimated_reach : '…'}</span>
+          <span className="vd-stat-label">Estimated reach</span>
         </div>
-      </div>
+      </section>
 
-      {/* Main Broadcast Composer */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 24, marginBottom: 32 }}>
-        {/* Left: Composer Form */}
-        <div className="admin-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              Broadcast New Announcement
-            </h3>
-            <span className="badge" style={{ background: 'var(--bg-tag)', color: 'var(--text-muted)' }}>
-              Multi-Channel Direct Delivery
-            </span>
-          </div>
+      {/* Main Broadcast Composer + Live Preview */}
+      <div className="adm-2col">
+        <section className="vd-card">
+          <header className="vd-card-head">
+            <h2>
+              <Send size={18} aria-hidden="true" /> New announcement
+            </h2>
+            <span className="adm-type">Multi-channel</span>
+          </header>
 
-          <form onSubmit={handleOpenConfirm}>
-            {/* Target Audience */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
-                1. Target Audience
+          <form onSubmit={handleOpenConfirm} className="adm-form-stack">
+            <div>
+              <label className="vd-label" htmlFor="adm-bc-audience">
+                1. Target audience
               </label>
               <select
-                className="form-control"
+                id="adm-bc-audience"
+                className="vd-input"
                 value={targetAudience}
                 onChange={e => handleAudienceChange(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px' }}
               >
-                <option value="ALL">All Users (Web Accounts & WhatsApp Contacts)</option>
-                <option value="WHATSAPP_ONLY">WhatsApp Users Only (Registered Phones & Inbound Leads)</option>
+                <option value="ALL">All Users (Web Accounts &amp; WhatsApp Contacts)</option>
+                <option value="WHATSAPP_ONLY">WhatsApp Users Only (Registered Phones &amp; Inbound Leads)</option>
                 <option value="WEB_ONLY">Web Accounts Only (All Active Registered Accounts)</option>
-                <option value="PROVIDERS">Vendors & Artisans Only (Verified Service Providers)</option>
+                <option value="PROVIDERS">Vendors &amp; Artisans Only (Verified Service Providers)</option>
                 <option value="CUSTOMERS">Customers Only (Non-Vendor Registered Users)</option>
               </select>
 
-              {/* Dynamic Reach Pill */}
-              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>Estimated Reach:</span>
+              <div className="adm-app-tags" style={{ marginTop: 8, alignItems: 'center' }}>
+                <span className="vd-label-note">Estimated reach:</span>
                 {loadingEstimates ? (
-                  <span>Calculating audience...</span>
+                  <span className="vd-label-note">Calculating…</span>
                 ) : estimates ? (
                   <>
-                    <span className="badge" style={{ background: '#ede7f6', color: '#4a148c' }}>
-                      {estimates.web_users_count} Web users
-                    </span>
-                    <span className="badge" style={{ background: '#e8f5e9', color: '#1b5e20' }}>
-                      {estimates.whatsapp_recipients_count} WhatsApp phones
-                    </span>
+                    <span className="adm-type">{estimates.web_users_count} Web users</span>
+                    <span className="adm-pill is-approved">{estimates.whatsapp_recipients_count} WhatsApp phones</span>
                   </>
                 ) : null}
               </div>
             </div>
 
-            {/* Delivery Channels */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
-                2. Select Delivery Channels
-              </label>
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14 }}>
-                  <input
-                    type="checkbox"
-                    checked={channelInApp}
-                    onChange={e => setChannelInApp(e.target.checked)}
-                  />
-                  <span><strong>Web In-App</strong> (Notification Bell)</span>
+            <div>
+              <span className="vd-label">2. Delivery channels</span>
+              <div className="adm-check-row">
+                <label className="adm-check-pill">
+                  <input type="checkbox" checked={channelInApp} onChange={e => setChannelInApp(e.target.checked)} />
+                  <span>Web In-App (Notification Bell)</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14 }}>
-                  <input
-                    type="checkbox"
-                    checked={channelWhatsApp}
-                    onChange={e => setChannelWhatsApp(e.target.checked)}
-                  />
-                  <span><strong>WhatsApp</strong> (Direct Cloud API)</span>
+                <label className="adm-check-pill">
+                  <input type="checkbox" checked={channelWhatsApp} onChange={e => setChannelWhatsApp(e.target.checked)} />
+                  <span>WhatsApp Cloud API</span>
                 </label>
               </div>
             </div>
 
-            {/* Title */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
-                3. Announcement Title / Subject
+            <div>
+              <label className="vd-label" htmlFor="adm-bc-title">
+                3. Subject / title *
               </label>
               <input
+                id="adm-bc-title"
                 type="text"
-                className="form-control"
+                className="vd-input"
                 placeholder="e.g. Platform Update: New Verified Artisans in Ogbomoso"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 maxLength={150}
                 required
-                style={{ width: '100%' }}
               />
             </div>
 
-            {/* Message Body */}
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <label style={{ fontWeight: 600, fontSize: 13 }}>
-                  4. Announcement Message
-                </label>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {message.length} chars
-                </span>
-              </div>
+            <div>
+              <label className="vd-label" htmlFor="adm-bc-msg">
+                <span>4. Announcement message *</span>
+                <span className="vd-label-note">{message.length} chars</span>
+              </label>
               <textarea
-                className="form-control"
+                id="adm-bc-msg"
+                className="vd-input vd-textarea"
                 rows={5}
-                placeholder="Write your announcement message here. Supports WhatsApp markdown formatting like *bold* and _italics_..."
+                placeholder="Write your announcement message. Supports WhatsApp formatting like *bold* and _italics_…"
                 value={message}
                 onChange={e => setMessage(e.target.value)}
                 required
-                style={{ width: '100%', resize: 'vertical' }}
               />
             </div>
 
-            {/* Optional Action URL */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
-                5. Action Link / Call-to-Action URL (Optional)
+            <div>
+              <label className="vd-label" htmlFor="adm-bc-url">
+                5. Action link (optional)
               </label>
               <input
+                id="adm-bc-url"
                 type="text"
-                className="form-control"
-                placeholder="e.g. https://eclatconnect.com/requests or /listings"
+                className="vd-input"
+                placeholder="e.g. https://eclatconnect.com/requests or /products"
                 value={actionUrl}
                 onChange={e => setActionUrl(e.target.value)}
-                style={{ width: '100%' }}
               />
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
-              className="btn-primary"
+              className="vd-btn vd-btn-lime vd-btn-block"
               disabled={broadcasting || (!channelInApp && !channelWhatsApp) || !title.trim() || !message.trim()}
-              style={{ width: '100%', padding: '12px', fontSize: 15, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
             >
-              {broadcasting ? (
-                <>⏳ Dispatching Broadcast...</>
-              ) : (
-                <>Review & Send Broadcast</>
-              )}
+              <Send size={16} aria-hidden="true" />
+              {broadcasting ? 'Dispatching broadcast…' : 'Review & send broadcast'}
             </button>
           </form>
-        </div>
+        </section>
 
-        {/* Right: Live Preview Panel */}
-        <div className="admin-card" style={{ background: '#fdfdfd' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>Live Recipient Preview</h3>
-            <div style={{ display: 'flex', gap: 6 }}>
+        {/* Live Recipient Preview */}
+        <section className="vd-card adm-form-stack">
+          <header className="vd-card-head" style={{ marginBottom: 0 }}>
+            <h2>
+              <Eye size={18} aria-hidden="true" /> Live preview
+            </h2>
+            <div className="vd-seg" role="tablist" aria-label="Preview format">
               <button
                 type="button"
-                className={`btn-sm ${previewTab === 'WHATSAPP' ? 'btn-primary' : 'btn-outline'}`}
+                role="tab"
+                aria-selected={previewTab === 'WHATSAPP'}
+                className={previewTab === 'WHATSAPP' ? 'is-on' : ''}
                 onClick={() => setPreviewTab('WHATSAPP')}
-                style={{ padding: '4px 10px', fontSize: 12 }}
               >
-                WhatsApp Bubble
+                WhatsApp
               </button>
               <button
                 type="button"
-                className={`btn-sm ${previewTab === 'IN_APP' ? 'btn-primary' : 'btn-outline'}`}
+                role="tab"
+                aria-selected={previewTab === 'IN_APP'}
+                className={previewTab === 'IN_APP' ? 'is-on' : ''}
                 onClick={() => setPreviewTab('IN_APP')}
-                style={{ padding: '4px 10px', fontSize: 12 }}
               >
-                In-App Bell Alert
+                In-App
               </button>
             </div>
-          </div>
+          </header>
 
           {previewTab === 'WHATSAPP' ? (
-            <div
-              style={{
-                background: '#E5DDD5',
-                borderRadius: 12,
-                padding: 16,
-                minHeight: 280,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                boxShadow: 'inset 0 0 10px rgba(0,0,0,0.05)',
-              }}
-            >
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  borderRadius: '10px 10px 10px 0',
-                  padding: '12px 14px',
-                  maxWidth: '90%',
-                  alignSelf: 'flex-start',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                  color: '#111',
-                }}
-              >
-                <div style={{ fontWeight: 700, color: '#075E54', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  ECLAT CONNECT Announcement
-                </div>
+            <div className="adm-bc-preview-wa">
+              <div className="adm-bc-bubble">
+                <div style={{ fontWeight: 800, color: '#075E54', marginBottom: 6 }}>ECLAT CONNECT Announcement</div>
                 {title ? (
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8, color: '#128C7E' }}>
-                    {title}
-                  </div>
+                  <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 8, color: '#128C7E' }}>{title}</div>
                 ) : (
-                  <div style={{ color: '#999', fontStyle: 'italic', marginBottom: 8 }}>
-                    [Announcement Title will appear here]
-                  </div>
+                  <div style={{ color: '#8a8492', fontStyle: 'italic', marginBottom: 8 }}>[Announcement title]</div>
                 )}
                 <div style={{ whiteSpace: 'pre-wrap', marginBottom: 10 }}>
                   {message || (
-                    <span style={{ color: '#999', fontStyle: 'italic' }}>
-                      [Your announcement message body will be formatted and delivered to WhatsApp recipients here...]
+                    <span style={{ color: '#8a8492', fontStyle: 'italic' }}>
+                      [Your announcement body will appear here for WhatsApp recipients…]
                     </span>
                   )}
                 </div>
-                {actionUrl ? (
-                  <div style={{ color: '#007aff', wordBreak: 'break-all', marginBottom: 8 }}>
-                    {actionUrl}
-                  </div>
-                ) : (
-                  <div style={{ color: '#007aff', wordBreak: 'break-all', marginBottom: 8 }}>
-                    https://eclatconnect.com
-                  </div>
-                )}
-                <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 6, fontSize: 11, color: '#888', fontStyle: 'italic', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>ECLAT CONNECT • Ogbomoso</span>
+                <div style={{ color: '#007aff', wordBreak: 'break-all', marginBottom: 8 }}>
+                  {actionUrl || 'https://eclatconnect.com'}
+                </div>
+                <div style={{ borderTop: '1px solid #f0edf3', paddingTop: 6, fontSize: 11.5, color: '#8a8492', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>ECLAT CONNECT · Ogbomoso</span>
                   <span>12:00 PM ✓✓</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div
-              style={{
-                background: '#f8f9fa',
-                borderRadius: 12,
-                padding: 16,
-                minHeight: 280,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-              }}
-            >
-              <div
-                style={{
-                  background: '#fff',
-                  border: '1px solid var(--border)',
-                  borderLeft: '4px solid var(--brand-purple)',
-                  borderRadius: 8,
-                  padding: 16,
-                  boxShadow: 'var(--shadow-sm)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span className="badge" style={{ background: '#ede7f6', color: '#4a148c', fontWeight: 600 }}>
-                    Announcement
-                  </span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Just now</span>
+            <div className="adm-bc-preview-app">
+              <div className="adm-bc-app-card">
+                <div className="adm-role-card-head" style={{ marginBottom: 6 }}>
+                  <span className="adm-type">Announcement</span>
+                  <span className="vd-label-note">Just now</span>
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-main)', marginBottom: 6 }}>
-                  {title || '[Announcement Title]'}
-                </div>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                  {message || '[Notification body shown to user when they open their notification tray or Bell icon...]'}
+                <strong style={{ display: 'block', fontSize: 15.5, marginBottom: 6 }}>
+                  {title || '[Announcement title]'}
+                </strong>
+                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-2)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                  {message || '[Notification body shown inside the user notification tray…]'}
                 </p>
               </div>
             </div>
           )}
 
-          <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            <strong>Delivery Note:</strong> When both channels are checked, registered web users receive a clean in-app bell alert, and recipients with WhatsApp phone numbers receive the message directly in their WhatsApp chat.
-          </div>
-        </div>
+          <p className="adm-page-sub" style={{ fontSize: 12.5, marginTop: 0 }}>
+            When both channels are selected, registered web users receive an in-app bell alert and recipients with WhatsApp numbers receive the message directly.
+          </p>
+        </section>
       </div>
 
-      {/* Broadcast History Table */}
-      <div className="admin-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0 }}>Past Broadcast History</h3>
-          <button className="btn-outline btn-sm" onClick={loadHistory} disabled={loadingHistory}>
-            {loadingHistory ? 'Refreshing...' : 'Refresh History'}
+      {/* Broadcast History */}
+      <section className="vd-card">
+        <header className="vd-card-head">
+          <h2>
+            <Megaphone size={18} aria-hidden="true" /> Past broadcast history <small>{broadcasts.length}</small>
+          </h2>
+          <button type="button" className="vd-btn vd-btn-outline adm-sm" onClick={loadHistory} disabled={loadingHistory}>
+            <RefreshCw size={14} aria-hidden="true" /> {loadingHistory ? 'Refreshing…' : 'Refresh'}
           </button>
-        </div>
+        </header>
 
         {broadcasts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-            <p style={{ margin: 0 }}>No broadcasts sent yet. Use the composer above to dispatch your first announcement!</p>
+          <div className="adm-clear">
+            <CheckCircle2 size={20} aria-hidden="true" />
+            <p>No broadcasts sent yet. Use the composer above to send your first announcement.</p>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="admin-table" style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+          <div className="adm-table-card" style={{ padding: 0 }}>
+            <table className="adm-table">
               <thead>
                 <tr>
-                  <th>Date & Time</th>
-                  <th>Title & Announcement</th>
-                  <th>Audience</th>
-                  <th>Channels</th>
-                  <th>Delivery Stats</th>
-                  <th>Initiator</th>
-                  <th>Status</th>
+                  <th scope="col">Date &amp; time</th>
+                  <th scope="col">Announcement</th>
+                  <th scope="col">Audience</th>
+                  <th scope="col">Channels</th>
+                  <th scope="col">Delivery</th>
+                  <th scope="col">Sender</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {broadcasts.map(b => (
                   <tr key={b.id}>
-                    <td style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                      {new Date(b.created_at).toLocaleString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                    <td data-label="Date & time" style={{ whiteSpace: 'nowrap', fontSize: 12.5, color: 'var(--ink-2)' }}>
+                      {dateTime(b.created_at)}
                     </td>
-                    <td>
-                      <strong style={{ fontSize: 14, color: 'var(--text-main)', display: 'block', marginBottom: 4 }}>
-                        {b.title}
-                      </strong>
-                      <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', maxWidth: 320, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <td data-label="Announcement">
+                      <strong style={{ display: 'block', marginBottom: 2 }}>{b.title}</strong>
+                      <span style={{ fontSize: 12.5, color: 'var(--ink-2)', display: 'block', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {b.message}
-                      </p>
-                    </td>
-                    <td>
-                      <span className="badge" style={{ background: 'var(--bg-tag)', color: 'var(--text-main)', fontSize: 11 }}>
-                        {b.target_audience}
                       </span>
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                        {b.channels.includes('IN_APP') && (
-                          <span className="badge" style={{ background: '#ede7f6', color: '#4a148c', fontSize: 11 }}>
-                            In-App
-                          </span>
-                        )}
-                        {b.channels.includes('WHATSAPP') && (
-                          <span className="badge" style={{ background: '#e8f5e9', color: '#1b5e20', fontSize: 11 }}>
-                            WhatsApp
-                          </span>
-                        )}
+                    <td data-label="Audience">
+                      <span className="adm-role">{b.target_audience}</span>
+                    </td>
+                    <td data-label="Channels">
+                      <div className="adm-app-tags">
+                        {b.channels.includes('IN_APP') && <span className="adm-type">In-App</span>}
+                        {b.channels.includes('WHATSAPP') && <span className="adm-pill is-approved">WhatsApp</span>}
                       </div>
                     </td>
-                    <td>
-                      <div style={{ fontSize: 12 }}>
-                        <strong>{b.total_recipients} total</strong>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {b.in_app_count} web • {b.whatsapp_count} WhatsApp
-                        </div>
-                      </div>
+                    <td data-label="Delivery">
+                      <strong style={{ display: 'block', fontSize: 13 }}>{b.total_recipients} total</strong>
+                      <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>
+                        {b.in_app_count} web · {b.whatsapp_count} WhatsApp
+                      </span>
                     </td>
-                    <td style={{ fontSize: 12 }}>
+                    <td data-label="Sender" style={{ fontSize: 13 }}>
                       {b.sender_name || b.sender_email || 'Administrator'}
                     </td>
-                    <td>
-                      <span className="badge" style={{ background: '#e8f5e9', color: '#2e7d32', fontWeight: 600 }}>
-                        ✓ {b.status}
-                      </span>
+                    <td data-label="Status">
+                      <span className="adm-pill is-approved">{b.status}</span>
                     </td>
                   </tr>
                 ))}
@@ -508,57 +409,57 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
             </table>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="modal-content" style={{ maxWidth: 520, width: '90%', padding: 24 }}>
-            <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              Confirm Broadcast Dispatch
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
-              You are about to dispatch an official announcement across the selected channels:
-            </p>
+        <div
+          className="adm-overlay"
+          role="presentation"
+          onMouseDown={e => e.target === e.currentTarget && !broadcasting && setShowConfirmModal(false)}
+        >
+          <div className="adm-dialog" role="dialog" aria-modal="true" aria-labelledby="adm-bc-confirm-title" style={{ maxWidth: 520 }}>
+            <div className="adm-dialog-head">
+              <h2 id="adm-bc-confirm-title">Confirm broadcast dispatch</h2>
+              <button
+                type="button"
+                className="adm-dialog-close"
+                onClick={() => setShowConfirmModal(false)}
+                aria-label="Close"
+                disabled={broadcasting}
+              >
+                ×
+              </button>
+            </div>
+            <p>You are about to dispatch an official announcement across the selected channels:</p>
 
-            <div style={{ background: 'var(--bg-subtle)', borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 13 }}>
+            <div className="adm-role-card" style={{ marginBottom: 14 }}>
               <div style={{ marginBottom: 6 }}>
                 <strong>Title:</strong> {title}
               </div>
               <div style={{ marginBottom: 6 }}>
-                <strong>Target Audience:</strong> {targetAudience}
+                <strong>Audience:</strong> {targetAudience}
               </div>
               <div style={{ marginBottom: 6 }}>
-                <strong>Active Channels:</strong>{' '}
-                {channelInApp && <span className="badge" style={{ marginRight: 6 }}>In-App</span>}
-                {channelWhatsApp && <span className="badge">WhatsApp</span>}
+                <strong>Channels:</strong>{' '}
+                {channelInApp && <span className="adm-type" style={{ marginRight: 6 }}>In-App</span>}
+                {channelWhatsApp && <span className="adm-pill is-approved">WhatsApp</span>}
               </div>
               <div>
-                <strong>Estimated Reach:</strong>{' '}
-                {estimates ? `${estimates.web_users_count} web users, ${estimates.whatsapp_recipients_count} WhatsApp contacts` : 'Estimating...'}
+                <strong>Estimated reach:</strong>{' '}
+                {estimates ? `${estimates.web_users_count} web users, ${estimates.whatsapp_recipients_count} WhatsApp contacts` : 'Estimating…'}
               </div>
             </div>
 
-            <p style={{ fontSize: 12, color: 'var(--warning)', fontWeight: 600 }}>
-              Once dispatched, the message will be sent immediately to all eligible recipients.
+            <p style={{ fontSize: 13, color: '#9a5b00', fontWeight: 700, margin: 0 }}>
+              Once dispatched, this announcement is sent immediately to all eligible recipients.
             </p>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 20 }}>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => setShowConfirmModal(false)}
-                disabled={broadcasting}
-              >
+            <div className="adm-dialog-actions">
+              <button type="button" className="vd-btn vd-btn-outline" onClick={() => setShowConfirmModal(false)} disabled={broadcasting}>
                 Cancel
               </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleExecuteBroadcast}
-                disabled={broadcasting}
-              >
-                {broadcasting ? 'Sending...' : 'Confirm & Dispatch Now'}
+              <button type="button" className="vd-btn vd-btn-royal" onClick={handleExecuteBroadcast} disabled={broadcasting}>
+                {broadcasting ? 'Sending…' : 'Confirm & dispatch now'}
               </button>
             </div>
           </div>

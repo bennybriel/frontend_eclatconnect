@@ -16,8 +16,7 @@ import {
   Store,
   X,
 } from 'lucide-react';
-import { DirectContactButtons } from '../components/DirectContactButtons';
-import { MessageButton } from '../chat/MessageButton';
+import { ChatCta } from '../chat/ChatCta';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { TrustBadge } from '../components/TrustBadge';
 import { useEscapeToClose } from '../components/useEscapeToClose';
@@ -211,7 +210,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const isWantedRequest = isRequestItem(item) && !isPreownedSale(item);
   const price = Number(item.price || item.budget);
   const area = item.location_area || item.location;
-  const hasContact = !isWantedRequest && Boolean(item.phone || item.whatsapp || item.customer_phone);
+  const hasContact = !isWantedRequest && Boolean(item.id); // every listing can be chatted about in the app
   const category = item.category || item.category_name || item.custom_category || item.kind || item.type;
   const moreLikeThis = related.filter(r => String(r.id) !== String(item.id)).slice(0, 6);
   const contactHeading =
@@ -340,30 +339,11 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
             {hasContact && (
               <div className="ld-contact">
                 <p className="ld-contact-title">{contactHeading}</p>
-                {onNavigate && !isOwner && (
-                  <div className="ld-message">
-                    <MessageButton
-                      target={
-                        isPreownedSale(item)
-                          ? { about_type: 'REQUEST', about_id: item.id, recipient_id: item.customer_id || item.user_id }
-                          : { about_type: item.type ? 'PROVIDER' : 'LISTING', about_id: item.id, provider_id: providerId }
-                      }
-                      label={item.type === 'PROFESSIONAL' ? 'Message the artisan' : isPreownedSale(item) ? 'Message the seller' : 'Message'}
-                      onNavigate={onNavigate}
-                      onToast={onToast}
-                    />
-                  </div>
-                )}
-                <DirectContactButtons
-                  phone={item.phone || item.customer_phone}
-                  whatsapp={item.whatsapp || item.customer_phone || item.phone}
-                  listingTitle={name}
-                  size="md"
-                  fullWidth={true}
-                />
+                {!isOwner && <ChatCta item={item} variant="full" onToast={onToast} />}
                 <p className="ld-contact-note">
                   <ShieldCheck size={15} aria-hidden="true" />
-                  Meet in a public place and check before you pay. ECLAT CONNECT never asks for a deposit.
+                  Keep the whole deal in your ECLAT CONNECT chat. Meet in a public place and check before you pay; we never ask
+                  for a deposit.
                 </p>
               </div>
             )}

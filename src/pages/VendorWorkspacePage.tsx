@@ -96,7 +96,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const { user, logout } = useAuth();
   // In-app messages, once the backend has them
   const { available: chatAvailable, unread: chatUnread } = useChat();
-  const chatLive = chatAvailable === true;
+  const chatLive = chatAvailable !== undefined; // always offered: chat is how customers reach providers
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
   const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>(() => {
@@ -1416,7 +1416,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   </div>
                 </div>
                 <div className="vd-field">
-                  <label className="vd-label" htmlFor="vd-p-wa">WhatsApp number {needMark('whatsapp')}</label>
+                  <label className="vd-label" htmlFor="vd-p-wa">WhatsApp number <span className="vd-label-note">for chat alerts</span> {needMark('whatsapp')}</label>
                   <div className="vd-input-icon">
                     <MessageCircle size={17} aria-hidden="true" />
                     <input id="vd-p-wa" type="tel" inputMode="tel" placeholder="0803 111 2233" value={profileWhatsapp} onChange={e => setProfileWhatsapp(e.target.value)} />
@@ -1476,7 +1476,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <p>{profileDescription.trim() || 'Your description shows here.'}</p>
                 <span className="vd-preview-btns">
                   <span><Phone size={14} aria-hidden="true" /> Call</span>
-                  <span className="is-wa"><MessageCircle size={14} aria-hidden="true" /> WhatsApp</span>
+                  <span className="is-wa"><MessageCircle size={14} aria-hidden="true" /> Chat now</span>
                 </span>
               </div>
             </aside>
@@ -1563,7 +1563,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             insights: {
               icon: <BarChart3 size={30} />,
               title: 'Insights are coming soon',
-              text: `You will see how many people viewed your profile and ${isArtisan ? 'services' : 'products'}, and how many tapped Call or WhatsApp, over the last 7, 30 and 90 days.`,
+              text: `You will see how many people viewed your profile and ${isArtisan ? 'services' : 'products'}, and how many tapped Chat now or Call, over the last 7, 30 and 90 days.`,
             },
             messages: {
               icon: <MessagesSquare size={30} />,
@@ -1577,7 +1577,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <span className="vd-nav-soon">Coming soon</span>
               <h2>{soon.title}</h2>
               <p>{soon.text}</p>
-              <p className="vd-hint">Until then, customers reach you by phone or WhatsApp from your public page, and requests for you appear under Customer requests.</p>
+              <p className="vd-hint">Until then, customers chat with you in the app from your public page, and requests for you appear under Customer requests.</p>
               <div className="vd-form-foot" style={{ justifyContent: 'center', borderTop: 0 }}>
                 <button type="button" className="vd-btn vd-btn-outline" onClick={() => goTab('leads')}>See customer requests</button>
                 <button type="button" className="vd-btn vd-btn-royal" onClick={openPublicProfile} disabled={!isApproved}>View my public page</button>
@@ -1595,7 +1595,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               {[
                 {
                   q: isArtisan ? 'How do I set up my artisan profile?' : 'How do I set up my shop profile?',
-                  a: `Open ${isArtisan ? 'My artisan profile' : 'My shop profile'}, fill in your name, category, a short description, your phone and WhatsApp numbers, your area and a photo, then save. The ECLAT CONNECT team reviews new profiles before they go live.`,
+                  a: `Open ${isArtisan ? 'My artisan profile' : 'My shop profile'}, fill in your name, category, a short description, your phone and WhatsApp numbers (WhatsApp is for alerts when customers message you), your area and a photo, then save. The ECLAT CONNECT team reviews new profiles before they go live.`,
                 },
                 isArtisan
                   ? { q: 'How do I list a service?', a: 'Go to My services and tap Add service. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' }

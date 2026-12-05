@@ -82,7 +82,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
     <Pop
       icon={<MessageSquareQuote size={24} />}
       title="Send a quote"
-      sub="The customer gets your price and message, and can call or WhatsApp you."
+      sub="The customer gets your price and message, and can chat with you in the app."
       onClose={onClose}
       footer={
         <>

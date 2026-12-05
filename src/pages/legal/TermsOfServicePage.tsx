@@ -126,14 +126,14 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
         <section>
           <h2>
-            7. Direct WhatsApp & Telephone Communication Etiquette
+            7. In-App Chat & Telephone Communication Etiquette
           </h2>
           <p>
-            The direct &quot;Chat on WhatsApp&quot; and &quot;Call Now&quot; buttons are provided to facilitate genuine inquiries. Users agree to:
+            Buyers and providers talk through ECLAT CONNECT&apos;s in-app chat (&quot;Chat now&quot;), and signed-in users may also call. Keep every deal in your ECLAT CONNECT chat, so that it can be reviewed if something goes wrong. Users agree to:
           </p>
           <ul>
             <li>Communicate respectfully and courteously with providers and customers.</li>
-            <li>Use the default enquiry template or clearly specify the product or service needed.</li>
+            <li>Clearly specify the product or service needed, and keep negotiations and agreements in the in-app chat.</li>
             <li>Refrain from abusive language, harassment, price manipulation threats, or unsolicited commercial broadcasts.</li>
           </ul>
         </section>

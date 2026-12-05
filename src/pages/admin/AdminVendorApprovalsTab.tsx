@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
-import { AdmSearch, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
+import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 
 interface AdminVendorApprovalsTabProps {
@@ -32,6 +32,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [status, setStatus] = useState<StatusFilter>('WAITING');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE' } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
 
   // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
   const handleReactivate = async (provider: Provider, paymentReference: string) => {
@@ -289,7 +290,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     </button>
                   )}
                   {p.status !== 'APPROVED' && !isDraftP && !suspendedIncomplete && (
-                    <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleUpdateStatus(p.id, 'APPROVED')}>
+                    <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => setConfirmAction({ provider: p, kind: 'APPROVE' })}>
                       <Check size={16} aria-hidden="true" /> Approve
                     </button>
                   )}
@@ -303,7 +304,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <XCircle size={16} aria-hidden="true" /> Reject
                     </button>
                   )}
-                  <button type="button" className="vd-btn vd-btn-outline adm-push" disabled={busy} onClick={() => handleToggleVerified(p.id, p.verified)}>
+                  <button type="button" className="vd-btn vd-btn-outline adm-push" disabled={busy} onClick={() => setConfirmAction({ provider: p, kind: p.verified ? 'VERIFY_OFF' : 'VERIFY_ON' })}>
                     <BadgeCheck size={16} aria-hidden="true" /> {p.verified ? 'Remove Verified badge' : 'Give Verified badge'}
                   </button>
                 </div>
@@ -345,6 +346,42 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             setDialog(null);
           }}
           onCancel={() => setDialog(null)}
+        />
+      )}
+
+      {confirmAction && (
+        <ConfirmDialog
+          title={
+            confirmAction.kind === 'APPROVE'
+              ? `Approve ${confirmAction.provider.name}?`
+              : confirmAction.kind === 'VERIFY_ON'
+              ? `Grant Verified badge to ${confirmAction.provider.name}?`
+              : `Remove Verified badge from ${confirmAction.provider.name}?`
+          }
+          text={
+            confirmAction.kind === 'APPROVE'
+              ? 'This provider will appear on ECLAT CONNECT, can publish listings, and will receive an approval email.'
+              : confirmAction.kind === 'VERIFY_ON'
+              ? 'Only grant the Verified badge after completing identity/business checks. Customers see this trust mark on their profile and listings.'
+              : 'Their Verified trust mark will be hidden across the marketplace until granted again.'
+          }
+          confirmLabel={
+            confirmAction.kind === 'APPROVE'
+              ? 'Approve provider'
+              : confirmAction.kind === 'VERIFY_ON'
+              ? 'Grant Verified badge'
+              : 'Remove badge'
+          }
+          tone={confirmAction.kind === 'VERIFY_OFF' ? 'danger' : 'lime'}
+          onConfirm={async () => {
+            if (confirmAction.kind === 'APPROVE') {
+              await handleUpdateStatus(confirmAction.provider.id, 'APPROVED');
+            } else {
+              await handleToggleVerified(confirmAction.provider.id, confirmAction.kind === 'VERIFY_OFF');
+            }
+            setConfirmAction(null);
+          }}
+          onCancel={() => setConfirmAction(null)}
         />
       )}
     </div>

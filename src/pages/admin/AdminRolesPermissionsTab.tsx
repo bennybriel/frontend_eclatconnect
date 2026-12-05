@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import { Role, Permission } from '../../types';
 import { request } from '../../api/client';
 
@@ -52,24 +53,29 @@ export const AdminRolesPermissionsTab: React.FC<AdminRolesPermissionsTabProps> =
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 20 }}>
+    <div className="adm-2col">
       {/* Existing Roles */}
-      <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-        <h3 style={{ margin: '0 0 12px 0' }}>Configured System & Custom Roles</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <section className="vd-card">
+        <header className="vd-card-head">
+          <h2>
+            <ShieldCheck size={19} aria-hidden="true" /> Configured roles <small>{roles.length}</small>
+          </h2>
+        </header>
+        <div className="adm-role-list">
           {roles.map(r => (
-            <div key={r.id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, background: 'var(--warm-ivory)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div key={r.id} className="adm-role-card">
+              <div className="adm-role-card-head">
                 <strong>{r.name}</strong>
-                <span className="card-badge" style={{ background: '#e0e7ff', color: '#3730a3' }}>
-                  {r.user_category} {r.is_system && '· System'}
+                <span className={`adm-role is-${String(r.user_category || '').toLowerCase()}`}>
+                  {r.user_category}
+                  {r.is_system ? ' · System' : ''}
                 </span>
               </div>
-              <p style={{ margin: '6px 0 8px', fontSize: 13, color: '#444' }}>{r.description || 'No description provided'}</p>
+              <p>{r.description || 'No description provided'}</p>
               {r.permissions && r.permissions.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                <div className="adm-perm-chips">
                   {r.permissions.map(p => (
-                    <span key={p} style={{ fontSize: 10.5, background: '#fff', padding: '2px 6px', borderRadius: 4, border: '1px solid #ddd' }}>
+                    <span key={p} className="adm-perm-chip">
                       {p}
                     </span>
                   ))}
@@ -78,15 +84,23 @@ export const AdminRolesPermissionsTab: React.FC<AdminRolesPermissionsTabProps> =
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Create New Role Form */}
-      <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-        <h3 style={{ margin: '0 0 12px 0' }}>Create New Role</h3>
-        <form onSubmit={handleCreateRole}>
-          <div className="form-group">
-            <label>Role Name *</label>
+      <section className="vd-card">
+        <header className="vd-card-head">
+          <h2>
+            <KeyRound size={19} aria-hidden="true" /> Create new role
+          </h2>
+        </header>
+        <form onSubmit={handleCreateRole} className="adm-form-stack">
+          <div>
+            <label className="vd-label" htmlFor="adm-role-name">
+              Role name *
+            </label>
             <input
+              id="adm-role-name"
+              className="vd-input"
               required
               placeholder="e.g. MODERATOR or SENIOR_VENDOR"
               value={roleName}
@@ -94,45 +108,61 @@ export const AdminRolesPermissionsTab: React.FC<AdminRolesPermissionsTabProps> =
             />
           </div>
 
-          <div className="form-group">
-            <label>User Category *</label>
-            <select value={userCategory} onChange={e => setUserCategory(e.target.value as any)}>
+          <div>
+            <label className="vd-label" htmlFor="adm-role-cat">
+              User category *
+            </label>
+            <select
+              id="adm-role-cat"
+              className="vd-input"
+              value={userCategory}
+              onChange={e => setUserCategory(e.target.value as any)}
+            >
               <option value="CUSTOMER">CUSTOMER</option>
               <option value="VENDOR">VENDOR</option>
               <option value="ADMINISTRATOR">ADMINISTRATOR</option>
             </select>
           </div>
 
-          <div className="form-group">
-            <label>Description</label>
+          <div>
+            <label className="vd-label" htmlFor="adm-role-desc">
+              Description
+            </label>
             <input
+              id="adm-role-desc"
+              className="vd-input"
               placeholder="Responsibilities and purpose of this role"
               value={description}
               onChange={e => setDescription(e.target.value)}
             />
           </div>
 
-          <div className="form-group">
-            <label>Assign Permissions ({selectedPerms.length} selected)</label>
-            <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 6, padding: 8, background: '#fafafa' }}>
+          <div>
+            <span className="vd-label">
+              <span>Assign permissions</span>
+              <span className="vd-label-note">{selectedPerms.length} selected</span>
+            </span>
+            <div className="adm-perm-box">
               {permissions.map(p => (
-                <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, margin: '4px 0', cursor: 'pointer' }}>
+                <label key={p.id} className="adm-perm-item">
                   <input
                     type="checkbox"
                     checked={selectedPerms.includes(p.id)}
                     onChange={() => togglePerm(p.id)}
                   />
-                  <span><strong>{p.name}</strong> <small style={{ color: '#666' }}>({p.category})</small></span>
+                  <span>
+                    <strong>{p.name}</strong> <small>({p.category})</small>
+                  </span>
                 </label>
               ))}
             </div>
           </div>
 
-          <button type="submit" className="btn-lime btn-sm" disabled={submitting} style={{ width: '100%', padding: '10px' }}>
-            {submitting ? 'Creating Role...' : 'Create Role →'}
+          <button type="submit" className="vd-btn vd-btn-lime vd-btn-block" disabled={submitting}>
+            <Plus size={16} aria-hidden="true" /> {submitting ? 'Creating role…' : 'Create role'}
           </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 };

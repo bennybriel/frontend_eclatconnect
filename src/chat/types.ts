@@ -26,7 +26,8 @@ export interface ChatPerson {
   last_seen_at?: string | null;
 }
 
-export type MessageKind = 'TEXT' | 'IMAGE' | 'FILE' | 'SYSTEM' | 'OFFER';
+/** AUDIO is a voice note; CALL is a call record ("Voice call, 2 min", "Missed call") */
+export type MessageKind = 'TEXT' | 'IMAGE' | 'FILE' | 'SYSTEM' | 'OFFER' | 'AUDIO' | 'CALL';
 /** SENDING and FAILED exist only on this device, before the backend confirms */
 export type MessageStatus = 'SENDING' | 'FAILED' | 'SENT' | 'DELIVERED' | 'READ';
 
@@ -35,6 +36,8 @@ export interface ChatFile {
   type?: string;
   width?: number;
   height?: number;
+  /** Voice notes: length in seconds */
+  duration?: number;
 }
 
 export interface ChatMessage {
@@ -48,6 +51,8 @@ export interface ChatMessage {
   status?: MessageStatus;
   /** Echo of the id the sender gave, so this device can match its pending copy */
   client_id?: string | null;
+  /** CALL messages: how the call went */
+  call?: { status: 'COMPLETED' | 'MISSED' | 'DECLINED' | 'CANCELLED' | 'FAILED'; duration_seconds?: number; caller_id?: string } | null;
 }
 
 export interface Conversation {

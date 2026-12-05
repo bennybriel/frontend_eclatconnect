@@ -24,6 +24,7 @@ interface AdminOverviewProps {
   users: User[];
   reports: any[];
   activityLogs: ActivityLog[];
+  loading?: boolean;
   onTab: (t: AdminTab, opts?: { type?: 'ALL' | 'BUSINESS' | 'PROFESSIONAL'; focus?: string | null }) => void;
   onNavigate: (page: string) => void;
 }
@@ -64,8 +65,9 @@ const TwoLineChart: React.FC<{ a: number[]; b: number[]; labels: string[] }> = (
   );
 };
 
-export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, providers, users, reports, activityLogs, onTab, onNavigate }) => {
+export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, providers, users, reports, activityLogs, loading = false, onTab, onNavigate }) => {
   const o = overviewData || {};
+  const initialLoading = loading && !overviewData && providers.length === 0 && users.length === 0;
   const pending = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO');
   const approved = providers.filter(p => p.status === 'APPROVED');
   const openReports = reports.filter(r => r.status === 'OPEN');
@@ -77,14 +79,14 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
   const newThisMonth = usersWithDates.filter(u => new Date(u.created_at as string).getTime() >= monthStart.getTime()).length;
 
   const stats = [
-    { icon: <FilePen size={22} />, value: num(o.pending_providers) ?? pending.length, label: 'Pending applications', go: () => onTab('approvals', { type: 'ALL' }), tone: pending.length ? 'warn' : '' },
-    { icon: <CheckCircle2 size={22} />, value: num(o.approved_providers) ?? approved.length, label: 'Approved providers', go: () => onTab('approvals', { type: 'ALL' }), tone: 'lime' },
-    { icon: <Layers size={22} />, value: num(o.active_listings) ?? '—', label: 'Active listings', go: () => onNavigate('Products'), tone: '' },
-    { icon: <ClipboardList size={22} />, value: num(o.open_requests) ?? '—', label: 'Open customer requests', go: () => onNavigate('Requests'), tone: '' },
-    { icon: <Flag size={22} />, value: num(o.open_reports) ?? openReports.length, label: 'Unresolved reports', go: () => onTab('reports'), tone: openReports.length ? 'danger' : '' },
+    { icon: <FilePen size={22} />, value: initialLoading ? '…' : num(o.pending_providers) ?? pending.length, label: 'Pending applications', go: () => onTab('approvals', { type: 'ALL' }), tone: pending.length ? 'warn' : '' },
+    { icon: <CheckCircle2 size={22} />, value: initialLoading ? '…' : num(o.approved_providers) ?? approved.length, label: 'Approved providers', go: () => onTab('approvals', { type: 'ALL' }), tone: 'lime' },
+    { icon: <Layers size={22} />, value: initialLoading ? '…' : num(o.active_listings) ?? '—', label: 'Active listings', go: () => onNavigate('Products'), tone: '' },
+    { icon: <ClipboardList size={22} />, value: initialLoading ? '…' : num(o.open_requests) ?? '—', label: 'Open customer requests', go: () => onNavigate('Requests'), tone: '' },
+    { icon: <Flag size={22} />, value: initialLoading ? '…' : num(o.open_reports) ?? openReports.length, label: 'Unresolved reports', go: () => onTab('reports'), tone: openReports.length ? 'danger' : '' },
     usersWithDates.length
-      ? { icon: <UserPlus size={22} />, value: newThisMonth, label: 'New users this month', go: () => onTab('users'), tone: '' }
-      : { icon: <UserPlus size={22} />, value: num(o.users) ?? users.length, label: 'Registered users', go: () => onTab('users'), tone: '' },
+      ? { icon: <UserPlus size={22} />, value: initialLoading ? '…' : newThisMonth, label: 'New users this month', go: () => onTab('users'), tone: '' }
+      : { icon: <UserPlus size={22} />, value: initialLoading ? '…' : num(o.users) ?? users.length, label: 'Registered users', go: () => onTab('users'), tone: '' },
   ];
 
   // Last 30 days: new users and new provider applications per day
@@ -188,6 +190,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
                 </li>
               ))}
             </ul>
+          ) : initialLoading ? (
+            <p className="vd-empty">Loading applications…</p>
           ) : (
             <div className="adm-clear">
               <CheckCircle2 size={22} aria-hidden="true" />

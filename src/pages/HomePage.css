@@ -1564,47 +1564,6 @@
 }
 
 /* Compact contact buttons (DirectContactButtons variant="compact") */
-.contact-compact {
-  display: flex;
-  gap: 8px;
-}
-
-.contact-compact a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.contact-compact-wa {
-  flex: 1;
-  background: #0f7a43;
-  color: #fff;
-}
-
-.contact-compact-wa:hover {
-  background: #0b6236;
-  color: #fff;
-}
-
-.contact-compact-call {
-  flex: 0 0 40px;
-  border: 1.5px solid var(--line);
-  color: var(--brand-royal);
-  background: #fff;
-}
-
-.contact-compact-call:hover {
-  border-color: var(--brand-royal);
-  background: var(--brand-royal-tint);
-}
-
 /* ---------- How it works + Deal safely ---------- */
 
 .hx-how-grid {

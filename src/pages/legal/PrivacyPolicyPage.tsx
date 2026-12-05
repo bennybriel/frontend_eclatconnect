@@ -46,7 +46,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <strong>Customer Requests & Marketplace Listings:</strong> Details submitted in &quot;Post What I Need&quot; or pre-owned item sales, including item title, category, description, budget, uploaded photos, and availability status.
             </li>
             <li>
-              <strong>Direct Contact & Interaction Telemetry:</strong> When you click &quot;Chat on WhatsApp&quot; or &quot;Call Now&quot; to contact a provider, we log lead activity timestamps to help artisans and administrators monitor marketplace reach.
+              <strong>Direct Contact & Interaction Telemetry:</strong> When you tap &quot;Chat now&quot; or &quot;Call&quot; to contact a provider, we log lead activity timestamps to help artisans and administrators monitor marketplace reach.
             </li>
             <li>
               <strong>WhatsApp Cloud API Communications:</strong> Inbound messages, command keywords (e.g. <code>MENU</code>, <code>SEARCH</code>, <code>REQUESTS</code>), and interaction records processed through our registered Meta WhatsApp Business Cloud API number (<code>+234 814 472 5537</code>).
@@ -64,7 +64,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           <p>Your information is used strictly for legitimate operational purposes:</p>
           <ul>
             <li>To display verified public provider listings and products to potential buyers in the LAUTECH and Ogbomoso community.</li>
-            <li>To facilitate direct phone and WhatsApp communication between buyers and providers without hidden intermediary cuts.</li>
+            <li>To let buyers and providers chat inside ECLAT CONNECT (and call, when signed in) without hidden intermediary cuts.</li>
             <li>To send essential transactional notifications, OTP login codes, vendor approval confirmations, and security alerts.</li>
             <li>To dispatch authorized administrative announcements and community broadcasts regarding platform updates and safety alerts.</li>
             <li>To investigate suspicious activity, detect spam or fraudulent listings, and maintain marketplace trust.</li>

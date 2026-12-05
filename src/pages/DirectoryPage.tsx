@@ -30,7 +30,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Category, Location, AvailabilityStatus } from '../types';
 import { getCategoriesForType } from '../components/CategorySelect';
-import { DirectContactButtons } from '../components/DirectContactButtons';
+import { ChatCta } from '../chat/ChatCta';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { TrustBadge } from '../components/TrustBadge';
 import { shareListing } from '../utils/share';
@@ -84,7 +84,7 @@ const PAGES: Record<string, PageConfig> = {
   Businesses: {
     eyebrow: 'Shops & brands',
     title: 'Businesses',
-    promise: 'Local shops, stores and brands around LAUTECH and Ogbomoso. Call or WhatsApp them directly.',
+    promise: 'Local shops, stores and brands around LAUTECH and Ogbomoso. Chat with them right here in the app.',
     icon: Store,
     unit: ['business', 'businesses'],
     listingType: 'BUSINESS',
@@ -281,12 +281,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
         )}
 
         <div className="dx-card-contact">
-          <DirectContactButtons
-            phone={item.phone || item.customer_phone}
-            whatsapp={item.whatsapp || item.customer_phone || item.phone}
-            listingTitle={name}
-            variant="compact"
-          />
+          <ChatCta item={item} variant="compact" />
         </div>
       </div>
     </li>
@@ -745,7 +740,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
           </div>
           <ul className="dx-empty-perks" aria-label="Why ECLAT CONNECT">
             <li><BadgeCheck size={18} aria-hidden="true" /> Profiles reviewed before they go live</li>
-            <li><MessageCircle size={18} aria-hidden="true" /> Call or WhatsApp directly, no middleman</li>
+            <li><MessageCircle size={18} aria-hidden="true" /> Chat in the app, no middleman</li>
             <li><Tag size={18} aria-hidden="true" /> Free to use, no payment fees</li>
           </ul>
         </div>

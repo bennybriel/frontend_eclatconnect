@@ -100,7 +100,7 @@ function greeting(): string {
 const VENDOR_TIPS = [
   { title: 'Add more photos to your listings', text: 'Clear photos from different angles help customers decide faster.' },
   { title: 'Reply to requests quickly', text: 'Customers usually pick one of the first providers who send a quote.' },
-  { title: 'Keep prices up to date', text: 'Listings with a clear price get more calls and WhatsApp messages.' },
+  { title: 'Keep prices up to date', text: 'Listings with a clear price get more chats and calls.' },
   { title: 'Ask happy customers for a review', text: 'Good reviews move you up in search and build trust with new customers.' },
 ];
 

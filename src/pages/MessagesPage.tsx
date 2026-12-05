@@ -12,6 +12,12 @@ import {
   Clock,
   Flag,
   ImagePlus,
+  Mic,
+  Trash2,
+  Phone,
+  PhoneIncoming,
+  PhoneMissed,
+  PhoneOutgoing,
   Inbox,
   Loader2,
   MessageSquare,
@@ -28,6 +34,10 @@ import { chatApi, isNotBuilt } from '../chat/api';
 import { useChat } from '../chat/ChatContext';
 import { ChatFile, ChatMessage, Conversation, InboxTab } from '../chat/types';
 import { Pop } from '../components/PopShell';
+import { VoiceNote } from '../chat/VoiceNote';
+import { onRealtime, sendRealtime } from '../chat/realtime';
+import { useCall } from '../call/CallContext';
+import { clock, MAX_VOICE_SECONDS, useVoiceRecorder, VoiceClip } from '../chat/useVoiceRecorder';
 import '../styles/chat.css';
 
 /* Messages: the inbox and the chat. On a computer both show side by side; on a phone
@@ -130,7 +140,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
   const [q, setQ] = useState('');
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [loadingList, setLoadingList] = useState(true);
-  const [notBuilt, setNotBuilt] = useState(false);
+  // Set when the server refuses the inbox: what it said, so the page can explain it (never a vague "coming soon")
+  const [blocked, setBlocked] = useState<{ status?: number; message: string } | null>(null);
+  const notBuilt = blocked !== null;
   const [listError, setListError] = useState('');
 
   // ---- open chat
@@ -152,6 +164,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
   const fileRef = useRef<HTMLInputElement>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
+  const voice = useVoiceRecorder(msg => onToast(msg, 'error'));
+  const { startCall } = useCall();
+  // "typing…" from the other person (live updates only), and when this person last said they were typing
+  const [typingAt, setTypingAt] = useState(0);
+  const lastTypingSent = useRef(0);
 
   // ---------------------------------------------------------------- inbox
   const loadInbox = useCallback(
@@ -160,11 +177,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       try {
         const res = await chatApi.list(tab, q.trim());
         setConvs(res.items);
-        setNotBuilt(false);
+        setBlocked(null);
         setListError('');
       } catch (err) {
-        if (isNotBuilt(err) || (err as { status?: number })?.status === 403) setNotBuilt(true);
-        else if (!quiet) setListError((err as Error)?.message || 'Could not load your messages.');
+        const e = err as { status?: number; message?: string };
+        if (isNotBuilt(err) || e?.status === 401 || e?.status === 403) {
+          setBlocked({ status: e?.status, message: e?.message || '' });
+        } else if (!quiet) setListError(e?.message || 'Could not load your messages.');
       } finally {
         if (!quiet) setLoadingList(false);
       }
@@ -183,10 +202,18 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
     return () => window.clearInterval(id);
   }, [loadInbox, notBuilt]);
 
-  // A chat started from a Message button opens straight away
+  // A chat started from a Chat now button opens straight away, and so does a link from a
+  // WhatsApp or email alert: /messages?chat=CONVERSATION_ID
   useEffect(() => {
-    const pending = takePendingChat();
+    const params = new URLSearchParams(window.location.search);
+    const fromLink = params.get('chat');
+    const pending = takePendingChat() || fromLink;
     if (pending) setSelectedId(pending);
+    if (fromLink) {
+      params.delete('chat');
+      const qs = params.toString();
+      window.history.replaceState(window.history.state, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -255,11 +282,10 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
-  // New messages while the chat is open
+  // New messages while the chat is open: on every tick, and at once when a live event arrives
   useEffect(() => {
     if (!selectedId || notBuilt) return;
-    const id = window.setInterval(async () => {
-      if (document.visibilityState !== 'visible') return;
+    const refresh = async () => {
       try {
         // The latest page: brings new messages and the read ticks on mine
         const page = await chatApi.messages(selectedId);
@@ -273,8 +299,25 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       } catch {
         // try again on the next tick
       }
-    }, THREAD_POLL_MS);
-    return () => window.clearInterval(id);
+    };
+    const id = window.setInterval(() => document.visibilityState === 'visible' && refresh(), THREAD_POLL_MS);
+    const off = onRealtime(ev => {
+      const cid = ev.data?.conversation_id;
+      if (ev.type === 'typing' && cid === selectedId) {
+        setTypingAt(Date.now());
+        window.setTimeout(() => setTypingAt(t => (Date.now() - t >= 5000 ? 0 : t)), 5100);
+      }
+      if ((ev.type.startsWith('message.') || ev.type.startsWith('call.')) && (!cid || cid === selectedId)) {
+        setTypingAt(0);
+        refresh();
+      }
+      if (ev.type.startsWith('message.') || ev.type === 'conversation.updated') loadInbox(true);
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, notBuilt, markReadIfNeeded]);
 
   // Keep the newest message in view unless the person scrolled up to read older ones
@@ -322,11 +365,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const sendMessage = async (text?: string, retry?: ChatMessage) => {
+  const sendMessage = async (text?: string, retry?: ChatMessage, clip?: VoiceClip) => {
     if (!selectedId || !user || sending) return;
-    const body = (text ?? draft).trim();
-    const attach = retry ? [] : photos;
-    if (!body && !attach.length && !retry) return;
+    const body = clip ? '' : (text ?? draft).trim();
+    const attach = retry || clip ? [] : photos;
+    if (!body && !attach.length && !retry && !clip) return;
     const clientId = retry?.client_id || newClientId();
     const optimistic: ChatMessage = retry
       ? { ...retry, status: 'SENDING' }
@@ -335,15 +378,17 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
           client_id: clientId,
           conversation_id: selectedId,
           sender_id: user.id,
-          kind: attach.length ? 'IMAGE' : 'TEXT',
+          kind: clip ? 'AUDIO' : attach.length ? 'IMAGE' : 'TEXT',
           body,
-          files: attach.map(p => ({ url: p.preview, type: p.file.type })),
+          files: clip
+            ? [{ url: clip.url, type: clip.file.type, duration: clip.seconds }]
+            : attach.map(p => ({ url: p.preview, type: p.file.type })),
           created_at: new Date().toISOString(),
           status: 'SENDING',
         };
     stickToBottom.current = true;
     setMessages(prev => mergeMessages(prev.filter(m => m.id !== optimistic.id), [optimistic]));
-    if (!retry) {
+    if (!retry && !clip) {
       setDraft('');
       setPhotos([]);
     }
@@ -351,11 +396,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
     try {
       let files: ChatFile[] = retry?.files?.filter(f => !f.url.startsWith('blob:')) || [];
       if (attach.length) files = await Promise.all(attach.map(p => chatApi.upload(p.file)));
+      if (clip) files = [{ ...(await chatApi.upload(clip.file)), duration: clip.seconds }];
       const saved = await chatApi.send(selectedId, { body: optimistic.body || undefined, files: files.length ? files : undefined, client_id: clientId });
       setMessages(prev => mergeMessages(prev.filter(m => m.id !== optimistic.id), [{ ...saved, client_id: clientId, status: saved.status || 'SENT' }]));
       setConvs(cs =>
         cs
-          .map(c => (c.id === selectedId ? { ...c, last_message: { body: saved.body, kind: saved.kind, sender_id: user.id, created_at: saved.created_at }, last_message_at: saved.created_at } : c))
+          .map(c => (c.id === selectedId ? { ...c, last_message: { body: saved.body, kind: clip ? 'AUDIO' : saved.kind, sender_id: user.id, created_at: saved.created_at }, last_message_at: saved.created_at } : c))
           .sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime())
       );
     } catch (err) {
@@ -365,6 +411,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       setSending(false);
       draftRef.current?.focus();
     }
+  };
+
+  const sendVoice = async () => {
+    const clip = await voice.stop();
+    if (!clip) {
+      onToast('That voice note was too short.', 'info');
+      return;
+    }
+    sendMessage(undefined, undefined, clip);
   };
 
   // ---------------------------------------------------------------- chat actions
@@ -412,20 +467,46 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
     return out;
   }, [messages]);
 
-  if (notBuilt || available === false) {
+  if (blocked) {
+    // Say exactly why the inbox can't open, with the server's own words underneath for support
+    const st = blocked.status;
+    const view =
+      st === 401
+        ? {
+            title: 'Please sign in again',
+            text: 'Your sign-in has expired, so your messages could not load. Sign in again to see your chats.',
+            action: { label: 'Sign in again', go: () => onNavigate('Auth') },
+          }
+        : st === 403
+        ? {
+            title: "Messages aren't open for your account yet",
+            text: 'The server did not allow this account to open messages. Contact support and we will sort it out.',
+            action: { label: 'Try again', go: () => loadInbox() },
+          }
+        : {
+            title: 'Messages are being switched on',
+            text: 'The messaging server is not answering yet. Please check back in a few minutes.',
+            action: { label: 'Try again', go: () => loadInbox() },
+          };
     return (
       <section className="ch-soon" aria-labelledby="ch-soon-title">
         <span className="ch-soon-icon" aria-hidden="true">
           <MessageSquare size={34} />
         </span>
-        <h1 id="ch-soon-title">Messages are coming soon</h1>
-        <p>
-          Soon you will chat with shops and artisans right here, keep every deal in one place, and get notified when they
-          reply. For now, call or WhatsApp them from their page.
+        <h1 id="ch-soon-title">{view.title}</h1>
+        <p>{view.text}</p>
+        <div className="ch-soon-actions">
+          <button type="button" className="ch-btn ch-btn-lime" onClick={view.action.go}>
+            {view.action.label}
+          </button>
+          <button type="button" className="ch-btn ch-btn-ghost" onClick={() => onNavigate('Home')}>
+            Browse the marketplace
+          </button>
+        </div>
+        <p className="ch-soon-code">
+          Details for support: {st ? `error ${st}` : 'no answer'}
+          {blocked.message ? ` · ${blocked.message}` : ''}
         </p>
-        <button type="button" className="ch-btn ch-btn-lime" onClick={() => onNavigate('Home')}>
-          Browse the marketplace
-        </button>
       </section>
     );
   }
@@ -485,8 +566,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
             <ul>
               {convs.map(c => {
                 const mine = c.last_message?.sender_id === user?.id;
+                const lk = c.last_message?.kind;
                 const preview =
-                  c.last_message?.kind === 'IMAGE' && !c.last_message?.body ? 'Photo' : c.last_message?.body || 'Say hello';
+                  lk === 'AUDIO'
+                    ? 'Voice note'
+                    : lk === 'CALL'
+                    ? c.last_message?.body || 'Voice call'
+                    : lk === 'IMAGE' && !c.last_message?.body
+                    ? 'Photo'
+                    : c.last_message?.body || 'Say hello';
                 return (
                   <li key={c.id}>
                     <button type="button" className={`ch-row${c.id === selectedId ? ' is-on' : ''}${c.unread_count ? ' is-unread' : ''}`} onClick={() => setSelectedId(c.id)}>
@@ -541,7 +629,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                   {conv.other.verified && <BadgeCheck size={15} className="ch-verified" aria-label="Verified" />}
                 </strong>
                 <span>
-                  {conv.other.online
+                  {Date.now() - typingAt < 5000
+                    ? 'typing…'
+                    : conv.other.online
                     ? 'Online'
                     : conv.other.last_seen_at
                       ? `Last seen ${listTime(conv.other.last_seen_at)}`
@@ -552,6 +642,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                         : 'Customer'}
                 </span>
               </div>
+              {canSend && (
+                <button type="button" className="ch-icon-btn ch-call-btn" onClick={() => startCall(conv.id)} aria-label={`Voice call ${conv.other.name}`} title="Voice call">
+                  <Phone size={20} />
+                </button>
+              )}
               <div className="ch-menu-wrap">
                 <button type="button" className="ch-icon-btn" onClick={() => setMenuOpen(o => !o)} aria-label="Chat options" aria-expanded={menuOpen}>
                   <MoreVertical size={20} />
@@ -625,6 +720,25 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                       <span>{g.day}</span>
                     </p>
                     {g.items.map(m => {
+                      if (m.kind === 'CALL') {
+                        const st = m.call?.status || 'COMPLETED';
+                        const outgoing = (m.call?.caller_id || m.sender_id) === user?.id;
+                        const missed = st !== 'COMPLETED';
+                        const Icon = missed ? PhoneMissed : outgoing ? PhoneOutgoing : PhoneIncoming;
+                        const label =
+                          st === 'COMPLETED'
+                            ? `Voice call · ${clock(m.call?.duration_seconds || 0)}`
+                            : st === 'DECLINED'
+                            ? outgoing ? 'Call declined' : 'You declined a call'
+                            : st === 'FAILED'
+                            ? 'Call could not connect'
+                            : outgoing ? 'No answer' : 'Missed call';
+                        return (
+                          <p key={m.id} className={`ch-call-log${missed ? ' is-missed' : ''}`}>
+                            <Icon size={15} aria-hidden="true" /> {label} <span>{time(m.created_at)}</span>
+                          </p>
+                        );
+                      }
                       if (m.kind === 'SYSTEM') {
                         return (
                           <p key={m.id} className="ch-system">
@@ -637,15 +751,23 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                       return (
                         <div key={m.id} className={`ch-msg ${mine ? 'is-mine' : 'is-theirs'}${failed ? ' is-failed' : ''}`}>
                           <div className="ch-bubble">
-                            {m.files && m.files.length > 0 && (
-                              <div className={`ch-photos n${Math.min(m.files.length, 4)}`}>
-                                {m.files.slice(0, 5).map((f, i) => (
-                                  <a key={i} href={f.url} target="_blank" rel="noopener noreferrer">
-                                    <img src={f.url} alt={`Photo ${i + 1}`} loading="lazy" />
-                                  </a>
-                                ))}
-                              </div>
-                            )}
+                            {m.files
+                              ?.filter(f => String(f.type || '').startsWith('audio') || m.kind === 'AUDIO')
+                              .map((f, i) => (
+                                <VoiceNote key={`a${i}`} url={f.url} seconds={f.duration} mine={mine} />
+                              ))}
+                            {(() => {
+                              const pics = (m.files || []).filter(f => !String(f.type || '').startsWith('audio') && m.kind !== 'AUDIO');
+                              return pics.length > 0 ? (
+                                <div className={`ch-photos n${Math.min(pics.length, 4)}`}>
+                                  {pics.slice(0, 5).map((f, i) => (
+                                    <a key={i} href={f.url} target="_blank" rel="noopener noreferrer">
+                                      <img src={f.url} alt={`Photo ${i + 1}`} loading="lazy" />
+                                    </a>
+                                  ))}
+                                </div>
+                              ) : null;
+                            })()}
                             {m.kind === 'OFFER' && <p className="ch-offer-note">Offer (coming soon to the app)</p>}
                             {m.body && <p className="ch-text">{m.body}</p>}
                             <span className="ch-meta">
@@ -710,6 +832,21 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                     ))}
                   </div>
                 )}
+                {voice.recording ? (
+                  <div className="ch-recording" role="status" aria-live="polite">
+                    <button type="button" className="ch-icon-btn" onClick={voice.cancel} aria-label="Delete voice note">
+                      <Trash2 size={20} />
+                    </button>
+                    <span className="ch-rec-dot" aria-hidden="true" />
+                    <span className="ch-rec-time">{clock(voice.seconds)}</span>
+                    <span className="ch-rec-hint">
+                      Recording… {MAX_VOICE_SECONDS - voice.seconds <= 15 ? `${MAX_VOICE_SECONDS - voice.seconds}s left` : 'tap send when done'}
+                    </span>
+                    <button type="button" className="ch-send" onClick={sendVoice} aria-label="Send voice note">
+                      <Send size={19} />
+                    </button>
+                  </div>
+                ) : (
                 <form
                   className="ch-compose-row"
                   onSubmit={e => {
@@ -730,6 +867,10 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                     maxLength={2000}
                     onChange={e => {
                       setDraft(e.target.value);
+                      if (conv && Date.now() - lastTypingSent.current > 3000) {
+                        lastTypingSent.current = Date.now();
+                        sendRealtime({ type: 'typing', data: { conversation_id: conv.id } });
+                      }
                       e.target.style.height = 'auto';
                       e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`;
                     }}
@@ -740,10 +881,17 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                       }
                     }}
                   />
-                  <button type="submit" className="ch-send" disabled={sending || (!draft.trim() && !photos.length)} aria-label="Send">
-                    <Send size={19} />
-                  </button>
+                  {!draft.trim() && !photos.length && voice.supported ? (
+                    <button type="button" className="ch-send ch-mic" onClick={voice.start} disabled={sending} aria-label="Record a voice note">
+                      <Mic size={20} />
+                    </button>
+                  ) : (
+                    <button type="submit" className="ch-send" disabled={sending || (!draft.trim() && !photos.length)} aria-label="Send">
+                      <Send size={19} />
+                    </button>
+                  )}
                 </form>
+                )}
               </div>
             )}
           </>

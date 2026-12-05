@@ -185,7 +185,7 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
                   )}
                   {isSale && (
                     <span className="ap-foot-note">
-                      {isOpen ? 'Buyers can call or WhatsApp you.' : 'This listing is closed.'}
+                      {isOpen ? 'Buyers can chat with you in the app.' : 'This listing is closed.'}
                     </span>
                   )}
                   {quotes > 0 && (

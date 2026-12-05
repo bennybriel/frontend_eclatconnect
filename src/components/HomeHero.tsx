@@ -38,9 +38,9 @@ interface OrbitCardConfig {
 
 /** Cards that circle the photo. Each names something ECLAT CONNECT lets you do. */
 const ORBIT_CARDS: OrbitCardConfig[] = [
-  { label: 'Chat on WhatsApp', icon: MessageCircle, tone: 'whatsapp', searchScope: 'Services' },
+  { label: 'Chat in the app', icon: MessageCircle, tone: 'white', searchScope: 'Services' },
   { label: 'Post a request', icon: Megaphone, tone: 'lime', targetPage: 'Post What I Need' },
-  { label: 'Call sellers directly', icon: Phone, tone: 'white', searchScope: 'Businesses' },
+  { label: 'Talk to sellers', icon: Phone, tone: 'white', searchScope: 'Businesses' },
   { label: 'Rate providers', icon: Star, tone: 'white', searchScope: 'Artisans' },
   { label: 'Sell used items', icon: Recycle, tone: 'lime', targetPage: 'Sell Pre-owned Item' },
   { label: 'Providers near you', icon: MapPin, tone: 'white', searchScope: 'ALL' },
@@ -215,7 +215,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
           <p className="hh-lead hh-anim" style={delay(120)}>
             <span className="hh-lead-full">
               Discover local businesses, products, artisans, services and pre-owned items across LAUTECH and the wider
-              Ogbomoso community. Connect directly via call or WhatsApp. No checkout or payment fees.
+              Ogbomoso community. Chat with sellers right here in the app. No checkout or payment fees.
             </span>
             {/* Phones: the same promise in two lines, so the search fits on the first screen */}
             <span className="hh-lead-short">Shops, artisans, services and pre-owned items around LAUTECH and Ogbomoso.</span>
@@ -269,7 +269,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
 
             {/* For screen readers: what the picture and cards stand for */}
             <p className="hh-sr-only">
-              How it works: post a request, receive offers from providers, chat on WhatsApp to agree the price, then rate your provider.
+              How it works: post a request, receive offers from providers, chat in the app to agree the price, then rate your provider.
             </p>
 
             <div className="hh-orbit">
@@ -302,7 +302,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
 
       <ul className="hh-facts">
         <li><BadgeCheck size={18} aria-hidden="true" /> Free to use</li>
-        <li><MessageCircle size={18} aria-hidden="true" /> Call or WhatsApp sellers directly</li>
+        <li><MessageCircle size={18} aria-hidden="true" /> Chat with sellers in the app</li>
         <li><Wallet size={18} aria-hidden="true" /> No checkout or payment fees</li>
         <li><MapPin size={18} aria-hidden="true" /> Built for LAUTECH and Ogbomoso</li>
       </ul>
