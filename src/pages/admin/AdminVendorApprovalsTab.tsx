@@ -303,6 +303,17 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <MessageCircle size={14} aria-hidden="true" /> {p.whatsapp || p.phone}
                     </span>
                   )}
+                  {p.cac_number && (
+                    <a
+                      href="https://search.cac.gov.ng/home"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Check this number on the CAC public search"
+                    >
+                      <BadgeCheck size={14} aria-hidden="true" /> CAC {p.cac_number}
+                      {p.cac_verified ? ' (checked)' : ' (check it)'}
+                    </a>
+                  )}
                 </div>
 
                 <div className="adm-app-actions">

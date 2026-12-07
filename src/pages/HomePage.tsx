@@ -31,7 +31,6 @@ import { Category, Location } from '../types';
 import { ChatCta } from '../chat/ChatCta';
 import { request } from '../api/client';
 import { DirectoryCardsSkeleton } from '../components/SkeletonLoader';
-import { TrustBadge } from '../components/TrustBadge';
 import { HomeHero, HeroStats, SearchScope, SearchSuggestion } from '../components/HomeHero';
 import './HomePage.css';
 
@@ -213,28 +212,65 @@ interface ListingCardProps {
 const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite, onOpen, onToggleFavorite }) => {
   const image: string | null = item.image_url || (item.images ? item.images.split(',')[0].trim() : null);
   const isWantedRequest = Boolean(item.request_type && item.request_type !== 'PREOWNED_SALE');
+  const isPreowned = item.request_type === 'PREOWNED_SALE';
+  const isProfile = item.kind === 'BUSINESS' || item.kind === 'ARTISAN';
+  const verified = item.verified === true || item.provider_verified === true;
   const price = Number(item.price);
+  const kindLabel = isPreowned
+    ? 'Pre-owned'
+    : isWantedRequest
+      ? 'Wanted'
+      : item.kind === 'ARTISAN'
+        ? 'Artisan'
+        : item.kind === 'BUSINESS'
+          ? 'Shop'
+          : item.kind === 'SERVICE'
+            ? 'Service'
+            : item.kind === 'PROJECT'
+              ? 'Past work'
+              : 'Product';
+  const seller = isPreowned
+    ? 'Private seller'
+    : isWantedRequest
+      ? 'Customer request'
+      : isProfile
+        ? verified
+          ? item.kind === 'ARTISAN' ? 'Verified artisan' : 'Verified shop'
+          : item.category_name
+        : item.provider_name;
 
+  /* Every card has the same rows in the same places (photo, title, price, area, seller, button),
+     so cards side by side line up whatever each one has to show */
   return (
     <article className="hx-card">
       <button type="button" className="hx-card-open" onClick={() => onOpen?.(item)} aria-label={`View ${item.name}`}>
         <div className="hx-card-media">
           {image ? <img src={image} alt="" loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
+          <span className={`hx-card-kind${isPreowned ? ' is-green' : ''}`}>{kindLabel}</span>
         </div>
         <div className="hx-card-body">
-          <div className="hx-card-badges">
-            <TrustBadge item={item} />
-          </div>
           <h3 className="hx-card-title">{item.name}</h3>
-          {price > 0 && (
-            <p className="hx-card-price">
-              {isWantedRequest && <span className="hx-card-price-label">Budget</span>}₦{price.toLocaleString()}
-            </p>
-          )}
+          <p className={`hx-card-price${price > 0 ? '' : ' is-muted'}`}>
+            {price > 0 ? (
+              <>
+                {isWantedRequest && <span className="hx-card-price-label">Budget</span>}₦{price.toLocaleString()}
+              </>
+            ) : isProfile ? (
+              'See what they offer'
+            ) : isWantedRequest ? (
+              'Open to quotes'
+            ) : (
+              'Ask for price'
+            )}
+          </p>
           <p className="hx-card-meta">
             <MapPin size={14} aria-hidden="true" />
             <span>{item.location_area || item.location || 'Ogbomoso'}</span>
-            {item.provider_name && <span className="hx-card-seller">· {item.provider_name}</span>}
+          </p>
+          <p className={`hx-card-seller${verified ? ' is-verified' : ''}`}>
+            {verified && isProfile ? <BadgeCheck size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}
+            <span>{seller || 'ECLAT CONNECT seller'}</span>
+            {verified && !isProfile && <BadgeCheck className="hx-card-tick" size={14} aria-label="Verified" />}
           </p>
         </div>
       </button>

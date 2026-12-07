@@ -1,0 +1,161 @@
+/* Install the app / turn on alerts card (AppPrompt) */
+
+.ap {
+  position: fixed;
+  z-index: 1500;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 16px 16px 14px;
+  border: 1px solid #e8e3ee;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(30, 0, 48, 0.22);
+  animation: ap-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ap-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.ap-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #4c016a;
+  color: #baf80f;
+}
+
+.ap-icon img {
+  width: 100%;
+  height: 100%;
+}
+
+.ap-text {
+  flex: 1;
+  min-width: 0;
+  padding-right: 18px;
+}
+
+.ap-title {
+  margin: 2px 0 4px;
+  color: #1e1d1b;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.ap-sub {
+  margin: 0;
+  color: #5f5a66;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.ap-steps {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: #3c3a40;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.ap-steps svg {
+  vertical-align: -3px;
+  color: #4c016a;
+}
+
+.ap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ap button.ap-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #baf80f;
+  color: #1e1d1b;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ap button.ap-primary:hover {
+  background: #a9e600;
+}
+
+.ap button.ap-later {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #4c016a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ap button.ap-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b6672;
+  cursor: pointer;
+}
+
+.ap button.ap-x:hover {
+  background: #f4f2f6;
+  color: #1e1d1b;
+}
+
+.ap button:focus-visible {
+  outline: 3px solid #4c016a;
+  outline-offset: 2px;
+}
+
+/* Phones: sits above the bottom navigation bar */
+@media (max-width: 767px) {
+  .ap {
+    right: 12px;
+    left: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap {
+    animation: none;
+  }
+}

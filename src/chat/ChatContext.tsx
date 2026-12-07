@@ -1,3 +1,4 @@
+import { notificationPermission, showLocalNotification } from '../utils/notify';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { chatApi } from './api';
@@ -64,14 +65,30 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (toast) toastRef.current = toast;
   }, []);
 
+  const lastUnread = useRef<number | null>(null);
   const check = useCallback(async () => {
     if (!user) {
       setAvailable(false);
       setUnread(0);
+      lastUnread.current = null;
       return;
     }
     try {
-      setUnread(await chatApi.unreadCount());
+      const count = await chatApi.unreadCount();
+      // A new message while the app is in the background: a phone notification, like WhatsApp
+      const before = lastUnread.current;
+      lastUnread.current = count;
+      if (before != null && count > before && document.visibilityState !== 'visible') {
+        const fresh = count - before;
+        showLocalNotification({
+          title: fresh === 1 ? 'New message' : `${fresh} new messages`,
+          body: count === 1 ? 'Someone sent you a message on ECLAT CONNECT. Tap to reply.' : `You have ${count} unread messages. Tap to reply.`,
+          url: '/messages',
+          tag: 'eclat-chat',
+          kind: 'message',
+        });
+      }
+      setUnread(count);
       setAvailable(true);
     } catch (err) {
       const status = (err as { status?: number })?.status;
@@ -85,8 +102,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     check();
     if (timer.current) window.clearInterval(timer.current);
     if (!user) return;
+    // In the background it still checks now and then, so a new message can raise a notification
+    let ticks = 0;
     timer.current = window.setInterval(() => {
+      ticks += 1;
       if (document.visibilityState === 'visible') check();
+      else if (notificationPermission() === 'granted' && ticks % 4 === 0) check();
     }, POLL_MS);
     const onFocus = () => check();
     window.addEventListener('focus', onFocus);
@@ -163,6 +184,22 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }),
     [check]
   );
+
+  // Tapping a phone notification while the app is open: go to the page it points to
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== 'navigate' || typeof e.data.url !== 'string') return;
+      const url = new URL(e.data.url, window.location.origin);
+      const chatId = url.searchParams.get('chat');
+      if (chatId) setPendingChat(chatId);
+      if (/^\/(messages|inbox|chat)\/?$/.test(url.pathname)) navRef.current?.('Messages');
+      else navRef.current?.(url.pathname + url.search);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A link from a WhatsApp or email alert (/messages?chat=ID): remember the chat, so it still
   // opens if the person has to sign in first

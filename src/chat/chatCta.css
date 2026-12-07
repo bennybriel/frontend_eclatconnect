@@ -96,3 +96,10 @@
 .cta-chat-call span {
   font-size: 15px;
 }
+
+/* Long labels ("Chat with Bright Spark Electricals") shorten instead of spilling out */
+.cta-chat-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

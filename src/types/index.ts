@@ -67,6 +67,10 @@ export interface Provider {
   phone: string;
   whatsapp?: string;
   image_url?: string;
+  /** CAC registration number (RC or BN), optional; shown as "CAC registered" once the team checks it */
+  cac_number?: string;
+  /** Set by the team after checking the CAC number on the CAC public search */
+  cac_verified?: boolean;
   status: ProviderStatus;
   active: boolean;
   verified: boolean;
