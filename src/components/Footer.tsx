@@ -3,6 +3,7 @@ import { providerCta, roleOf } from '../utils/access';
 import React from 'react';
 import { handleLinkClick, pathFor } from '../routing';
 import { Mail, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { SUPPORT_WHATSAPP } from '../utils/providerProgress';
 import { EclatLogo } from './EclatLogo';
 import './Footer.css';
 
@@ -99,6 +100,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </p>
             <p className="fx-contact">
               <Mail size={16} aria-hidden="true" /> support@eclatconnect.com
+            </p>
+            <p className="fx-contact">
+              <a href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} aria-hidden="true" /> WhatsApp support: 0810 514 8246
+              </a>
             </p>
           </div>
         </div>

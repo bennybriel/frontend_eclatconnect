@@ -8,7 +8,7 @@ import { Provider, User } from '../types';
 export const PROFILE_DEADLINE_DAYS = 14;
 export const SUPPORT_EMAIL = 'support@eclatconnect.com';
 /** Support's WhatsApp number in international form (e.g. 2348012345678). Empty hides the WhatsApp button. */
-export const SUPPORT_WHATSAPP = '';
+export const SUPPORT_WHATSAPP = '2348105148246';
 
 export type RequiredKey =
   | 'name'

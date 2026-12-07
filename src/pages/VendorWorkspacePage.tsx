@@ -61,6 +61,8 @@ import {
   needsCompletion,
   isSuspendedIncomplete,
   requiredItems,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP,
 } from '../utils/providerProgress';
 import '../styles/flows.css';
 import '../styles/auth.css';
@@ -1631,9 +1633,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <span className="vd-empty-icon" aria-hidden="true"><LifeBuoy size={28} /></span>
               <div>
                 <h2>Still need help?</h2>
-                <p>Email the ECLAT CONNECT team and we will get back to you.</p>
+                <p>Message or email the ECLAT CONNECT team and we will get back to you.</p>
               </div>
-              <a className="vd-btn vd-btn-lime vd-btn-link" href="mailto:support@eclatconnect.com">Email support</a>
+              <div className="vd-contact-actions">
+                <a className="vd-btn vd-btn-lime vd-btn-link" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('Hello ECLAT CONNECT support, I need help with my shop.')}`} target="_blank" rel="noopener noreferrer">WhatsApp support</a>
+                <a className="vd-btn vd-btn-outline vd-btn-link" href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>
+              </div>
             </div>
           </div>
         )}

@@ -2674,6 +2674,13 @@ main.main-content.is-portal {
   flex: 1;
 }
 
+.vd-contact > .vd-contact-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .vd-contact h2 {
   margin: 0;
   color: var(--brand-royal);
@@ -2699,6 +2706,9 @@ main.main-content.is-portal {
   }
   .vd-contact {
     flex-wrap: wrap;
+  }
+  .vd-contact > .vd-contact-actions {
+    flex: 1 1 100%;
   }
   .vd-contact .vd-btn {
     width: 100%;
