@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BadgeCheck,
   BarChart3,
+  EyeOff,
+  Mail,
   Bell,
   Box,
   Briefcase,
@@ -37,6 +40,8 @@ import { AdminActivityAuditTab } from './AdminActivityAuditTab';
 import { AdminWhatsAppTab } from './AdminWhatsAppTab';
 import { AdminReportsTab } from './AdminReportsTab';
 import { AdminChatReportsTab } from './AdminChatReportsTab';
+import { AdminContentTab } from './AdminContentTab';
+import { AdminEmailTemplatesTab } from './AdminEmailTemplatesTab';
 import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
@@ -71,6 +76,7 @@ export type AdminTab =
   | 'activity'
   | 'taxonomy'
   | 'notifications'
+  | 'emails'
   | 'broadcasts'
   | 'whatsapp'
   | 'messages'
@@ -86,10 +92,11 @@ const TITLE: Record<AdminTab, string> = {
   activity: 'Audit log',
   taxonomy: 'Categories & locations',
   notifications: 'Notification messages',
+  emails: 'Emails',
   broadcasts: 'Broadcasts',
   whatsapp: 'WhatsApp',
   messages: 'Reported chats',
-  reviews: 'Reviews moderation',
+  reviews: 'Hide content',
   analytics: 'Analytics',
 };
 
@@ -104,6 +111,8 @@ const SUB: Partial<Record<AdminTab, string>> = {
   notifications: 'The wording of messages the platform sends.',
   broadcasts: 'Send an announcement on the website and WhatsApp.',
   whatsapp: 'WhatsApp Cloud API messages and test tools.',
+  reviews: 'Take listings, requests and reviews off the marketplace. Every action is saved in the audit log.',
+  emails: 'Preview the emails the platform sends, and send yourself a test.',
 };
 
 const VALID_TABS: AdminTab[] = [
@@ -115,6 +124,7 @@ const VALID_TABS: AdminTab[] = [
   'activity',
   'taxonomy',
   'notifications',
+  'emails',
   'broadcasts',
   'whatsapp',
   'messages',
@@ -165,6 +175,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [tab, setTab] = useState<AdminTab>(() => readUrlTab().tab);
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'BUSINESS' | 'PROFESSIONAL'>(() => readUrlTab().type);
   const [focusId, setFocusId] = useState<string | null>(null);
+  // A reported listing, request or review to hide, opened from Reports
+  // Keep the open tab's menu item in view, even when it sits low in a long menu
+  useEffect(() => {
+    const t = window.setTimeout(() => document.querySelector('.vd.adm .vd-side .vd-nav.is-on')?.scrollIntoView({ block: 'nearest' }), 50);
+    return () => window.clearTimeout(t);
+  }, [tab]);
+  const [contentFocus, setContentFocus] = useState<{ kind: 'listings' | 'requests' | 'reviews'; id: string } | null>(null);
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -197,6 +214,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setTab(t);
     if (opts?.type) setTypeFilter(opts.type);
     setFocusId(opts?.focus ?? null);
+    setContentFocus(null);
     setDrawerOpen(false);
     writeUrlTab(t, nextType);
     window.scrollTo({ top: 0 });
@@ -272,9 +290,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <span className="vd-side-avatar">
             <ShieldCheck size={20} aria-hidden="true" />
           </span>
-          <div style={{ minWidth: 0 }}>
-            <span className="vd-side-name">{user?.name || 'Admin'}</span>
-            <span className="vd-side-badge">Platform administrator</span>
+          <div>
+            <span className="vd-side-name" title={user?.name || 'Admin'}>{user?.name || 'Admin'}</span>
+            <span className="vd-side-badge">
+              <BadgeCheck size={13} aria-hidden="true" />
+              <span className="vd-side-badge-text">Administrator</span>
+            </span>
           </div>
         </div>
 
@@ -294,7 +315,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <NavBtn t="users" icon={<Users size={19} />} label="Users" count={users.length} />
           <NavBtn t="roles" icon={<KeyRound size={19} />} label="Roles & permissions" />
           <NavBtn t="reports" icon={<Flag size={19} />} label="Reports" count={openReports} alert />
-          <NavBtn t="reviews" icon={<Star size={19} />} label="Reviews" soon />
+          <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide content" />
           <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Reported chats" />
         </nav>
 
@@ -310,6 +331,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Settings">
           <NavBtn t="taxonomy" icon={<FolderTree size={19} />} label="Categories & locations" />
           <NavBtn t="notifications" icon={<Bell size={19} />} label="Notification messages" />
+          <NavBtn t="emails" icon={<Mail size={19} />} label="Emails" />
           <NavBtn t="broadcasts" icon={<Megaphone size={19} />} label="Broadcasts" />
           <NavBtn t="whatsapp" icon={<MessageCircle size={19} />} label="WhatsApp" />
           <NavBtn t="analytics" icon={<BarChart3 size={19} />} label="Analytics" soon />
@@ -416,6 +438,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <AdminReportsTab
                       reports={reports}
                       onInspectProvider={id => goTab('approvals', { type: 'ALL', focus: id })}
+                      onHideContent={(kind, id) => {
+                        goTab('reviews');
+                        setContentFocus({ kind, id });
+                      }}
                       onRefresh={onRefresh}
                       onToast={onToast}
                     />
@@ -434,21 +460,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 />
               )}
               {tab === 'broadcasts' && <AdminBroadcastTab onToast={onToast} />}
+              {tab === 'emails' && <AdminEmailTemplatesTab onToast={onToast} />}
+              {tab === 'reviews' && <AdminContentTab key={contentFocus?.id || 'all'} providers={providers} focus={contentFocus} onToast={onToast} />}
               {tab === 'whatsapp' && <AdminWhatsAppTab logs={whatsappLogs} onRefresh={onRefresh} onToast={onToast} />}
 
-              {['reviews', 'analytics'].includes(tab) && (
+              {tab === 'analytics' && (
                 <section className="vd-card adm-soon">
                   <span className="vd-empty-icon" aria-hidden="true">
-                    {tab === 'reviews' ? <Star size={28} /> : <BarChart3 size={28} />}
+                    <BarChart3 size={28} />
                   </span>
                   <h2>{TITLE[tab]} is coming soon</h2>
-                  <p>
-                    {tab === 'reviews'
-                      ? 'Tools to hide or restore reviews need a new backend endpoint. Until then, reported providers show up in Reports.'
-                      : 'Charts for growth, listings and requests over time need reporting endpoints on the backend. The overview already shows the last 30 days.'}
-                  </p>
-                  <button type="button" className="vd-btn vd-btn-lime" onClick={() => goTab(tab === 'reviews' ? 'reports' : 'overview')}>
-                    {tab === 'reviews' ? 'Go to reports' : 'Back to overview'}
+                  <p>Charts for growth, listings and requests over time need reporting endpoints on the backend. The overview already shows the last 30 days.</p>
+                  <button type="button" className="vd-btn vd-btn-lime" onClick={() => goTab('overview')}>
+                    Back to overview
                   </button>
                 </section>
               )}

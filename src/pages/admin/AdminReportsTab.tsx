@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
-import { Check, CheckCircle2, Clock, ExternalLink, Flag, Mail, RefreshCw, Search } from 'lucide-react';
+import { Check, CheckCircle2, Clock, ExternalLink, EyeOff, Flag, Mail, RefreshCw, Search } from 'lucide-react';
 import { request } from '../../api/client';
 import { AdmSearch, ReasonDialog, StatusPill, dateTime } from './adminShared';
 
 interface AdminReportsTabProps {
   reports: any[];
   onInspectProvider?: (providerId: string) => void;
+  /** Open Hide content with this reported listing, request or review ready to hide */
+  onHideContent?: (kind: 'listings' | 'requests' | 'reviews', id: string) => void;
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
 const TARGET: Record<string, string> = { listing: 'Listing', provider: 'Provider', request: 'Request', review: 'Review' };
 
-export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onInspectProvider, onRefresh, onToast }) => {
+export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onInspectProvider, onHideContent, onRefresh, onToast }) => {
   const [filter, setFilter] = useState<'OPEN' | 'RESOLVED' | 'ALL'>('OPEN');
   const [targetFilter, setTargetFilter] = useState<'ALL' | 'listing' | 'provider' | 'other'>('ALL');
   const [search, setSearch] = useState('');
@@ -109,6 +111,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onIns
             const [headline, ...rest] = String(r.reason || '').split(': ');
             const details = rest.join(': ');
             const targetType = String(r.target_type || '').toLowerCase();
+            const hideKind = targetType === 'listing' ? 'listings' : targetType === 'request' ? 'requests' : targetType === 'review' ? 'reviews' : null;
             return (
               <li key={r.id} className={`vd-card adm-report${r.status === 'OPEN' ? ' is-open' : ''}`}>
                 <div className="adm-app-top">
@@ -136,7 +139,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onIns
                   {r.target_id && <span>ID {String(r.target_id).slice(0, 8)}</span>}
                   {r.resolution && r.status !== 'OPEN' && <span>Resolution: {r.resolution}</span>}
                 </div>
-                {(r.status === 'OPEN' || (targetType === 'provider' && r.target_id && onInspectProvider)) && (
+                {(r.status === 'OPEN' || (targetType === 'provider' && r.target_id && onInspectProvider) || (hideKind && r.target_id && onHideContent)) && (
                   <div className="adm-app-actions">
                     {r.status === 'OPEN' && (
                       <button type="button" className="vd-btn vd-btn-lime" disabled={busyId === r.id} onClick={() => setResolving(r)}>
@@ -146,6 +149,11 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({ reports, onIns
                     {targetType === 'provider' && r.target_id && onInspectProvider && (
                       <button type="button" className="vd-btn vd-btn-outline" onClick={() => onInspectProvider(String(r.target_id))}>
                         <ExternalLink size={15} aria-hidden="true" /> Inspect provider
+                      </button>
+                    )}
+                    {hideKind && r.target_id && onHideContent && (
+                      <button type="button" className="vd-btn vd-btn-outline" onClick={() => onHideContent(hideKind, String(r.target_id))}>
+                        <EyeOff size={15} aria-hidden="true" /> Hide this {TARGET[targetType]?.toLowerCase() || 'item'}
                       </button>
                     )}
                   </div>

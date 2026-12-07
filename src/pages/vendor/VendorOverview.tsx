@@ -185,6 +185,10 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const [chartMode, setChartMode] = useState<'all' | 'mine'>('all');
 
   const firstName = (userName || provider.name || '').trim().split(/\s+/)[0] || 'there';
+  // Greet the business by its own name (from the backend), the way a professional dashboard does;
+  // fall back to the owner's first name while the profile has no name yet
+  const greetName = (provider.name || '').trim() || firstName;
+  const ownerName = (userName || '').trim();
   const products = listings.filter(l => l.kind === 'PRODUCT');
   const services = listings.filter(l => l.kind === 'SERVICE');
   const projects = listings.filter(l => l.kind === 'PROJECT');
@@ -351,16 +355,24 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
         </span>
         <h1 className="vd-hero-title">
           {isApproved
-            ? `${greeting()}, ${firstName}. ${isArtisan ? 'Here is your work today.' : 'Here is your shop today.'}`
+            ? `${greeting()}, ${greetName}. ${isArtisan ? 'Here is your work today.' : 'Here is your shop today.'}`
             : draft
-              ? `Welcome, ${firstName}. Finish your profile to go live.`
+              ? `Welcome, ${greetName}. Finish your profile to go live.`
               : statusNotice.badge === 'Under review'
-              ? `Welcome, ${firstName}. Your profile is with our team.`
-              : `${firstName}, ${statusNotice.title.charAt(0).toLowerCase()}${statusNotice.title.slice(1)}.`}
+              ? `Welcome, ${greetName}. Your profile is with our team.`
+              : `${greetName}, ${statusNotice.title.charAt(0).toLowerCase()}${statusNotice.title.slice(1)}.`}
         </h1>
         <p className="vd-hero-name">
-          <strong>{provider.name}</strong>
-          {provider.verified && <BadgeCheck size={18} className="vd-verified" aria-label="Verified" />}
+          {ownerName && ownerName !== greetName ? (
+            <span className="vd-hero-owner">Owner: {ownerName}</span>
+          ) : (
+            <strong>{provider.name}</strong>
+          )}
+          {provider.verified && (
+            <span className="vd-hero-verified">
+              <BadgeCheck size={16} className="vd-verified" aria-hidden="true" /> Verified
+            </span>
+          )}
         </p>
         <p className="vd-hero-meta">
           {category ? (

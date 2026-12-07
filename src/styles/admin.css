@@ -3,10 +3,7 @@
    so both dashboards look and behave the same.
    ===================================================================== */
 
-.adm .vd-side-badge {
-  background: var(--brand-electric);
-  color: var(--brand-charcoal);
-}
+
 
 .adm button.vd-side-logo {
   justify-content: flex-start;
@@ -1737,4 +1734,461 @@
     text-transform: uppercase;
     color: var(--ink-2);
   }
+}
+
+/* ---------- Hide content ---------- */
+.adm-content-list {
+  gap: 10px;
+}
+
+.adm-content-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.adm-content-card.is-focus {
+  box-shadow: 0 0 0 2px #d93025;
+}
+
+.adm-content-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f1ecf5;
+  color: #4c016a;
+}
+
+.adm-content-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adm-content-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-content-body h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.adm-content-body p {
+  margin: 0;
+  font-size: 13px;
+  color: #6b6475;
+}
+
+.adm-hidden-list h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.adm-hidden-list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-hidden-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.adm-hidden-list li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-hidden-list em {
+  color: #6b6475;
+}
+
+@media (max-width: 640px) {
+  .adm-content-card {
+    flex-wrap: wrap;
+  }
+  .adm-content-card .vd-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- Activate in Users ---------- */
+.adm-activate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-activate-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* ---------- Emails ---------- */
+.adm-email-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.adm-email-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-stack .adm-email-list button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e4e1e8;
+  border-radius: 14px;
+  background: #fff;
+  color: #1e1d1b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.adm-stack .adm-email-list button:hover {
+  border-color: #c9b6d6;
+}
+
+.adm-stack .adm-email-list button.is-on {
+  border-color: #4c016a;
+  background: #faf6fc;
+  box-shadow: 0 0 0 3px rgba(76, 1, 106, 0.1);
+}
+
+.adm-email-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f1ecf5;
+  color: #4c016a;
+}
+
+.adm-email-list button.is-on .adm-email-icon {
+  background: #4c016a;
+  color: #baf80f;
+}
+
+.adm-email-text {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-email-list strong {
+  color: #1e1d1b;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.adm-email-list em {
+  color: #6b6475;
+  font-size: 12.5px;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.adm-email-sent-mark {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #1f9d55;
+}
+
+.adm-email-preview {
+  display: grid;
+  gap: 14px;
+}
+
+.adm-email-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.adm-email-test label {
+  display: grid;
+  gap: 4px;
+  flex: 2 1 200px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #3a3640;
+}
+
+.adm-email-test label.adm-email-test-name {
+  flex: 1 1 130px;
+}
+
+.adm-email-sent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+  margin: 0;
+  color: #1f7a45;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adm-email-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adm-email-device {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1ecf5;
+}
+
+.adm-stack .adm-email-device button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4c016a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-stack .adm-email-device button.is-on {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(30, 29, 27, 0.12);
+}
+
+.adm-email-stage {
+  display: flex;
+  justify-content: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f4f2f6;
+}
+
+.adm-email-window {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(30, 29, 27, 0.1);
+}
+
+.adm-email-stage.is-phone .adm-email-window {
+  width: 375px;
+  max-width: 100%;
+  border: 8px solid #1e1d1b;
+  border-radius: 28px;
+}
+
+.adm-email-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #eee9f2;
+}
+
+.adm-email-from {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #4c016a;
+  color: #baf80f;
+  font-weight: 800;
+}
+
+.adm-email-meta div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.adm-email-meta strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-email-meta span {
+  overflow: hidden;
+  color: #6b6475;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-email-frame {
+  display: block;
+  width: 100%;
+  height: 640px;
+  border: 0;
+  background: #fff;
+}
+
+.adm-email-stage.is-phone .adm-email-frame {
+  height: 600px;
+}
+
+.adm-email-loading {
+  margin: 0;
+  padding: 40px 16px;
+  color: #6b6475;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .adm-email-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-email-stage {
+    padding: 10px;
+  }
+  .adm-email-frame {
+    height: 520px;
+  }
+}
+
+/* ---------- WhatsApp totals ---------- */
+.adm-wa-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.adm-wa-stat {
+  display: grid;
+  gap: 4px;
+}
+
+.adm-wa-stat strong {
+  font-size: 24px;
+  color: #4c016a;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-wa-stat span {
+  font-size: 13px;
+  color: #6b6475;
+}
+
+/* A quieter destructive button for lists (solid red is kept for the confirm step) */
+.adm-stack .vd-btn.adm-btn-danger-soft,
+.vd-btn.adm-btn-danger-soft {
+  border: 1.5px solid #f1c4c0;
+  background: #fff;
+  color: #b3261e;
+}
+
+.adm-stack .vd-btn.adm-btn-danger-soft:hover,
+.vd-btn.adm-btn-danger-soft:hover {
+  border-color: #d93025;
+  background: #fdecea;
+}
+
+.adm-content-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.adm-content-actions a.vd-btn {
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .adm-content-actions {
+    width: 100%;
+  }
+  .adm-content-actions .vd-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ---------- Admin sidebar: compact, so more of the menu fits on screen ---------- */
+.vd.adm .vd-side {
+  padding-top: 18px;
+}
+
+.vd.adm button.vd-nav {
+  height: 36px;
+  font-size: 13.5px;
+  border-radius: 10px;
+}
+
+.vd.adm .vd-side nav {
+  gap: 1px;
+}
+
+.vd.adm .vd-side-label {
+  margin: 14px 12px 4px;
+}
+
+.vd.adm .vd-side-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(243, 254, 214, 0.14);
+}
+
+/* A slim scrollbar that suits the purple (Chrome, Edge, Safari) */
+.vd.adm .vd-side::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vd.adm .vd-side::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vd.adm .vd-side::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(243, 254, 214, 0.22);
+}
+
+.vd.adm .vd-side::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 254, 214, 0.4);
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BadgeCheck,
   BarChart3,
   Bell,
   Box,
@@ -727,11 +728,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           <span className="vd-side-avatar">
             {primaryProvider.image_url ? <img src={primaryProvider.image_url} alt="" /> : initial}
           </span>
-          <div style={{ minWidth: 0 }}>
-            <span className="vd-side-name">{primaryProvider.name}</span>
+          <div>
+            <span className="vd-side-name" title={primaryProvider.name}>{primaryProvider.name}</span>
             <span className={`vd-side-badge${isApproved ? '' : draft ? ' is-bad' : ' is-wait'}`}>
-              {isApproved ? <Check size={11} strokeWidth={3.5} aria-hidden="true" /> : draft ? <AlertTriangle size={11} aria-hidden="true" /> : <Hourglass size={11} aria-hidden="true" />}
-              {isApproved ? `Approved ${isArtisan ? 'artisan' : 'vendor'}` : statusNotice.badge}
+              {isApproved ? <BadgeCheck size={13} aria-hidden="true" /> : draft ? <AlertTriangle size={13} aria-hidden="true" /> : <Hourglass size={13} aria-hidden="true" />}
+              <span className="vd-side-badge-text">{isApproved ? `Approved ${isArtisan ? 'artisan' : 'vendor'}` : statusNotice.badge}</span>
             </span>
           </div>
         </div>
