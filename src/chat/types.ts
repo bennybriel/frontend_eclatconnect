@@ -71,6 +71,31 @@ export interface Conversation {
   blocked_by_other?: boolean;
   created_at: string;
   last_message_at?: string | null;
+  /** Missing when the server has no deal confirmation yet: the deal bar stays hidden */
+  deal?: DealState | null;
+}
+
+/** "We completed this deal": both people confirm with proof, the server checks it, then
+    gives Connect Points after a hold period (docs/POINTS-BACKEND.md section 3) */
+export interface DealState {
+  status: 'NONE' | 'I_CONFIRMED' | 'THEY_CONFIRMED' | 'CONFIRMED' | 'UNDER_REVIEW' | 'REJECTED';
+  /** What the signed-in person gets (or got) for this deal */
+  points?: number;
+  /** HELD until the checks and the hold period are done; then RELEASED */
+  points_status?: 'HELD' | 'RELEASED' | 'REVERSED';
+  release_at?: string | null;
+  confirmed_at?: string | null;
+  /** Why it was rejected, in plain words */
+  note?: string | null;
+}
+
+/** What each person sends when they confirm a deal */
+export interface DealProof {
+  amount: number;
+  method: 'CASH' | 'TRANSFER' | 'POS';
+  proof_urls: string[];
+  note?: string;
+  agreed: true;
 }
 
 export type InboxTab = 'all' | 'unread' | 'buying' | 'selling' | 'archived';

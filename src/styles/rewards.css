@@ -438,6 +438,58 @@
   font-weight: 700;
 }
 
+/* Everyday limits */
+.rw-limits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rw-limits li {
+  display: grid;
+  gap: 5px;
+}
+
+.rw-limit-label {
+  display: flex;
+  justify-content: space-between;
+  color: #5f5a66;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rw-limit-label b {
+  color: #1e1d1b;
+}
+
+.rw-limits .rw-bar {
+  display: block;
+  height: 8px;
+}
+
+.rw-limits small {
+  color: #8a5a00;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rw-shield {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: -4px 0 0;
+  color: #f3fed6;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rw-shield svg {
+  flex-shrink: 0;
+  color: #baf80f;
+}
+
 /* Tabs */
 .rw-tabs {
   display: flex;
@@ -691,6 +743,15 @@
   color: #4c016a;
   font-size: 18px;
   font-weight: 900;
+}
+
+.rw-sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4c016a;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .rw-stock {
@@ -1134,6 +1195,9 @@
   }
   .rw-reward-body .rw-reward-cost {
     font-size: 16px;
+  }
+  .rw-sponsor {
+    font-size: 11px;
   }
   .rw-reward-lock {
     font-size: 12px;

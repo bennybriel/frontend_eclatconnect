@@ -41,8 +41,10 @@ import {
   UserRound,
   Wrench,
   X,
+  Gift,
 } from 'lucide-react';
 import { VendorOverview } from './vendor/VendorOverview';
+import { VendorRewards } from './vendor/VendorRewards';
 import '../styles/vendor.css';
 import { Provider, Listing, ServiceRequest, Category, Location, ListingKind, Review, AvailabilityStatus, NotificationItem } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -102,7 +104,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const chatLive = chatAvailable !== undefined; // always offered: chat is how customers reach providers
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help'>(() => {
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help' | 'rewards'>(() => {
     // Opened from an old "edit my profile" link: start on the profile form
     try {
       if (sessionStorage.getItem(WORKSPACE_TAB_KEY) === 'settings') {
@@ -690,6 +692,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     insights: isArtisan ? 'Artisan insights' : 'Shop insights',
     messages: 'Messages',
     help: 'Help and support',
+    rewards: 'Sponsor a reward',
   };
   const initial = (primaryProvider.name || 'E').charAt(0).toUpperCase();
   const NavBtn: React.FC<{ tab?: typeof activeTab; page?: string; icon: React.ReactNode; label: string; count?: number; soon?: boolean }> = ({ tab, page, icon, label, count, soon }) => (
@@ -776,6 +779,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           )}
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
           <NavBtn tab="insights" icon={<BarChart3 size={19} />} label="Insights" soon />
+          <NavBtn tab="rewards" icon={<Gift size={19} />} label="Sponsor a reward" />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
         </nav>
 
@@ -1606,6 +1610,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         {/* ======================================================== */}
         {/* HELP AND SUPPORT                                         */}
         {/* ======================================================== */}
+        {activeTab === 'rewards' && <VendorRewards shopName={primaryProvider.name} isApproved={isApproved} onToast={onToast} />}
+
         {activeTab === 'help' && (
           <div className="vd-view">
             <div className="vd-help">

@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Gift, PackageCheck, Plus, Save, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Check, Gift, Handshake, PackageCheck, Plus, Save, ShieldCheck, SlidersHorizontal, Sparkles, Store, X } from 'lucide-react';
 import {
   AdminRedemption,
+  DealCheck,
+  DealParty,
   PointsRule,
+  PointsSettings,
+  SponsoredReward,
   PointsSummary,
   Reward,
   adminPointsApi,
@@ -21,7 +25,7 @@ interface Props {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-type Section = 'overview' | 'rules' | 'rewards' | 'redemptions';
+type Section = 'overview' | 'checks' | 'rules' | 'rewards' | 'redemptions';
 const KINDS = ['CREDIT', 'BOOST', 'MERCH', 'VOUCHER', 'PERK'];
 
 const useRows = <T,>(fn: () => Promise<T[]>) => {
@@ -67,6 +71,7 @@ export const AdminPointsTab: React.FC<Props> = ({ onToast }) => {
           {(
             [
               ['overview', 'Overview', Sparkles],
+              ['checks', 'Deal checks', Handshake],
               ['rules', 'Earning rules', SlidersHorizontal],
               ['rewards', 'Rewards', Gift],
               ['redemptions', 'Redemptions', PackageCheck],
@@ -79,6 +84,7 @@ export const AdminPointsTab: React.FC<Props> = ({ onToast }) => {
         </div>
       </div>
       {section === 'overview' && <Overview onToast={onToast} />}
+      {section === 'checks' && <DealChecks onToast={onToast} />}
       {section === 'rules' && <Rules onToast={onToast} />}
       {section === 'rewards' && <Rewards onToast={onToast} />}
       {section === 'redemptions' && <Redemptions onToast={onToast} />}
@@ -147,6 +153,8 @@ const Overview: React.FC<Props> = ({ onToast }) => {
         </ul>
       )}
 
+      <Settings onToast={onToast} />
+
       <section className="vd-card adm-pts-section" aria-labelledby="adm-pts-adjust">
         <h2 id="adm-pts-adjust">Adjust a user’s points</h2>
         <p className="adm-amb-muted">For fixing a mistake or a one-off thank-you. The user sees the reason in their history.</p>
@@ -174,6 +182,238 @@ const Overview: React.FC<Props> = ({ onToast }) => {
         </p>
       </section>
     </>
+  );
+};
+
+/* ---------- Deal checks (anti-scam) ---------- */
+
+const ago = (raw?: string) => {
+  const d = raw ? new Date(raw) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  return days < 1 ? 'joined today' : days === 1 ? 'joined yesterday' : `joined ${days} days ago`;
+};
+
+const Party: React.FC<{ role: string; p: DealParty }> = ({ role, p }) => (
+  <div className="adm-deal-party">
+    <p className="adm-deal-role">{role}</p>
+    <b>{p.name}</b>
+    <small>{[p.phone, ago(p.joined_at)].filter(Boolean).join(' · ')}</small>
+    <dl>
+      <div>
+        <dt>{role === 'Seller' ? 'Says received' : 'Says paid'}</dt>
+        <dd>{typeof p.amount === 'number' ? `₦${p.amount.toLocaleString()}` : 'Not confirmed'}</dd>
+      </div>
+      <div>
+        <dt>How</dt>
+        <dd>{p.method ? p.method.charAt(0) + p.method.slice(1).toLowerCase() : '-'}</dd>
+      </div>
+      <div>
+        <dt>Deals, 30 days</dt>
+        <dd>{p.deals_30d ?? 0}</dd>
+      </div>
+      <div>
+        <dt>Strikes</dt>
+        <dd className={p.strikes ? 'is-bad' : ''}>{p.strikes ?? 0}</dd>
+      </div>
+    </dl>
+    {p.note && <p className="adm-deal-note">“{p.note}”</p>}
+    <div className="adm-deal-proofs">
+      {(p.proof_urls || []).length ? (
+        (p.proof_urls || []).map((u, i) => (
+          <a key={u} href={u} target="_blank" rel="noopener noreferrer" aria-label={`Open ${role.toLowerCase()} proof ${i + 1}`}>
+            <img src={u} alt="" loading="lazy" />
+          </a>
+        ))
+      ) : (
+        <span className="adm-amb-muted">No proof yet</span>
+      )}
+    </div>
+  </div>
+);
+
+const DealChecks: React.FC<Props> = ({ onToast }) => {
+  const { rows, setRows, missing } = useRows(() => adminPointsApi.dealChecks('REVIEW'));
+  const [rejecting, setRejecting] = useState<DealCheck | null>(null);
+  const [strike, setStrike] = useState(true);
+
+  if (!rows) return <Loading />;
+  if (missing) return <NotReady what="Deal checks" />;
+  const drop = (id: string) => setRows(prev => (prev || []).filter(r => r.id !== id));
+
+  const approve = async (d: DealCheck) => {
+    try {
+      await adminPointsApi.approveDeal(d.id);
+      drop(d.id);
+      onToast(`Approved. Points for “${d.about_title}” are released.`, 'success');
+    } catch (err: any) {
+      onToast(err?.message || 'Could not save. Try again.', 'error');
+    }
+  };
+
+  return (
+    <>
+      <p className="adm-note">
+        <ShieldCheck size={15} aria-hidden="true" /> Deals land here when the automatic checks are not sure. Look at both proofs: do the amounts match, are the photos real
+        and new, do the two people look like separate customers? When in doubt, reject: no points are lost by honest users for a careful check.
+      </p>
+      {rows.length === 0 ? (
+        <section className="vd-card adm-soon">
+          <span className="vd-empty-icon" aria-hidden="true">
+            <Handshake size={28} />
+          </span>
+          <h2>No deals to check</h2>
+          <p>Deals that need a person to look at them will wait here.</p>
+        </section>
+      ) : (
+        <ul className="adm-cards adm-amb-list">
+          {rows.map(d => {
+            const risk = d.risk_score ?? 0;
+            return (
+              <li key={d.id} className="vd-card adm-deal">
+                <div className="adm-deal-head">
+                  <div>
+                    <h3>{d.about_title}</h3>
+                    <p>
+                      {d.points ? `${cp(d.points)} each` : ''}
+                      {d.created_at ? ` · ${shortDate(d.created_at)}` : ''}
+                    </p>
+                  </div>
+                  <span className={`adm-deal-risk is-${risk >= 70 ? 'high' : risk >= 40 ? 'mid' : 'low'}`}>
+                    <AlertTriangle size={14} aria-hidden="true" /> Risk {risk}/100
+                  </span>
+                </div>
+                {d.reasons?.length ? (
+                  <ul className="adm-deal-reasons">
+                    {d.reasons.map(x => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="adm-deal-parties">
+                  <Party role="Buyer" p={d.buyer} />
+                  <Party role="Seller" p={d.seller} />
+                </div>
+                <div className="adm-amb-actions">
+                  <button type="button" className="vd-btn vd-btn-lime" onClick={() => approve(d)}>
+                    <Check size={15} aria-hidden="true" /> Real deal: release points
+                  </button>
+                  <button type="button" className="vd-btn vd-btn-outline" onClick={() => { setStrike(false); setRejecting(d); }}>
+                    Not enough proof
+                  </button>
+                  <button type="button" className="vd-btn vd-btn-danger" onClick={() => { setStrike(true); setRejecting(d); }}>
+                    <X size={15} aria-hidden="true" /> Fake deal
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {rejecting && (
+        <ReasonDialog
+          title={`Reject “${rejecting.about_title}”?`}
+          text={`No points are given. Both people see your message.${strike ? ' Each gets a strike: 3 strikes stop them earning points.' : ''}`}
+          defaultReason={
+            strike
+              ? 'This deal looks fake, so no points were given and your account got a strike. Three strikes stop you earning points.'
+              : 'We could not confirm this deal from the proof sent, so no points were given.'
+          }
+          confirmLabel={strike ? 'Reject and give strikes' : 'Reject'}
+          fieldLabel="Message to both people"
+          danger
+          onCancel={() => setRejecting(null)}
+          onConfirm={async note => {
+            try {
+              await adminPointsApi.rejectDeal(rejecting.id, { note, strike });
+              drop(rejecting.id);
+              onToast('Rejected. No points were given.', 'success');
+              setRejecting(null);
+            } catch (err: any) {
+              onToast(err?.message || 'Could not save. Try again.', 'error');
+            }
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+/* ---------- Limits and value ---------- */
+
+const Settings: React.FC<Props> = ({ onToast }) => {
+  const [s, setS] = useState<PointsSettings | null | 'missing'>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    adminPointsApi
+      .settings()
+      .then(r => setS(r || {}))
+      .catch(() => setS('missing'));
+  }, []);
+
+  if (s === null || s === 'missing') return null;
+
+  const n = (v: unknown) => (v === '' || v === null || v === undefined ? null : Math.max(0, Math.trunc(Number(v))));
+  const field = (key: keyof PointsSettings) => ({
+    value: (s[key] ?? '') as any,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [key]: e.target.value as any }),
+  });
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const body: PointsSettings = {
+        daily_cap: n(s.daily_cap),
+        weekly_cap: n(s.weekly_cap),
+        monthly_cap: n(s.monthly_cap),
+        streak_protection_per_month: n(s.streak_protection_per_month) ?? 0,
+        value_note: (s.value_note || '').trim(),
+      };
+      await adminPointsApi.saveSettings(body);
+      setS(body);
+      onToast('Points settings saved.', 'success');
+    } catch (err: any) {
+      onToast(err?.message || 'Could not save. Try again.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="vd-card adm-pts-section" aria-labelledby="adm-pts-settings">
+      <h2 id="adm-pts-settings">Limits and value</h2>
+      <p className="adm-amb-muted">Limits cover everyday and game points. Deals and invites are not counted. Leave a box empty for no limit.</p>
+      <form className="adm-amb-approve" onSubmit={save}>
+        <label>
+          <span>Per day (CP)</span>
+          <input type="number" min={0} inputMode="numeric" placeholder="No limit" {...field('daily_cap')} />
+        </label>
+        <label>
+          <span>Per week (CP)</span>
+          <input type="number" min={0} inputMode="numeric" placeholder="No limit" {...field('weekly_cap')} />
+        </label>
+        <label>
+          <span>Per month (CP)</span>
+          <input type="number" min={0} inputMode="numeric" placeholder="No limit" {...field('monthly_cap')} />
+        </label>
+        <label>
+          <span>Streak savers a month</span>
+          <input type="number" min={0} max={5} inputMode="numeric" {...field('streak_protection_per_month')} />
+        </label>
+        <label className="adm-pts-full">
+          <span>What a point is worth (users see this)</span>
+          <input maxLength={80} placeholder="e.g. 100 CP = ₦10 in marketplace credit" {...field('value_note')} />
+        </label>
+        <div className="adm-amb-actions">
+          <button type="submit" className="vd-btn vd-btn-lime" disabled={busy}>
+            <Save size={15} aria-hidden="true" /> {busy ? 'Saving…' : 'Save settings'}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 };
 
@@ -329,6 +569,8 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
         </div>
       </div>
 
+      <SponsoredOffers onToast={onToast} onApproved={r => setRows(prev => [...(prev || []), r])} />
+
       {adding && (
         <form className="vd-card adm-amb-approve adm-pts-section" onSubmit={add}>
           <label className="adm-pts-grow">
@@ -396,7 +638,7 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
                   <td>
                     <b>{r.title}</b>
                     <small>
-                      {[r.kind && r.kind.charAt(0) + r.kind.slice(1).toLowerCase(), r.min_level && `from ${r.min_level.toLowerCase()}`, r.available === false && 'hidden']
+                      {[r.kind && r.kind.charAt(0) + r.kind.slice(1).toLowerCase(), r.sponsor_name && `by ${r.sponsor_name}`, r.min_level && `from ${r.min_level.toLowerCase()}`, r.available === false && 'hidden']
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
@@ -447,6 +689,92 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
         </div>
       )}
     </>
+  );
+};
+
+/* Offers from vendors waiting for a check */
+const SponsoredOffers: React.FC<Props & { onApproved: (r: Reward) => void }> = ({ onToast, onApproved }) => {
+  const [rows, setRows] = useState<SponsoredReward[] | null>(null);
+  const [costs, setCosts] = useState<Record<string, string>>({});
+  const [declining, setDeclining] = useState<SponsoredReward | null>(null);
+
+  useEffect(() => {
+    adminPointsApi
+      .sponsored('PENDING')
+      .then(setRows)
+      .catch(() => setRows([]));
+  }, []);
+
+  if (!rows || rows.length === 0) return null;
+  const drop = (id: string) => setRows(prev => (prev || []).filter(x => x.id !== id));
+
+  const approve = async (o: SponsoredReward) => {
+    const cost = Math.trunc(Number(costs[o.id] ?? o.cost));
+    if (!(cost > 0)) return onToast('Set a cost in points.', 'error');
+    try {
+      await adminPointsApi.approveSponsored(o.id, cost);
+      drop(o.id);
+      onApproved({ id: `s-${o.id}`, title: o.title, description: o.description, cost, kind: 'VOUCHER', stock: o.stock ?? null, available: true, sponsor_name: o.provider_name });
+      onToast(`${o.title} from ${o.provider_name || 'the vendor'} is live.`, 'success');
+    } catch (err: any) {
+      onToast(err?.message || 'Could not approve. Try again.', 'error');
+    }
+  };
+
+  return (
+    <section className="vd-card adm-pts-section" aria-labelledby="adm-pts-spons">
+      <h2 id="adm-pts-spons">
+        <Store size={17} aria-hidden="true" /> Offers from vendors ({rows.length})
+      </h2>
+      <p className="adm-amb-muted">The vendor pays for these. Check the offer is real and fair before it goes live.</p>
+      <ul className="adm-pts-spons">
+        {rows.map(o => (
+          <li key={o.id}>
+            <div>
+              <b>{o.title}</b>
+              <small>
+                {o.provider_name || 'Vendor'}
+                {typeof o.stock === 'number' ? ` · ${o.stock} to give` : ''}
+                {o.created_at ? ` · ${shortDate(o.created_at)}` : ''}
+              </small>
+              {o.description && <span>{o.description}</span>}
+            </div>
+            <label className="adm-pts-cost">
+              <span>Cost (CP)</span>
+              <input type="number" min={1} inputMode="numeric" value={costs[o.id] ?? String(o.cost)} onChange={e => setCosts(c => ({ ...c, [o.id]: e.target.value }))} />
+            </label>
+            <div className="adm-amb-actions">
+              <button type="button" className="vd-btn vd-btn-lime" onClick={() => approve(o)}>
+                <Check size={15} aria-hidden="true" /> Put live
+              </button>
+              <button type="button" className="vd-btn vd-btn-outline" onClick={() => setDeclining(o)}>
+                Decline
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {declining && (
+        <ReasonDialog
+          title={`Decline ${declining.title}?`}
+          text={`${declining.provider_name || 'The vendor'} sees your message.`}
+          defaultReason="Thanks for the offer. Please make the terms clearer (what it covers, how long it lasts) and send it again."
+          confirmLabel="Decline"
+          fieldLabel="Message to the vendor"
+          onCancel={() => setDeclining(null)}
+          onConfirm={async note => {
+            try {
+              await adminPointsApi.declineSponsored(declining.id, note);
+              drop(declining.id);
+              onToast('Declined. The vendor can see why.', 'success');
+              setDeclining(null);
+            } catch (err: any) {
+              onToast(err?.message || 'Could not save. Try again.', 'error');
+            }
+          }}
+        />
+      )}
+    </section>
   );
 };
 
