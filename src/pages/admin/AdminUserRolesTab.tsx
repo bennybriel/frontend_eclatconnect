@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Hourglass, Mail, Phone, RefreshCw, Search, Users } from 'lucide-react';
+import { CheckCircle2, Hourglass, Mail, Phone, RefreshCw, Search, UserCheck, Users } from 'lucide-react';
 import { User, Role } from '../../types';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
@@ -32,6 +32,19 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   const [assigningUserId, setAssigningUserId] = useState<string | null>(null);
   const [pendingRole, setPendingRole] = useState<{ user: User; role: Role } | null>(null);
   const [limit, setLimit] = useState(50);
+  // Activating by hand: only after the admin has phoned the person and confirmed they signed up
+  const [toActivate, setToActivate] = useState<User | null>(null);
+
+  const handleActivate = async (u: User) => {
+    try {
+      const r: any = await request(`/admin/users/${encodeURIComponent(u.id)}/activate`, 'POST');
+      onToast(r?.message || `${u.name || u.email}'s account is now active. They can sign in.`, 'success');
+      setToActivate(null);
+      onRefresh();
+    } catch (err: any) {
+      onToast(err?.message || 'Could not activate this account.', 'error');
+    }
+  };
 
   const handleRoleChange = async (userId: string, newRoleId: string) => {
     if (!newRoleId) return;
@@ -147,9 +160,14 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                     </td>
                     <td data-label="Email activation">
                       {u.activated === false ? (
-                        <span className="adm-pill is-pending">
-                          <Hourglass size={12} aria-hidden="true" /> Not activated
-                        </span>
+                        <div className="adm-activate">
+                          <span className="adm-pill is-pending">
+                            <Hourglass size={12} aria-hidden="true" /> Not activated
+                          </span>
+                          <button type="button" className="vd-btn vd-btn-outline adm-activate-btn" onClick={() => setToActivate(u)}>
+                            <UserCheck size={14} aria-hidden="true" /> Activate
+                          </button>
+                        </div>
                       ) : (
                         <span className="adm-pill is-approved">
                           <CheckCircle2 size={12} aria-hidden="true" /> Activated
@@ -191,6 +209,17 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
             </div>
           )}
         </div>
+      )}
+
+      {toActivate && (
+        <ConfirmDialog
+          title={`Activate ${toActivate.name || toActivate.email}'s account?`}
+          text={`Only do this after you have called ${toActivate.phone || 'them'} and they confirmed that they signed up with ${toActivate.email}. Activating lets them sign in without the confirmation email, and it is saved in the audit log.`}
+          confirmLabel="I called them, activate"
+          tone="royal"
+          onConfirm={() => handleActivate(toActivate)}
+          onCancel={() => setToActivate(null)}
+        />
       )}
 
       {pendingRole && (

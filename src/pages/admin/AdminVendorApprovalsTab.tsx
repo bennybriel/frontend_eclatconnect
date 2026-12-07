@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
@@ -45,6 +45,19 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
       onToast(err.message, 'error');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const [deadlineOpen, setDeadlineOpen] = useState(false);
+  const runDeadlineCheck = async () => {
+    try {
+      const r: any = await request('/admin/providers/run-deadline-check', 'POST');
+      const parts = r && typeof r === 'object' ? Object.entries(r).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${v} ${k.replace(/_/g, ' ')}`) : [];
+      onToast(r?.message || (parts.length ? `Deadline check done: ${parts.join(', ')}.` : 'Deadline check done.'), 'success');
+      setDeadlineOpen(false);
+      onRefresh();
+    } catch (err: any) {
+      onToast(err?.message || 'Could not run the deadline check.', 'error');
     }
   };
 
@@ -167,8 +180,22 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             </div>
           )}
           {onQuery && <AdmSearch value={query} onChange={onQuery} placeholder="Search name, category, area or phone" icon={<Search size={16} aria-hidden="true" />} />}
+          <button type="button" className="vd-btn vd-btn-outline" onClick={() => setDeadlineOpen(true)} title="Send onboarding reminders now and suspend profiles past 14 days">
+            <AlarmClock size={15} aria-hidden="true" /> Run deadline check
+          </button>
         </div>
       </div>
+
+      {deadlineOpen && (
+        <ConfirmDialog
+          title="Run the 14-day deadline check now?"
+          text="This sends the day 3, 7 and 10 reminders and the day 13 final warnings to vendors and artisans with incomplete profiles, and suspends incomplete profiles older than 14 days. The daily job does this anyway; run it now only if you need it today."
+          confirmLabel="Run it now"
+          tone="danger"
+          onConfirm={runDeadlineCheck}
+          onCancel={() => setDeadlineOpen(false)}
+        />
+      )}
 
       {shown.length === 0 ? (
         <section className="vd-card adm-soon">

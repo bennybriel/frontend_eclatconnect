@@ -350,6 +350,10 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (err?.status === 404 || err?.status === 405 || err?.status === 501) {
         setAvailable(false);
         unavailableUntil.current = Date.now() + 5 * 60000;
+      } else if (err?.status === 401 || err?.status === 403) {
+        // Refused for this account (or calls not set up for it yet): ask again in 5 minutes,
+        // not every 3 seconds
+        unavailableUntil.current = Date.now() + 5 * 60000;
       }
       return;
     }

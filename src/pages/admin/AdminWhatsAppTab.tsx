@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -155,6 +155,7 @@ export const AdminWhatsAppTab: React.FC<AdminWhatsAppTabProps> = ({
 
   return (
     <div className="adm-stack">
+      <WhatsAppStats />
       {/* Header Controls & KPI Metrics */}
       <div className="adm-toolbar">
         <div className="vd-seg" role="tablist" aria-label="Direction">
@@ -517,6 +518,48 @@ export const AdminWhatsAppTab: React.FC<AdminWhatsAppTabProps> = ({
           )}
         </>
       )}
+    </div>
+  );
+};
+
+/* Totals from GET /admin/whatsapp/stats: messages in, messages out and alert clicks.
+   Shows whatever counts the server sends, labelled in plain words. */
+const STAT_LABEL: Record<string, string> = {
+  inbound: 'Messages received',
+  inbound_count: 'Messages received',
+  outbound: 'Messages sent',
+  outbound_count: 'Messages sent',
+  lead_click: 'Clicks from alerts',
+  lead_clicks: 'Clicks from alerts',
+  lead_click_count: 'Clicks from alerts',
+  total: 'Total',
+  total_count: 'Total',
+};
+
+const WhatsAppStats: React.FC = () => {
+  const [stats, setStats] = useState<[string, number][] | null>(null);
+  useEffect(() => {
+    let live = true;
+    request('/admin/whatsapp/stats')
+      .then((r: any) => {
+        const src = r && typeof r === 'object' ? (r.stats && typeof r.stats === 'object' ? r.stats : r) : {};
+        const rows = Object.entries(src).filter(([, v]) => typeof v === 'number') as [string, number][];
+        if (live) setStats(rows);
+      })
+      .catch(() => live && setStats([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!stats || stats.length === 0) return null;
+  return (
+    <div className="adm-wa-stats" aria-label="WhatsApp totals">
+      {stats.map(([k, v]) => (
+        <div key={k} className="vd-card adm-wa-stat">
+          <strong>{v.toLocaleString('en-NG')}</strong>
+          <span>{STAT_LABEL[k.toLowerCase()] || k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())}</span>
+        </div>
+      ))}
     </div>
   );
 };
