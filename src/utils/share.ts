@@ -1,10 +1,17 @@
-import { buildUrl, pathFor, sectionPageFor } from '../routing';
+import { buildUrl, listingPath, pathFor, sectionPageFor, shopPath } from '../routing';
+import { isRequestItem } from './trust';
 
-/** The public address of a listing, e.g. https://…/businesses?open=<id> (see routing.ts) */
-export const listingUrl = (item: any): string => {
-  const path = buildUrl(pathFor(sectionPageFor(item)), { open: item?.id != null ? String(item.id) : undefined });
-  return `${window.location.origin}${path}`;
+/** The page address of an item: /shop/<id> for a business or artisan, /listing/<id> for a
+   product, service or project, and the section with ?open=<id> for requests and pre-owned sales */
+export const itemPath = (item: any): string => {
+  if (item?.id == null) return pathFor(sectionPageFor(item));
+  if (item.type === 'BUSINESS' || item.type === 'PROFESSIONAL') return shopPath(item.id);
+  if (isRequestItem(item)) return buildUrl(pathFor(sectionPageFor(item)), { open: String(item.id) });
+  return listingPath(item.id);
 };
+
+/** The full public address of an item, to share */
+export const listingUrl = (item: any): string => `${window.location.origin}${itemPath(item)}`;
 
 const listingName = (item: any): string => item?.name || item?.title || 'this listing';
 

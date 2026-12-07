@@ -51,7 +51,7 @@ import { request } from '../api/client';
 import { ImageUpload } from '../components/ImageUpload';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
-import { ProviderOnboarding } from '../components/ProviderOnboarding';
+import { QuickShopSetup } from '../components/QuickShopSetup';
 import { SuspendedScreen } from './vendor/SuspendedScreen';
 import { WORKSPACE_TAB_KEY } from '../utils/access';
 import {
@@ -261,6 +261,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileCustomCategory, setProfileCustomCategory] = useState(primaryProvider?.custom_category || '');
   const [profileLocationId, setProfileLocationId] = useState(primaryProvider?.location_id || '');
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
+  const [profileCac, setProfileCac] = useState(primaryProvider?.cac_number || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // The profile usually arrives after this page opens (straight after sign-up, for one):
@@ -277,6 +278,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setProfileCustomCategory(primaryProvider.custom_category || '');
     setProfileLocationId(primaryProvider.location_id || '');
     setProfileImageUrl(primaryProvider.image_url || '');
+    setProfileCac(primaryProvider.cac_number || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryProvider?.id]);
 
@@ -561,6 +563,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       onToast('Store name is required', 'error');
       return;
     }
+    const cac = profileCac.trim().toUpperCase().replace(/\s+/g, '');
+    if (cac && !/^(RC|BN|IT|LP|LLP)?\d{4,8}$/.test(cac)) {
+      onToast('Check the CAC number. It looks like RC1234567 or BN1234567.', 'error');
+      return;
+    }
 
     setIsSavingProfile(true);
     try {
@@ -575,6 +582,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         custom_category: profileCustomCategory.trim() || undefined,
         location_id: profileLocationId || undefined,
         image_url: profileImageUrl || undefined,
+        cac_number: cac || undefined,
       });
 
       onToast(draft ? 'Saved. Your checklist is updated.' : 'Your profile is updated.', 'success');
@@ -605,34 +613,19 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const matchingLeadCount = leadPool.filter(isMatchingLead).length;
   const openRequests = onlyMatchingLeads ? leadPool.filter(isMatchingLead) : leadPool;
 
-  // A vendor or artisan who has not yet created a provider profile: their own onboarding
+  // A vendor or artisan whose shop does not exist yet: create it from the details they gave at
+  // sign-up and open the dashboard (one short screen only if those details are missing)
   if (!primaryProvider) {
-    const isArtisanUser = user?.role === 'ARTISAN';
     if (!user) return null;
     return (
-      <section className="fl po-page-wrap" aria-label={isArtisanUser ? 'Set up your artisan profile' : 'Set up your shop'}>
-        <aside className="po-page-side">
-          <EclatLogo light={true} size={34} />
-          <span className={`po-role${isArtisanUser ? ' is-artisan' : ''}`}>{isArtisanUser ? <Wrench size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}{isArtisanUser ? 'Artisan dashboard' : 'Vendor dashboard'}</span>
-          <h1>{isArtisanUser ? 'Your artisan dashboard opens once your profile is set up.' : 'Your vendor dashboard opens once your shop is set up.'}</h1>
-          <p>
-            {isArtisanUser
-              ? 'It takes about 3 minutes. Then you can list services, show past work and reply to customer requests.'
-              : 'It takes about 3 minutes. Then you can list products, sell used items and reply to customer requests.'}
-          </p>
-        </aside>
-        <div className="po-page-card">
-          <ProviderOnboarding
-            user={user}
-            role={isArtisanUser ? 'ARTISAN' : 'VENDOR'}
-            variant="page"
-            categories={categories}
-            locations={locations}
-            onSubmitted={onRefresh}
-            onDone={target => (target === 'Home' ? onNavigate('Home') : onRefresh())}
-          />
-        </div>
-      </section>
+      <QuickShopSetup
+        user={user}
+        role={user.role === 'ARTISAN' ? 'ARTISAN' : 'VENDOR'}
+        categories={categories}
+        onCreated={onRefresh}
+        onNavigate={onNavigate}
+        onToast={onToast}
+      />
     );
   }
 
@@ -1444,6 +1437,27 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-loc">Address or directions</label>
                 <input id="vd-p-loc" className="vd-input" value={profileLocation} onChange={e => setProfileLocation(e.target.value)} />
+              </div>
+
+              <h2 className="vd-form-section">Business registration</h2>
+              <div className="vd-field">
+                <label className="vd-label" htmlFor="vd-p-cac">
+                  CAC registration number <span className="vd-label-note">Optional</span>
+                </label>
+                <input
+                  id="vd-p-cac"
+                  className="vd-input"
+                  placeholder={isArtisan ? 'e.g. BN1234567' : 'e.g. RC1234567 or BN1234567'}
+                  value={profileCac}
+                  onChange={e => setProfileCac(e.target.value.toUpperCase())}
+                  maxLength={12}
+                  autoComplete="off"
+                />
+                <p className="vd-hint">
+                  {primaryProvider?.cac_verified
+                    ? 'Checked by our team. Customers see "CAC registered" on your shop.'
+                    : 'Registered with the Corporate Affairs Commission? Add your RC or BN number. Once our team checks it, customers see "CAC registered" on your shop.'}
+                </p>
               </div>
 
               <h2 className="vd-form-section">{isArtisan ? 'Your photo' : 'Shop photo or logo'} {needMark('photo')}</h2>

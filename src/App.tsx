@@ -7,6 +7,7 @@ import { Category, Location, Provider, Listing, ServiceRequest, RequestResponse,
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { AppPrompt } from './components/AppPrompt';
 import { Toast, ToastNotice } from './components/Toast';
 import { SignInPromptModal } from './components/SignInPromptModal';
 
@@ -18,11 +19,13 @@ import { PostRequestPage, RETURN_TO_KEY } from './pages/PostRequestPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SignInGate } from './components/SignInGate';
 import { Access, WORKSPACE_TAB_KEY, accessFor, homeFor, roleOf } from './utils/access';
-import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, pageFor, pathFor, sectionPageFor, titleFor } from './routing';
+import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, isDynamicPage, pageFor, pathFor, sectionPageFor, titleFor } from './routing';
 import { recordRecent } from './utils/recent';
 
 // Modals
 import { ListingDetailsModal } from './pages/ListingDetailsModal';
+import { ShopPage } from './pages/ShopPage';
+import { ListingPage } from './pages/ListingPage';
 import { useChat } from './chat/ChatContext';
 import { RespondModal } from './pages/RespondModal';
 import { ReportModal } from './pages/ReportModal';
@@ -43,6 +46,7 @@ const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage')
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const BecomeProviderPage = lazy(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
 const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
+const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage').then(m => ({ default: m.AmbassadorPage })));
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
 export const App: React.FC = () => {
@@ -50,6 +54,8 @@ export const App: React.FC = () => {
 
   // The page comes from the address bar (see routing.ts), so links, refresh and Back all work
   const [page, setPage] = useState<string>(() => pageFor(window.location.pathname));
+  // The address itself, so /listing/a -> /listing/b (same page, new id) shows the new item
+  const [pathKey, setPathKey] = useState<string>(window.location.pathname);
 
   // Global taxonomy & data
   const [categories, setCategories] = useState<Category[]>([]);
@@ -340,6 +346,7 @@ export const App: React.FC = () => {
     const handlePopState = () => {
       const nextPage = pageFor(window.location.pathname);
       setPage(nextPage);
+      setPathKey(window.location.pathname);
       if (FILTER_PAGES.includes(nextPage)) {
         const f = filtersFrom(window.location.search);
         setQ(f.q);
@@ -357,7 +364,7 @@ export const App: React.FC = () => {
   // Older or alternative addresses (/privacy, /login, /professionals...) switch to the official one,
   // so every page has exactly one address
   useEffect(() => {
-    if (page === NOT_FOUND) return;
+    if (page === NOT_FOUND || isDynamicPage(page)) return;
     const official = pathFor(page);
     if (window.location.pathname !== official) {
       window.history.replaceState(window.history.state, '', official + window.location.search);
@@ -368,6 +375,8 @@ export const App: React.FC = () => {
 
   // The browser tab names the page, e.g. "Artisans · ECLAT CONNECT"
   useEffect(() => {
+    // Shop and listing pages name the tab after the shop or item themselves
+    if (isDynamicPage(page)) return;
     document.title = titleFor(page);
   }, [page]);
 
@@ -430,8 +439,11 @@ export const App: React.FC = () => {
   /** Shows a page and puts its address in the address bar (see routing.ts) */
   const handleNavigate = (targetPage: string, options: { replace?: boolean } = {}) => {
     setSelectedItem(null);
-    setPage(targetPage);
-    const url = pathFor(targetPage);
+    // A path such as /shop/<id> or /listing/<id> opens that page directly
+    const isPath = targetPage.startsWith('/');
+    setPage(isPath ? pageFor(targetPage) : targetPage);
+    const url = isPath ? targetPage : pathFor(targetPage);
+    setPathKey(url.split('?')[0]);
     if (url !== window.location.pathname + window.location.search) {
       if (options.replace) window.history.replaceState(null, '', url);
       else window.history.pushState(null, '', url);
@@ -635,6 +647,9 @@ export const App: React.FC = () => {
           />
         )}
 
+        {/* Ambassador programme: landing and application, or the ambassador's own dashboard */}
+        {shownPage === 'Ambassador' && <AmbassadorPage onNavigate={handleNavigate} onToast={showToast} />}
+
         {/* 6b. My Customer Reviews */}
         {shownPage === 'My Reviews' && (
           <MyReviewsPage
@@ -789,6 +804,18 @@ export const App: React.FC = () => {
         {shownPage === 'Terms of Service' && (
           <TermsOfServicePage onNavigate={handleNavigate} />
         )}
+        {shownPage === 'Shop' && <ShopPage key={pathKey} onNavigate={handleNavigate} onToast={showToast} onReport={item => setReportingItem(item)} />}
+        {shownPage === 'Listing' && (
+          <ListingPage
+            key={pathKey}
+            onNavigate={handleNavigate}
+            onToast={showToast}
+            onReport={item => setReportingItem(item)}
+            isFavorite={itemId => Boolean(favoritesMap[itemId])}
+            onToggleFavorite={handleToggleFavorite}
+          />
+        )}
+
         {shownPage === NOT_FOUND && <NotFoundPage onNavigate={handleNavigate} />}
         </Suspense>
       </main>
@@ -808,8 +835,11 @@ export const App: React.FC = () => {
           }}
           onToast={showToast}
           onNavigate={(target: string) => {
-            closeItem();
-            handleNavigate(target);
+            // Leave the pop-up for another page: replace its history entry rather than stepping
+            // back first, so Back from the new page returns to the list
+            const fromModal = !!window.history.state?.eclatModal;
+            setSelectedItem(null);
+            handleNavigate(target, { replace: fromModal });
           }}
         />
       )}
@@ -872,6 +902,9 @@ export const App: React.FC = () => {
 
       {/* Docked Mobile Bottom Navigation Bar (Visible on mobile viewports) */}
       {!isPortalPage && <MobileBottomNav currentPage={page} onNavigate={handleNavigate} />}
+
+      {/* Install the app / turn on message alerts */}
+      <AppPrompt onToast={showToast} />
     </>
   );
 };

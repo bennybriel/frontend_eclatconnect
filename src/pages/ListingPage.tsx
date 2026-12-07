@@ -1,0 +1,323 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
+import { request } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { ChatCta } from '../chat/ChatCta';
+import { AvailabilityBadge } from '../components/AvailabilityBadge';
+import { listingPath, routeId, shopPath } from '../routing';
+import { copyText, listingUrl, shareListing, whatsappShareUrl } from '../utils/share';
+import { naira, timeAgo } from '../utils/time';
+import { firstPhoto, listOf, photosOf } from './shopShared';
+import '../styles/shop.css';
+
+/* A listing's own page, /listing/<id>: a product, service or past work, with the seller, chat and
+   call, and more from the same shop. From the backend's public data:
+     GET /public/listings          the listing (by id) and others from the shop or category
+     GET /public/providers/{id}    the seller */
+
+interface Props {
+  onNavigate: (page: string) => void;
+  onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
+  onReport: (item: any) => void;
+  isFavorite?: (id: string) => boolean;
+  onToggleFavorite?: (item: any) => void;
+}
+
+const KIND_LABEL: Record<string, string> = { PRODUCT: 'Product', SERVICE: 'Service', PROJECT: 'Past work' };
+
+export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, isFavorite, onToggleFavorite }) => {
+  const { user } = useAuth();
+  const id = routeId();
+  const [item, setItem] = useState<any | null>(null);
+  const [all, setAll] = useState<any[]>([]);
+  const [shop, setShop] = useState<any | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [photo, setPhoto] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setState('loading');
+    setPhoto(0);
+    (async () => {
+      try {
+        const list = listOf(await request<any>('/public/listings'));
+        const found = list.find(l => String(l.id) === id);
+        if (!live) return;
+        setAll(list);
+        if (!found) {
+          setState('missing');
+          return;
+        }
+        setItem(found);
+        setState('ready');
+        if (found.provider_id) {
+          const raw = await request<any>(`/public/providers/${encodeURIComponent(found.provider_id)}`).catch(() => null);
+          if (live && raw) setShop(raw.provider || raw);
+        }
+      } catch {
+        if (live) setState('error');
+      }
+    })();
+    window.scrollTo({ top: 0 });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!item) return;
+    const price = Number(item.price);
+    document.title = `${item.name || item.title}${price > 0 ? ` · ${naira(price)}` : ''} · ECLAT CONNECT`;
+    const meta = document.querySelector('meta[name="description"]');
+    meta?.setAttribute('content', (item.description || `${item.name} on ECLAT CONNECT, the LAUTECH and Ogbomoso marketplace.`).slice(0, 155));
+  }, [item]);
+
+  const photos = useMemo(() => (item ? photosOf(item) : []), [item]);
+  const step = (d: number) => setPhoto(p => (p + d + photos.length) % photos.length);
+  const touch = useRef<number | null>(null);
+
+  const fromShop = useMemo(() => (item ? all.filter(l => l.provider_id && String(l.provider_id) === String(item.provider_id) && l.id !== item.id).slice(0, 8) : []), [all, item]);
+  const similar = useMemo(
+    () =>
+      item
+        ? all
+            .filter(l => l.id !== item.id && String(l.provider_id) !== String(item.provider_id) && ((item.category_id && l.category_id === item.category_id) || l.kind === item.kind))
+            .slice(0, 8)
+        : [],
+    [all, item]
+  );
+
+  const share = async () => {
+    const r = await shareListing(item);
+    if (r === 'copied') onToast('Link copied. Paste it anywhere to share.', 'success');
+    if (r === 'failed') onToast('Could not share from this browser.', 'error');
+  };
+  const copy = async () => onToast((await copyText(listingUrl(item))) ? 'Link copied.' : 'Could not copy the link.', 'info');
+  const go = (e: React.MouseEvent, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(path);
+  };
+
+  if (state === 'loading') {
+    return (
+      <section className="sp lp" aria-busy="true">
+        <div className="lp-top">
+          <div className="lp-gallery sp-skeleton" />
+          <div className="sp-skeleton" style={{ height: 320, borderRadius: 20 }} />
+        </div>
+      </section>
+    );
+  }
+
+  if (state !== 'ready' || !item) {
+    return (
+      <section className="sp sp-empty">
+        <span className="sp-empty-icon" aria-hidden="true">
+          <Package size={32} />
+        </span>
+        <h1>{state === 'missing' ? 'This listing is no longer available' : 'We could not load this listing'}</h1>
+        <p>{state === 'missing' ? 'It may have been sold or removed.' : 'Please check your connection and try again.'}</p>
+        <button type="button" className="sp-btn sp-btn-royal" onClick={() => onNavigate('Products')}>
+          Browse products
+        </button>
+      </section>
+    );
+  }
+
+  const price = Number(item.price);
+  const isMine = !!user && (item.owner_id === user.id || shop?.owner_id === user.id);
+  const area = item.location_area || item.location || shop?.location_area;
+  const category = item.category_name || item.category || item.custom_category;
+  const saved = isFavorite ? isFavorite(String(item.id)) : false;
+  const sellerName = shop?.name || item.provider_name;
+  const sellerPhoto = shop?.image_url || firstPhoto(shop?.images);
+
+  const Card: React.FC<{ l: any }> = ({ l }) => {
+    const img = l.image_url || firstPhoto(l.images);
+    const p = Number(l.price);
+    return (
+      <li className="sp-card">
+        <a className="sp-card-link" href={listingPath(l.id)} onClick={e => go(e, listingPath(l.id))}>
+          <span className="sp-card-img">{img ? <img src={img} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}</span>
+          <span className="sp-card-body">
+            <strong>{l.name || l.title}</strong>
+            <span className="sp-card-price">{p > 0 ? naira(p) : 'Price on request'}</span>
+            {l.provider_name && <span className="sp-card-by">{l.provider_name}</span>}
+          </span>
+        </a>
+      </li>
+    );
+  };
+
+  return (
+    <section className="sp lp" aria-labelledby="lp-name">
+      <button type="button" className="sp-back" onClick={() => (window.history.length > 1 ? window.history.back() : onNavigate('Products'))}>
+        <ArrowLeft size={16} aria-hidden="true" /> Back
+      </button>
+
+      <div className="lp-top">
+        {/* ---------- Photos ---------- */}
+        <div
+          className={`lp-gallery${photos.length ? '' : ' is-empty'}`}
+          onTouchStart={e => (touch.current = e.touches[0].clientX)}
+          onTouchEnd={e => {
+            if (touch.current == null || photos.length < 2) return;
+            const dx = e.changedTouches[0].clientX - touch.current;
+            if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+            touch.current = null;
+          }}
+        >
+          {photos.length ? (
+            <img src={photos[photo]} alt={`${item.name}, photo ${photo + 1} of ${photos.length}`} />
+          ) : (
+            <span className="lp-noimg">
+              <Package size={46} aria-hidden="true" />
+              No photo yet
+            </span>
+          )}
+          {photos.length > 1 && (
+            <>
+              <button type="button" className="lp-nav is-prev" onClick={() => step(-1)} aria-label="Previous photo">
+                <ChevronLeft size={22} />
+              </button>
+              <button type="button" className="lp-nav is-next" onClick={() => step(1)} aria-label="Next photo">
+                <ChevronRight size={22} />
+              </button>
+              <div className="lp-thumbs" role="tablist" aria-label="Photos">
+                {photos.map((src, i) => (
+                  <button key={src} type="button" role="tab" aria-selected={i === photo} className={i === photo ? 'is-on' : ''} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}>
+                    <img src={src} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* ---------- Details ---------- */}
+        <div className="lp-info">
+          <div className="lp-tags">
+            {item.kind && <span className="sp-type">{KIND_LABEL[item.kind] || item.kind}</span>}
+            {item.availability_status && <AvailabilityBadge status={item.availability_status} />}
+          </div>
+          <h1 id="lp-name">{item.name || item.title}</h1>
+          <p className="lp-price">{price > 0 ? naira(price) : 'Price on request'}</p>
+          <ul className="sp-facts">
+            {category && (
+              <li>
+                <Tag size={15} aria-hidden="true" /> {category}
+              </li>
+            )}
+            {area && (
+              <li>
+                <MapPin size={15} aria-hidden="true" /> {area}
+              </li>
+            )}
+            {item.created_at && (
+              <li>
+                <Clock size={15} aria-hidden="true" /> Posted {timeAgo(item.created_at)}
+              </li>
+            )}
+          </ul>
+
+          <div className="lp-cta">
+            {!isMine && <ChatCta item={item} variant="full" onToast={onToast} />}
+            <div className="sp-share">
+              {onToggleFavorite && (
+                <button type="button" className={`sp-btn sp-btn-ghost${saved ? ' is-saved' : ''}`} onClick={() => onToggleFavorite(item)} aria-pressed={saved}>
+                  <Heart size={16} aria-hidden="true" /> {saved ? 'Saved' : 'Save'}
+                </button>
+              )}
+              <button type="button" className="sp-btn sp-btn-ghost" onClick={share}>
+                <Share2 size={16} aria-hidden="true" /> Share
+              </button>
+              <button type="button" className="sp-btn sp-btn-ghost sp-icon" onClick={copy} aria-label="Copy the link" title="Copy link">
+                <Copy size={16} />
+              </button>
+              <a className="sp-btn sp-btn-ghost" href={whatsappShareUrl(item)} target="_blank" rel="noopener noreferrer">
+                Share on WhatsApp
+              </a>
+            </div>
+          </div>
+
+          {/* ---------- Seller ---------- */}
+          {item.provider_id && (
+            <a className="lp-seller" href={shopPath(item.provider_id)} onClick={e => go(e, shopPath(item.provider_id))}>
+              <span className="sp-avatar is-small">{sellerPhoto ? <img src={sellerPhoto} alt="" /> : <span>{(sellerName || 'E').charAt(0).toUpperCase()}</span>}</span>
+              <span className="lp-seller-text">
+                <small>Sold by</small>
+                <strong>
+                  {sellerName || 'View the seller'}
+                  {(shop?.verified || item.provider_verified) && <BadgeCheck size={16} className="sp-verified-icon" aria-label="Verified" />}
+                </strong>
+                <span>
+                  {shop?.avg_rating ? (
+                    <>
+                      <Star size={13} aria-hidden="true" className="sp-star" /> {Number(shop.avg_rating).toFixed(1)} ·{' '}
+                    </>
+                  ) : null}
+                  Visit the shop
+                </span>
+              </span>
+              <Store size={18} aria-hidden="true" className="lp-seller-icon" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="sp-layout">
+        <div className="sp-main">
+          {item.description && (
+            <section className="sp-section" aria-labelledby="lp-about">
+              <h2 id="lp-about">Details</h2>
+              <p className="sp-about">{item.description}</p>
+            </section>
+          )}
+
+          {fromShop.length > 0 && (
+            <section className="sp-section" aria-labelledby="lp-more">
+              <div className="sp-section-head">
+                <h2 id="lp-more">More from {sellerName || 'this shop'}</h2>
+                <a className="sp-link" href={shopPath(item.provider_id)} onClick={e => go(e, shopPath(item.provider_id))}>
+                  See the shop
+                </a>
+              </div>
+              <ul className="sp-grid">
+                {fromShop.map(l => (
+                  <Card key={l.id} l={l} />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {similar.length > 0 && (
+            <section className="sp-section" aria-labelledby="lp-similar">
+              <h2 id="lp-similar">Similar near you</h2>
+              <ul className="sp-grid">
+                {similar.map(l => (
+                  <Card key={l.id} l={l} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <aside className="sp-side">
+          <div className="sp-safe">
+            <ShieldCheck size={20} aria-hidden="true" />
+            <div>
+              <strong>Deal safely</strong>
+              <p>Chat in ECLAT CONNECT, meet in a public place, check the item before you pay, and never pay a deposit to a stranger.</p>
+            </div>
+          </div>
+          {!isMine && (
+            <button type="button" className="sp-report" onClick={() => onReport(item)}>
+              <Flag size={15} aria-hidden="true" /> Report this listing
+            </button>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+};

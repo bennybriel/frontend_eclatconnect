@@ -57,7 +57,7 @@ export const ChatCta: React.FC<ChatCtaProps> = ({ item, target, variant = 'compa
     <div className={`cta-chat is-${variant}`} onClick={e => e.stopPropagation()}>
       <button type="button" className="cta-chat-main" onClick={chat} disabled={busy} aria-busy={busy}>
         <MessageCircle size={variant === 'full' ? 19 : 16} strokeWidth={2.2} aria-hidden="true" />
-        {busy ? 'Opening chat…' : text}
+        <span className="cta-chat-text">{busy ? 'Opening chat…' : text}</span>
       </button>
       <button
         type="button"

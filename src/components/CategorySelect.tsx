@@ -29,8 +29,18 @@ export const getCategoriesForType = (categories: Category[], listingType: Listin
     return catType === listingType.toUpperCase();
   });
 
+  // One entry per name: "Electronics" may exist for ALL and for BUSINESS; keep the type's own one
+  const byName = new Map<string, Category>();
+  for (const c of filtered) {
+    const key = c.name.trim().toLowerCase();
+    const seen = byName.get(key);
+    const isGeneral = (c.target_type || 'ALL').toUpperCase() === 'ALL';
+    if (!seen || ((seen.target_type || 'ALL').toUpperCase() === 'ALL' && !isGeneral)) byName.set(key, c);
+  }
+  const unique = Array.from(byName.values());
+
   // Sort: standard alphabetically, with "Others" guaranteed at the very end
-  return filtered.sort((a, b) => {
+  return unique.sort((a, b) => {
     const isAOthers = a.name.trim().toLowerCase() === 'others';
     const isBOthers = b.name.trim().toLowerCase() === 'others';
     if (isAOthers) return 1;

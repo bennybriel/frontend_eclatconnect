@@ -14,6 +14,7 @@ import {
   FolderTree,
   Globe,
   KeyRound,
+  Crown,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -42,6 +43,7 @@ import { AdminReportsTab } from './AdminReportsTab';
 import { AdminChatReportsTab } from './AdminChatReportsTab';
 import { AdminContentTab } from './AdminContentTab';
 import { AdminEmailTemplatesTab } from './AdminEmailTemplatesTab';
+import { AdminAmbassadorsTab } from './AdminAmbassadorsTab';
 import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
@@ -81,6 +83,7 @@ export type AdminTab =
   | 'whatsapp'
   | 'messages'
   | 'reviews'
+  | 'ambassadors'
   | 'analytics';
 
 const TITLE: Record<AdminTab, string> = {
@@ -97,6 +100,7 @@ const TITLE: Record<AdminTab, string> = {
   whatsapp: 'WhatsApp',
   messages: 'Reported chats',
   reviews: 'Hide content',
+  ambassadors: 'Ambassadors',
   analytics: 'Analytics',
 };
 
@@ -113,6 +117,7 @@ const SUB: Partial<Record<AdminTab, string>> = {
   whatsapp: 'WhatsApp Cloud API messages and test tools.',
   reviews: 'Take listings, requests and reviews off the marketplace. Every action is saved in the audit log.',
   emails: 'Preview the emails the platform sends, and send yourself a test.',
+  ambassadors: 'Applications, ambassadors and their payouts, activation requests and the leaderboard.',
 };
 
 const VALID_TABS: AdminTab[] = [
@@ -129,6 +134,7 @@ const VALID_TABS: AdminTab[] = [
   'whatsapp',
   'messages',
   'reviews',
+  'ambassadors',
   'analytics',
 ];
 
@@ -317,6 +323,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <NavBtn t="reports" icon={<Flag size={19} />} label="Reports" count={openReports} alert />
           <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide content" />
           <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Reported chats" />
+          <NavBtn t="ambassadors" icon={<Crown size={19} />} label="Ambassadors" />
         </nav>
 
         <p className="vd-side-label">Marketplace</p>
@@ -461,6 +468,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               )}
               {tab === 'broadcasts' && <AdminBroadcastTab onToast={onToast} />}
               {tab === 'emails' && <AdminEmailTemplatesTab onToast={onToast} />}
+              {tab === 'ambassadors' && <AdminAmbassadorsTab onToast={onToast} />}
               {tab === 'reviews' && <AdminContentTab key={contentFocus?.id || 'all'} providers={providers} focus={contentFocus} onToast={onToast} />}
               {tab === 'whatsapp' && <AdminWhatsAppTab logs={whatsappLogs} onRefresh={onRefresh} onToast={onToast} />}
 

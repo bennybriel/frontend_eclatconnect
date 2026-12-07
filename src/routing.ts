@@ -52,7 +52,7 @@ const ROUTES: RouteDef[] = [
   { page: 'Sell Pre-owned Item', path: '/sell', title: 'Sell a pre-owned item' },
 
   // Account
-  { page: 'Auth', path: '/sign-in', aliases: ['/login', '/signin'], title: 'Sign in' },
+  { page: 'Auth', path: '/sign-in', aliases: ['/login', '/signin', '/join', '/sign-up', '/signup'], title: 'Sign in' },
   { page: 'Account', path: '/account', title: 'My account' },
   { page: 'My Requests', path: '/account/requests', title: 'My requests' },
   { page: 'Responses', path: '/account/offers', title: 'Offers on my requests' },
@@ -65,6 +65,9 @@ const ROUTES: RouteDef[] = [
   { page: 'Provider Application', path: '/list-your-business', title: 'List your business free' },
   { page: 'Vendor Workspace', path: '/workspace', aliases: ['/vendor'], title: 'My workspace' },
   { page: 'New Listing', path: '/workspace/new-listing', title: 'New listing' },
+
+  // Ambassador programme (not in the public menus: shared by link, and in the menu for ambassadors)
+  { page: 'Ambassador', path: '/ambassador', aliases: ['/ambassadors'], title: 'Ambassador programme' },
 
   // Admin
   { page: 'Admin', path: '/admin', title: 'Admin' },
@@ -97,16 +100,47 @@ const routeForPage = (page: string): RouteDef | undefined => {
 /** The address for a page name, e.g. 'Businesses' -> '/businesses' */
 export const pathFor = (page: string): string => routeForPage(page)?.path ?? '/';
 
+/* Pages with an id in their address: a shop (/shop/<id>) and a listing (/listing/<id>).
+   Each has its own shareable link, like a page of the shop's own website. */
+const DYNAMIC: { page: string; prefix: string; title: string }[] = [
+  { page: 'Shop', prefix: '/shop/', title: 'Shop' },
+  { page: 'Listing', prefix: '/listing/', title: 'Listing' },
+];
+
+/** True for pages whose address holds an id (they set their own tab title) */
+export const isDynamicPage = (page: string): boolean => DYNAMIC.some(d => d.page === page);
+
+/** /shop/<id> for a business or artisan */
+export const shopPath = (id: string | number): string => `/shop/${encodeURIComponent(String(id))}`;
+
+/** /listing/<id> for a product, service or project */
+export const listingPath = (id: string | number): string => `/listing/${encodeURIComponent(String(id))}`;
+
+/** The id in the current address, for /shop/<id> and /listing/<id> */
+export const routeId = (pathname: string = window.location.pathname): string => {
+  const d = DYNAMIC.find(x => pathname.toLowerCase().startsWith(x.prefix));
+  if (!d) return '';
+  try {
+    return decodeURIComponent(pathname.slice(d.prefix.length).replace(/\/+$/, ''));
+  } catch {
+    return pathname.slice(d.prefix.length).replace(/\/+$/, '');
+  }
+};
+
 /** The page name for an address, e.g. '/businesses' -> 'Businesses'; unknown addresses -> NOT_FOUND */
 export const pageFor = (pathname: string): string => {
   const p = normalisePath(pathname);
   const match = ROUTES.find(r => r.path === p || r.aliases?.includes(p));
-  return match ? match.page : NOT_FOUND;
+  if (match) return match.page;
+  const dynamic = DYNAMIC.find(d => p.startsWith(d.prefix) && p.length > d.prefix.length);
+  return dynamic ? dynamic.page : NOT_FOUND;
 };
 
 /** The browser tab title for a page */
 export const titleFor = (page: string): string => {
   if (page === NOT_FOUND) return `Page not found · ECLAT CONNECT`;
+  const dynamic = DYNAMIC.find(d => d.page === page);
+  if (dynamic) return `${dynamic.title} · ECLAT CONNECT`;
   const route = routeForPage(page);
   return route && route.title ? `${route.title} · ECLAT CONNECT` : SITE_TITLE;
 };

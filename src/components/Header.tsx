@@ -29,6 +29,8 @@ import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { MessageSquare } from 'lucide-react';
 import { EclatLogo } from './EclatLogo';
+import { useIsAmbassador } from '../ambassador/useIsAmbassador';
+import { Crown } from 'lucide-react';
 import './Header.css';
 
 export { EclatLogo };
@@ -57,6 +59,8 @@ const isSectionActive = (sectionId: string, currentPage: string) =>
 
 export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearch, unreadCount = 0 }) => {
   const { user, isAuthenticated, isAdmin, isVendor, logout } = useAuth();
+  // Ambassadors get their dashboard in the account menu; the programme is not in the public menus
+  const isAmbassador = useIsAmbassador();
   // In-app messages: shown once the backend has messaging
   const { available: chatLive, unread: chatUnread } = useChat();
   // Chat is the way buyers and sellers talk, so every signed-in user gets the Messages icon
@@ -300,6 +304,11 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                         <ShieldCheck size={18} aria-hidden="true" /> Admin console
                       </button>
                     )}
+                    {isAmbassador && (
+                      <button type="button" role="menuitem" className="nv-menu-item" onClick={() => go('Ambassador')}>
+                        <Crown size={18} aria-hidden="true" /> Ambassador dashboard
+                      </button>
+                    )}
                     <div className="nv-menu-divider" role="separator" />
                     <button type="button" role="menuitem" className="nv-menu-item nv-menu-danger" onClick={handleSignOut}>
                       <LogOut size={18} aria-hidden="true" /> Sign out
@@ -489,6 +498,13 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                       <li>
                         <button type="button" className="nv-drawer-item" onClick={() => go('Admin')}>
                           <ShieldCheck size={20} aria-hidden="true" /> Admin console
+                        </button>
+                      </li>
+                    )}
+                    {isAmbassador && (
+                      <li>
+                        <button type="button" className="nv-drawer-item" onClick={() => go('Ambassador')}>
+                          <Crown size={20} aria-hidden="true" /> Ambassador dashboard
                         </button>
                       </li>
                     )}

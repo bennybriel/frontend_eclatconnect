@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BadgeCheck,
+  Check,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -10,6 +11,7 @@ import {
   Link2,
   MapPin,
   MessageCircle,
+  Package,
   Share2,
   ShieldCheck,
   Star,
@@ -21,10 +23,12 @@ import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { TrustBadge } from '../components/TrustBadge';
 import { useEscapeToClose } from '../components/useEscapeToClose';
 import { isRequestItem, isPreownedSale } from '../utils/trust';
-import { copyText, listingUrl, shareListing, whatsappShareUrl } from '../utils/share';
+import { copyText, itemPath, listingUrl, shareListing, whatsappShareUrl } from '../utils/share';
+import { shopPath } from '../routing';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Review, AvailabilityStatus } from '../types';
+import { parseDescription } from './shopShared';
 import './ListingDetailsModal.css';
 
 interface ListingDetailsModalProps {
@@ -213,6 +217,15 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const hasContact = !isWantedRequest && Boolean(item.id); // every listing can be chatted about in the app
   const category = item.category || item.category_name || item.custom_category || item.kind || item.type;
   const moreLikeThis = related.filter(r => String(r.id) !== String(item.id)).slice(0, 6);
+  const { specs, lines: descLines } = useMemo(() => parseDescription(item.description), [item.description]);
+  const isProfile = Boolean(item.type) && !item.provider_id;
+  const verified = item.verified === true || item.provider_verified === true;
+  const sellerName: string | undefined = isProfile ? undefined : item.provider_name;
+  const goTo = (e: React.MouseEvent, path: string) => {
+    if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(path);
+  };
   const contactHeading =
     item.type === 'PROFESSIONAL' ? 'Talk to the artisan' : isPreownedSale(item) ? 'Talk to the seller' : 'Talk to the provider';
 
@@ -238,7 +251,9 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               {allImages.length > 0 ? (
                 <img key={allImages[imageIndex]} src={allImages[imageIndex]} alt={name} className="ld-photo" />
               ) : (
-                <span className="ld-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+                <span className="ld-initial" aria-hidden="true">
+                  {/^[a-z]/i.test(name.trim()) && item.type ? name.trim().charAt(0).toUpperCase() : <Package size={84} strokeWidth={1.5} />}
+                </span>
               )}
               {allImages.length > 1 && (
                 <>
@@ -288,6 +303,19 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
             </div>
 
             <h2 id="ld-title" className="ld-title">{name}</h2>
+            {onNavigate && item.id && !isRequestItem(item) && (
+              <a
+                className="ld-fullpage"
+                href={itemPath(item)}
+                onClick={e => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onNavigate(itemPath(item));
+                }}
+              >
+                {item.type ? 'Visit the full shop page' : 'View the full page'} <ChevronRight size={15} aria-hidden="true" />
+              </a>
+            )}
 
             <div className="ld-facts">
               {shownRating && (
@@ -308,11 +336,16 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               )}
             </div>
 
-            {price > 0 && (
-              <p className="ld-price">
-                {isWantedRequest && <span>Budget</span>}₦{price.toLocaleString()}
-              </p>
-            )}
+            <div className="ld-pricebox">
+              {price > 0 ? (
+                <p className="ld-price">
+                  {isWantedRequest && <span>Budget</span>}₦{price.toLocaleString()}
+                </p>
+              ) : (
+                <p className="ld-price is-ask">{isProfile ? 'Prices on request' : isWantedRequest ? 'Open to quotes' : 'Ask the seller for the price'}</p>
+              )}
+              {!isWantedRequest && <p className="ld-price-note">Pay only when you see the item. No deposits.</p>}
+            </div>
 
             {isPreowned && availabilityStatus === 'RESERVED' && (
               <p className="ld-notice is-amber">
@@ -327,12 +360,28 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               </p>
             )}
 
-            <p className="ld-desc">{item.description || 'No description provided.'}</p>
-
-            {item.provider_name && item.provider_name !== name && (
-              <p className="ld-by">
-                <Store size={16} aria-hidden="true" /> Offered by <strong>{item.provider_name}</strong>
-              </p>
+            {/* Who sells it, with a way to their shop */}
+            {sellerName && sellerName !== name && (
+              <div className="ld-seller">
+                <span className="ld-seller-avatar" aria-hidden="true">{sellerName.trim().charAt(0).toUpperCase()}</span>
+                <div className="ld-seller-text">
+                  <span className="ld-seller-label">Sold by</span>
+                  <span className="ld-seller-name">
+                    {sellerName}
+                    {verified && <BadgeCheck size={16} className="ld-seller-tick" aria-label="Verified" />}
+                  </span>
+                  {shownRating && (
+                    <span className="ld-seller-meta">
+                      <Star size={12} aria-hidden="true" /> {shownRating} · {shownCount} review{shownCount === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+                {item.provider_id && (
+                  <a className="ld-seller-link" href={shopPath(item.provider_id)} onClick={e => goTo(e, shopPath(item.provider_id))}>
+                    Visit shop <ChevronRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             )}
 
             {/* Contact: the main action */}
@@ -342,8 +391,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                 {!isOwner && <ChatCta item={item} variant="full" onToast={onToast} />}
                 <p className="ld-contact-note">
                   <ShieldCheck size={15} aria-hidden="true" />
-                  Keep the whole deal in your ECLAT CONNECT chat. Meet in a public place and check before you pay; we never ask
-                  for a deposit.
+                  Keep the whole deal in your ECLAT CONNECT chat. Meet in a public place and check before you pay.
                 </p>
               </div>
             )}
@@ -355,17 +403,8 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               </p>
             )}
 
-            {/* Share, save and report */}
+            {/* Save, share and report: one tidy row */}
             <div className="ld-actions">
-              <a className="ld-action ld-action-wa" href={whatsappShareUrl(item)} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={17} aria-hidden="true" /> Share on WhatsApp
-              </a>
-              <button type="button" className="ld-action" onClick={handleShare}>
-                <Share2 size={17} aria-hidden="true" /> Share
-              </button>
-              <button type="button" className="ld-action" onClick={handleCopy}>
-                <Link2 size={17} aria-hidden="true" /> {copied ? 'Link copied' : 'Copy link'}
-              </button>
               {onToggleFavorite && (
                 <button
                   type="button"
@@ -376,11 +415,69 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                   <Heart size={17} aria-hidden="true" /> {isFavorite ? 'Saved' : 'Save'}
                 </button>
               )}
+              <button type="button" className="ld-action" onClick={handleShare}>
+                <Share2 size={17} aria-hidden="true" /> Share
+              </button>
+              <a className="ld-action ld-action-wa" href={whatsappShareUrl(item)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+              </a>
+              <button type="button" className="ld-action" onClick={handleCopy}>
+                {copied ? <Check size={17} aria-hidden="true" /> : <Link2 size={17} aria-hidden="true" />} {copied ? 'Copied' : 'Copy link'}
+              </button>
               <button type="button" className="ld-action ld-action-report" onClick={() => onReport(item)}>
                 <Flag size={16} aria-hidden="true" /> Report
               </button>
             </div>
           </div>
+
+          {/* ================= Details: specifications and description ================= */}
+          <section className="ld-detailsbox" aria-labelledby="ld-details-title">
+            <div className="ld-section-head">
+              <h3 id="ld-details-title">{isProfile ? 'About' : isWantedRequest ? 'Request details' : 'Product details'}</h3>
+            </div>
+            <div className={`ld-details${specs.length ? ' has-specs' : ''}`}>
+              {specs.length > 0 && (
+                <dl className="ld-specs">
+                  {category && (
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{category}</dd>
+                    </div>
+                  )}
+                  {specs.map(([k, v], i) => (
+                    <div key={`${k}-${i}`}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                  {isPreowned && (
+                    <div>
+                      <dt>Condition</dt>
+                      <dd>{item.condition || 'Pre-owned'}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+              <div className="ld-about">
+                {descLines.length === 0 && specs.length === 0 && <p className="ld-muted">The seller has not added a description yet. Ask them in the chat.</p>}
+                {descLines.length > 2 && descLines.every(l => l.length < 90) ? (
+                  <ul className="ld-points">
+                    {descLines.map((l, i) => (
+                      <li key={i}>
+                        <Check size={15} aria-hidden="true" /> {l}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  descLines.map((l, i) => (
+                    <p key={i} className="ld-desc">
+                      {l}
+                    </p>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
         </div>
 
         {/* ================= Reviews ================= */}
@@ -507,6 +604,14 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               })}
             </ul>
           </section>
+        )}
+
+        {/* Phones: the chat button stays at the bottom of the sheet while scrolling */}
+        {hasContact && !isOwner && (
+          <div className="ld-buybar">
+            <span className="ld-buybar-price">{price > 0 ? `₦${price.toLocaleString()}` : 'Ask for price'}</span>
+            <ChatCta item={item} variant="compact" onToast={onToast} />
+          </div>
         )}
       </div>
     </div>

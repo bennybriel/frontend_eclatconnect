@@ -9,6 +9,7 @@ import {
   Hammer,
   Check,
   Eye,
+  Gift,
   EyeOff,
   KeyRound,
   Lock,
@@ -31,6 +32,8 @@ import { EclatLogo } from '../components/EclatLogo';
 import { WelcomeFlow } from '../components/WelcomeFlow';
 import { getCategoriesForType } from '../components/CategorySelect';
 import { PROFILE_DEADLINE_DAYS } from '../utils/providerProgress';
+import { cleanCode, clearReferral, readReferral } from '../ambassador/referral';
+import { savePendingShop } from '../utils/pendingShop';
 import { SIGNUP_ROLE_KEY } from '../utils/access';
 import '../styles/flows.css';
 import '../styles/auth.css';
@@ -219,6 +222,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const [categoryId, setCategoryId] = useState('');
   const [customCategory, setCustomCategory] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  // Ambassador referral: from a /join?ref= link, or typed in
+  const [referralCode, setReferralCode] = useState(readReferral);
 
   // Recovery states
   const [recoverEmail, setRecoverEmail] = useState('');
@@ -292,11 +297,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         document.getElementById('fl-reg-business')?.focus();
         return;
       }
-      if (!categoryId) {
-        setFormError(role === 'ARTISAN' ? 'Pick your main skill.' : 'Pick what you mainly sell.');
-        document.getElementById('fl-reg-category')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
       if (isOthersCategory && !customCategory.trim()) {
         setFormError(role === 'ARTISAN' ? 'Type your skill.' : 'Type what you sell.');
         return;
@@ -322,6 +322,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
         phone: phone.trim() || undefined,
         password,
         role,
+        ...(cleanCode(referralCode) ? { referral_code: cleanCode(referralCode) } : {}),
         ...(isProviderRole
           ? {
               business_name: businessName.trim(),
@@ -330,6 +331,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             }
           : {}),
       });
+
+      clearReferral();
+
+      // Keep the shop details on this device: the dashboard creates the shop from them on first
+      // open, so the vendor goes straight in without setup steps
+      if (isProviderRole) {
+        savePendingShop({
+          email: email.trim(),
+          role: role === 'ARTISAN' ? 'ARTISAN' : 'VENDOR',
+          name: businessName.trim(),
+          category_id: categoryId || undefined,
+          custom_category: isOthersCategory ? customCategory.trim() : undefined,
+          phone: phone.trim() || undefined,
+        });
+      }
 
       // Vendors and artisans go straight into their dashboard once signed in
       if (isProviderRole && localStorage.getItem('token') && !res.activation_required) {
@@ -492,6 +508,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const isProviderRole = role === 'VENDOR' || role === 'ARTISAN';
   const roleLabel = (r?: string) => (r === 'ARTISAN' ? 'Artisan' : 'Vendor');
+
+  // From a sign-up link (/join, /sign-up or one with a referral code): open the sign-up form
+  useEffect(() => {
+    if (/^\/(join|sign-?up)\/?$/.test(window.location.pathname) || readReferral()) setTab('register');
+  }, []);
 
   // Coming from "Become a provider": open the sign-up form for that role straight away
   useEffect(() => {
@@ -976,7 +997,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     </div>
 
                     <div className="fl-field" id="fl-reg-category">
-                      <span className="fl-label">{role === 'ARTISAN' ? 'Your main skill' : 'What do you mainly sell?'}</span>
+                      <span className="fl-label">
+                        {role === 'ARTISAN' ? 'Your main skill' : 'What do you mainly sell?'} <span className="fl-label-note">Optional</span>
+                      </span>
                       {roleCats.length ? (
                         <div className="po-chips" role="radiogroup" aria-label={role === 'ARTISAN' ? 'Your main skill' : 'What you mainly sell'}>
                           {roleCats.map(cat => (
@@ -1049,6 +1072,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     minLength={MIN_PASSWORD}
                   />
                   <Strength value={password} />
+                </div>
+
+                <div className="fl-field">
+                  <label className="fl-label" htmlFor="fl-reg-ref">
+                    Referral code <span className="fl-label-note">Optional</span>
+                  </label>
+                  <div className="fl-input">
+                    <Gift size={18} aria-hidden="true" />
+                    <input
+                      id="fl-reg-ref"
+                      maxLength={16}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      placeholder="e.g. TOLU24"
+                      value={referralCode}
+                      onChange={e => setReferralCode(cleanCode(e.target.value))}
+                    />
+                  </div>
+                  {referralCode && <p className="fl-hint">Invited by an ECLAT CONNECT ambassador. This cannot be changed later.</p>}
                 </div>
 
                 {formError && (

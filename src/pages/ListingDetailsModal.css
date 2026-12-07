@@ -78,9 +78,46 @@
 
 .ld-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas:
+    'gallery info'
+    'details info';
+  grid-template-rows: auto 1fr;
+  gap: 24px 32px;
   padding: 24px;
+}
+
+/* Left: photos, then the full product details under them. Right: price, seller and chat,
+   which stay in view while the left side scrolls (like a shopping app's buy box). */
+.ld-gallery {
+  grid-area: gallery;
+}
+
+.ld-info {
+  grid-area: info;
+  align-self: start;
+}
+
+/* Only on screens tall enough to show the whole panel, so nothing in it is ever out of reach */
+@media (min-width: 768px) and (min-height: 820px) {
+  .ld-info {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.ld-detailsbox {
+  grid-area: details;
+  align-self: start;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.ld-detailsbox .ld-section-head {
+  margin-bottom: 14px;
 }
 
 /* ---------- Gallery ---------- */
@@ -94,7 +131,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 22px;
   background: var(--brand-royal-tint);
@@ -320,11 +357,14 @@
 }
 
 .ld-desc {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   font-size: 15px;
   line-height: 1.65;
   color: #3c3a40;
-  white-space: pre-line;
+}
+
+.ld-desc:last-child {
+  margin-bottom: 0;
 }
 
 .ld-by {
@@ -400,26 +440,28 @@
   color: #13794a;
 }
 
-/* Share, save, report */
+/* Share, save, report: five equal buttons, icon over label, like a shopping app */
 .ld-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .ld a.ld-action,
 .ld button.ld-action {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 14px;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 4px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 14px;
+  white-space: nowrap;
   background: #fff;
   color: var(--brand-charcoal);
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
@@ -430,7 +472,6 @@
   background: #fff;
   border-color: var(--brand-royal);
   color: var(--brand-royal);
-  transform: translateY(-2px);
 }
 
 .ld a.ld-action-wa {
@@ -787,16 +828,36 @@
   .ld-price {
     font-size: 26px;
   }
-  .ld-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ld-layout {
+    grid-template-areas:
+      'gallery'
+      'info'
+      'details';
+    grid-template-rows: auto;
   }
-  .ld a.ld-action,
-  .ld button.ld-action {
-    justify-content: center;
+  .ld-detailsbox {
+    padding: 16px;
+    border-radius: 18px;
   }
-  .ld a.ld-action-wa {
-    grid-column: 1 / -1;
+  .ld-stage {
+    aspect-ratio: 4 / 3;
+  }
+  /* The chat bar at the bottom of the sheet takes over from the contact panel's button */
+  .ld-contact .cta-chat,
+  .ld-contact .cta-row {
+    display: none;
+  }
+  .ld-contact-title {
+    margin-bottom: 0;
+  }
+  .ld-contact-note {
+    margin-top: 6px;
+  }
+  .ld-buybar {
+    display: flex;
+  }
+  .ld-details.has-specs {
+    grid-template-columns: minmax(0, 1fr);
   }
   .ld-section {
     margin: 0 18px;
@@ -823,4 +884,301 @@
 /* The in-app Message button sits above Call and WhatsApp once messaging is live */
 .ld-message {
   margin-bottom: 10px;
+}
+
+/* Link from the quick view to the item's or shop's own page */
+.ld-fullpage {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px 0 10px;
+  color: #4c016a;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ld-fullpage:hover {
+  text-decoration: underline;
+}
+
+.ld-by a {
+  color: #4c016a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Price, seller, details (shopping-app layout) ---------- */
+
+.ld-pricebox {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #faf8fc;
+  border: 1px solid #efe9f3;
+}
+
+.ld-pricebox .ld-price {
+  margin: 0;
+}
+
+.ld-price.is-ask {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--brand-charcoal);
+}
+
+.ld-price-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #13794a;
+}
+
+.ld-seller {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.ld-seller-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.ld-seller-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ld-seller-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.ld-seller-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--brand-charcoal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ld-seller-tick {
+  flex-shrink: 0;
+  color: #1a73e8;
+}
+
+.ld-seller-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ld-seller-meta svg {
+  fill: #f5b301;
+  color: #f5b301;
+}
+
+.ld a.ld-seller-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-royal);
+  border-radius: 999px;
+  color: var(--brand-royal);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ld a.ld-seller-link:hover {
+  background: var(--brand-royal);
+  color: #fff;
+}
+
+.ld-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.ld-details.has-specs {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ld-specs {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  align-self: start;
+}
+
+.ld-specs > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+
+.ld-specs > div:first-child {
+  border-top: 0;
+}
+
+.ld-specs dt,
+.ld-specs dd {
+  margin: 0;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ld-specs dt {
+  background: #faf8fc;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.ld-specs dd {
+  color: var(--brand-charcoal);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ld-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ld-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #3c3a40;
+}
+
+.ld-points svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #13794a;
+}
+
+/* Phones only: price and chat stay pinned at the bottom of the sheet */
+.ld-buybar {
+  position: sticky;
+  z-index: 6;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(8px);
+}
+
+.ld-buybar-price {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--brand-royal);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.ld-buybar > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A slim brand scroll bar that stays inside the rounded corners */
+.ld {
+  scrollbar-width: thin;
+  scrollbar-color: #cdb7dc transparent;
+  scrollbar-gutter: stable;
+}
+
+.ld::-webkit-scrollbar {
+  width: 10px;
+}
+
+.ld::-webkit-scrollbar-track {
+  margin: 28px 0;
+  background: transparent;
+}
+
+.ld::-webkit-scrollbar-thumb {
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #cdb7dc;
+}
+
+.ld::-webkit-scrollbar-thumb:hover {
+  background: #4c016a;
+}
+
+@media (max-width: 767px) {
+  .ld::-webkit-scrollbar {
+    width: 0;
+  }
+  .ld {
+    scrollbar-width: none;
+  }
+}
+
+/* Desktop: the close button stays in the corner instead of floating over the panel's buttons
+   (Escape and a click outside also close it). Phones keep it pinned at the top of the sheet. */
+@media (min-width: 768px) {
+  .ld button.ld-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    float: none;
+    margin: 0;
+  }
+  .ld-tags {
+    padding-right: 52px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ld-buybar {
+    display: flex;
+  }
 }
