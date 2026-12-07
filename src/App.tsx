@@ -46,6 +46,7 @@ const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage')
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const BecomeProviderPage = lazy(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
 const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
+const RewardsPage = lazy(() => import('./pages/RewardsPage').then(m => ({ default: m.RewardsPage })));
 const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage').then(m => ({ default: m.AmbassadorPage })));
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
@@ -646,6 +647,9 @@ export const App: React.FC = () => {
             onReviewProvider={setReviewTarget}
           />
         )}
+
+        {/* Connect Points: balance, streak, ways to earn, rewards, league and history */}
+        {shownPage === 'Rewards' && <RewardsPage onNavigate={handleNavigate} onToast={showToast} />}
 
         {/* Ambassador programme: landing and application, or the ambassador's own dashboard */}
         {shownPage === 'Ambassador' && <AmbassadorPage onNavigate={handleNavigate} onToast={showToast} />}

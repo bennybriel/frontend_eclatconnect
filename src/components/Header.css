@@ -787,3 +787,15 @@
   width: 100%;
   margin: 0 0 14px;
 }
+
+/* Connect Points balance in the account menu and drawer */
+.nv-menu-pts {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--brand-electric, #baf80f);
+  color: var(--brand-charcoal, #1e1d1b);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}

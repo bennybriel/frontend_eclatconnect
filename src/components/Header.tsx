@@ -30,7 +30,8 @@ import { useChat } from '../chat/ChatContext';
 import { MessageSquare } from 'lucide-react';
 import { EclatLogo } from './EclatLogo';
 import { useIsAmbassador } from '../ambassador/useIsAmbassador';
-import { Crown } from 'lucide-react';
+import { Crown, Sparkles } from 'lucide-react';
+import { usePoints } from '../points/usePoints';
 import './Header.css';
 
 export { EclatLogo };
@@ -61,6 +62,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
   const { user, isAuthenticated, isAdmin, isVendor, logout } = useAuth();
   // Ambassadors get their dashboard in the account menu; the programme is not in the public menus
   const isAmbassador = useIsAmbassador();
+  // Connect Points balance for the account menu (hidden until the server has points)
+  const points = usePoints();
   // In-app messages: shown once the backend has messaging
   const { available: chatLive, unread: chatUnread } = useChat();
   // Chat is the way buyers and sellers talk, so every signed-in user gets the Messages icon
@@ -304,6 +307,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                         <ShieldCheck size={18} aria-hidden="true" /> Admin console
                       </button>
                     )}
+                    <button type="button" role="menuitem" className="nv-menu-item" onClick={() => go('Rewards')}>
+                      <Sparkles size={18} aria-hidden="true" /> Connect Points
+                      {points && <span className="nv-menu-pts">{points.balance.toLocaleString()} CP</span>}
+                    </button>
                     {isAmbassador && (
                       <button type="button" role="menuitem" className="nv-menu-item" onClick={() => go('Ambassador')}>
                         <Crown size={18} aria-hidden="true" /> Ambassador dashboard
@@ -501,6 +508,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                         </button>
                       </li>
                     )}
+                    <li>
+                      <button type="button" className="nv-drawer-item" onClick={() => go('Rewards')}>
+                        <Sparkles size={20} aria-hidden="true" /> Connect Points
+                        {points && <span className="nv-menu-pts">{points.balance.toLocaleString()} CP</span>}
+                      </button>
+                    </li>
                     {isAmbassador && (
                       <li>
                         <button type="button" className="nv-drawer-item" onClick={() => go('Ambassador')}>
