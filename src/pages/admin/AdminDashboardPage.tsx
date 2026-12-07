@@ -14,6 +14,7 @@ import {
   FolderTree,
   Globe,
   KeyRound,
+  ClipboardCheck,
   Crown,
   Sparkles,
   LayoutDashboard,
@@ -46,6 +47,8 @@ import { AdminContentTab } from './AdminContentTab';
 import { AdminEmailTemplatesTab } from './AdminEmailTemplatesTab';
 import { AdminAmbassadorsTab } from './AdminAmbassadorsTab';
 import { AdminPointsTab } from './AdminPointsTab';
+import { AdminActivityTab } from './AdminActivityTab';
+import { AdminBackendTab } from './AdminBackendTab';
 import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
@@ -87,7 +90,8 @@ export type AdminTab =
   | 'reviews'
   | 'ambassadors'
   | 'points'
-  | 'analytics';
+  | 'analytics'
+  | 'backend';
 
 const TITLE: Record<AdminTab, string> = {
   overview: 'Admin overview',
@@ -105,7 +109,8 @@ const TITLE: Record<AdminTab, string> = {
   reviews: 'Hide content',
   ambassadors: 'Ambassadors',
   points: 'Connect Points',
-  analytics: 'Analytics',
+  analytics: 'Active users',
+  backend: 'Backend checklist',
 };
 
 const SUB: Partial<Record<AdminTab, string>> = {
@@ -122,7 +127,9 @@ const SUB: Partial<Record<AdminTab, string>> = {
   reviews: 'Take listings, requests and reviews off the marketplace. Every action is saved in the audit log.',
   emails: 'Preview the emails the platform sends, and send yourself a test.',
   ambassadors: 'Applications, ambassadors and their payouts, activation requests and the leaderboard.',
-  points: 'Points given and redeemed, earning rules, the rewards catalogue and rewards to send.',
+  points: 'Points given and redeemed, deal checks, earning rules, the rewards catalogue and rewards to send.',
+  analytics: 'Who uses ECLAT CONNECT, who comes back, and who needs a follow-up.',
+  backend: 'What the backend has finished, tested live against the server.',
 };
 
 const VALID_TABS: AdminTab[] = [
@@ -142,6 +149,7 @@ const VALID_TABS: AdminTab[] = [
   'ambassadors',
   'points',
   'analytics',
+  'backend',
 ];
 
 const readUrlTab = (): { tab: AdminTab; type: 'ALL' | 'BUSINESS' | 'PROFESSIONAL' } => {
@@ -313,6 +321,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
         <nav aria-label="Overview">
           <NavBtn t="overview" icon={<LayoutDashboard size={19} />} label="Overview" />
+          <NavBtn t="analytics" icon={<BarChart3 size={19} />} label="Active users" />
         </nav>
 
         <p className="vd-side-label">Providers</p>
@@ -348,8 +357,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <NavBtn t="emails" icon={<Mail size={19} />} label="Emails" />
           <NavBtn t="broadcasts" icon={<Megaphone size={19} />} label="Broadcasts" />
           <NavBtn t="whatsapp" icon={<MessageCircle size={19} />} label="WhatsApp" />
-          <NavBtn t="analytics" icon={<BarChart3 size={19} />} label="Analytics" soon />
           <NavBtn t="activity" icon={<FileClock size={19} />} label="Audit log" />
+          <NavBtn t="backend" icon={<ClipboardCheck size={19} />} label="Backend checklist" />
         </nav>
 
         <div className="vd-side-foot">
@@ -480,18 +489,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               {tab === 'reviews' && <AdminContentTab key={contentFocus?.id || 'all'} providers={providers} focus={contentFocus} onToast={onToast} />}
               {tab === 'whatsapp' && <AdminWhatsAppTab logs={whatsappLogs} onRefresh={onRefresh} onToast={onToast} />}
 
-              {tab === 'analytics' && (
-                <section className="vd-card adm-soon">
-                  <span className="vd-empty-icon" aria-hidden="true">
-                    <BarChart3 size={28} />
-                  </span>
-                  <h2>{TITLE[tab]} is coming soon</h2>
-                  <p>Charts for growth, listings and requests over time need reporting endpoints on the backend. The overview already shows the last 30 days.</p>
-                  <button type="button" className="vd-btn vd-btn-lime" onClick={() => goTab('overview')}>
-                    Back to overview
-                  </button>
-                </section>
-              )}
+              {tab === 'analytics' && <AdminActivityTab onToast={onToast} />}
+              {tab === 'backend' && <AdminBackendTab onToast={onToast} />}
             </>
           )}
         </main>

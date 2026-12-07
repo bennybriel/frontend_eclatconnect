@@ -8,6 +8,8 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { AppPrompt } from './components/AppPrompt';
+import { PointsPopper } from './points/PointsPopper';
+import { useActivityPing } from './utils/activity';
 import { Toast, ToastNotice } from './components/Toast';
 import { SignInPromptModal } from './components/SignInPromptModal';
 
@@ -52,6 +54,8 @@ const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage')
 
 export const App: React.FC = () => {
   const { user, token, isAuthenticated, isAdmin, refreshUser } = useAuth();
+  // Tells the server this person is using the app (for the admin's active-users count)
+  useActivityPing(user?.id);
 
   // The page comes from the address bar (see routing.ts), so links, refresh and Back all work
   const [page, setPage] = useState<string>(() => pageFor(window.location.pathname));
@@ -909,6 +913,8 @@ export const App: React.FC = () => {
 
       {/* Install the app / turn on message alerts */}
       <AppPrompt onToast={showToast} />
+      {/* "+20 Connect Points" whenever points arrive */}
+      <PointsPopper onNavigate={handleNavigate} />
     </>
   );
 };

@@ -16,9 +16,11 @@ import {
   Rocket,
   Search,
   Share2,
+  ShieldCheck,
   Shirt,
   Sparkles,
   Star,
+  Store,
   Ticket,
   Trophy,
   UserPlus,
@@ -150,7 +152,7 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
             )}
             {p.pending ? (
               <span className="rw-meta-pill">
-                <Clock size={14} aria-hidden="true" /> {cp(p.pending)} pending
+                <Clock size={14} aria-hidden="true" /> {cp(p.pending)} on hold
               </span>
             ) : null}
             {p.league_rank ? (
@@ -207,24 +209,41 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
 
         <section className="rw-card rw-today" aria-labelledby="rw-today-title">
           <h2 id="rw-today-title">
-            <Sparkles size={18} aria-hidden="true" /> Today
+            <Sparkles size={18} aria-hidden="true" /> Everyday points
           </h2>
           <p className="rw-today-num">
             <b>{num(p.today?.earned)}</b>
-            {p.today?.cap ? <span> of {num(p.today.cap)} CP</span> : <span> CP earned</span>}
+            {p.today?.cap ? <span> of {num(p.today.cap)} CP today</span> : <span> CP today</span>}
           </p>
-          {p.today?.cap ? (
-            <>
-              <div className="rw-bar is-lime" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, ((p.today.earned || 0) / p.today.cap) * 100)}%` }} />
-              </div>
-              <p className="rw-muted">
-                {(p.today.earned || 0) >= p.today.cap ? 'You reached today’s limit. Come back tomorrow.' : 'There is a daily limit, so points stay fair for everyone.'}
-              </p>
-            </>
-          ) : null}
+          <ul className="rw-limits">
+            {(
+              [
+                ['Today', p.today, 'Come back tomorrow.'],
+                ['This week', p.week, 'Opens again on Monday.'],
+                ['This month', p.month, 'Opens again next month.'],
+              ] as const
+            )
+              .filter(([, l]) => l?.cap)
+              .map(([label, l, again]) => {
+                const full = (l!.earned || 0) >= (l!.cap || 0);
+                return (
+                  <li key={label} className={full ? 'is-full' : ''}>
+                    <span className="rw-limit-label">
+                      {label}
+                      <b>
+                        {num(l!.earned)} / {num(l!.cap)}
+                      </b>
+                    </span>
+                    <span className="rw-bar is-lime" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, ((l!.earned || 0) / (l!.cap || 1)) * 100)}%` }} />
+                    </span>
+                    {full && <small>Limit reached. {again}</small>}
+                  </li>
+                );
+              })}
+          </ul>
           <p className="rw-muted">
-            Lifetime: <b>{cp(p.lifetime ?? p.balance)}</b>
+            Limits keep points fair for everyone. Deals and invites do not count toward them. Lifetime: <b>{cp(p.lifetime ?? p.balance)}</b>
           </p>
         </section>
       </div>
@@ -331,6 +350,11 @@ const Streak: React.FC<{ me: PointsMe; onToast: Props['onToast']; onDone: () => 
           </li>
         ))}
       </ol>
+      {s.protection_tokens ? (
+        <p className="rw-shield" title="If you miss a day, a token saves your streak. It is used for you.">
+          <ShieldCheck size={15} aria-hidden="true" /> {s.protection_tokens} streak {s.protection_tokens === 1 ? 'saver' : 'savers'}: miss a day and your streak stays
+        </p>
+      ) : null}
       {s.next_bonus_day && s.next_bonus_points ? (
         <p className="rw-streak-note">
           Day {s.next_bonus_day} bonus: +{num(s.next_bonus_points)} CP
@@ -551,6 +575,11 @@ const Rewards: React.FC<{ balance: number; onToast: Props['onToast']; onRedeemed
                 </div>
                 <div className="rw-reward-body">
                   <b>{r.title}</b>
+                  {r.sponsor_name && (
+                    <small className="rw-sponsor">
+                      <Store size={13} aria-hidden="true" /> From {r.sponsor_name}
+                    </small>
+                  )}
                   {r.description && <p>{r.description}</p>}
                   <p className="rw-reward-cost">{cp(r.cost)}</p>
                   {typeof r.stock === 'number' && r.stock > 0 && r.stock <= 10 && <small className="rw-stock">Only {r.stock} left</small>}

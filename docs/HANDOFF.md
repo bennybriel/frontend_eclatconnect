@@ -1,0 +1,28 @@
+# Backend handoff: start here
+
+Everything the frontend is waiting for from the backend, most urgent first. Each screen switches on by itself
+when its endpoint answers (a 404 or 405 shows a calm "coming soon" state), so pieces can ship in any order.
+All paths are under `/api`. No existing endpoint, schema or sign-in flow needs to change: only additions.
+
+Shareable version (with a status table to fill in): https://claude.ai/artifact/1KXBNKZJLwANTNNodiwtBG
+
+| Priority | Area | Detail |
+| --- | --- | --- |
+| Urgent | Approving a shop switches it on; onboarding fields; resend email; shop created at sign-up; referral code; CAC number | BACKEND-HANDOFF.md §0–§1, AMBASSADOR-BACKEND.md §1–§2 |
+| High | Messages (hide phones from signed-out visitors, alerts into the app, chat reports), voice notes, calls, WebSocket, Web Push | CHAT-BACKEND.md, CALLS-BACKEND.md, PUSH-BACKEND.md |
+| High | Active users: `last_active_at`, `POST /activity/ping`, admin summary, daily chart, red flags | ACTIVITY-BACKEND.md |
+| Normal | Connect Points, deal proof and anti-scam rules (must be live before deals earn points), sponsored rewards | POINTS-BACKEND.md |
+| Normal | Ambassador programme | AMBASSADOR-BACKEND.md §3–§4 |
+
+## Tracking
+
+Admin console → **Backend checklist** tests every item against the live server (read-only requests) and shows
+"X of Y backend items ready":
+
+- **Ready**: answered 2xx (or 401/403/400/422, which means the endpoint exists).
+- **Not yet**: 404, 405 or 501.
+- **Error**: 5xx.
+- **Test by hand**: items that create data or need two accounts; try the "How to test" steps on staging, then tap
+  **It works**.
+
+The list lives in `src/pages/admin/backendChecklist.ts`. Keep it in step with this file when items are added.

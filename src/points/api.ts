@@ -25,6 +25,13 @@ export interface PointsStreak {
   /** "Day 7 bonus" */
   next_bonus_day?: number;
   next_bonus_points?: number;
+  /** Saves the streak once when a day is missed (used automatically) */
+  protection_tokens?: number;
+}
+
+export interface PointsLimit {
+  earned: number;
+  cap?: number;
 }
 
 export interface PointsMe {
@@ -34,7 +41,10 @@ export interface PointsMe {
   pending?: number;
   level?: PointsLevel;
   streak?: PointsStreak;
-  today?: { earned: number; cap?: number };
+  /** Everyday and game points against the limits */
+  today?: PointsLimit;
+  week?: PointsLimit;
+  month?: PointsLimit;
   campus?: string;
   league_rank?: number;
   /** The user's own invite code, for the invite link */
@@ -77,6 +87,8 @@ export interface Reward {
   available?: boolean;
   /** Why it cannot be taken right now, in plain words */
   unavailable_reason?: string;
+  /** Set when a vendor pays for the reward */
+  sponsor_name?: string;
 }
 
 export interface Redemption {
@@ -129,6 +141,58 @@ export interface AdminRedemption extends Redemption {
   user_phone?: string;
 }
 
+export interface PointsSettings {
+  daily_cap?: number | null;
+  weekly_cap?: number | null;
+  monthly_cap?: number | null;
+  value_note?: string;
+  streak_protection_per_month?: number;
+}
+
+export interface SponsoredReward {
+  id: string;
+  title: string;
+  description?: string;
+  cost: number;
+  stock?: number | null;
+  status: 'PENDING' | 'LIVE' | 'DECLINED' | 'ENDED';
+  admin_note?: string;
+  redeemed_count?: number;
+  provider_id?: string;
+  provider_name?: string;
+  created_at?: string;
+}
+
+export interface DealParty {
+  name: string;
+  email?: string;
+  phone?: string;
+  joined_at?: string;
+  amount?: number;
+  method?: string;
+  proof_urls?: string[];
+  note?: string;
+  /** Deals this person confirmed in the last 30 days */
+  deals_30d?: number;
+  /** Earlier rejected claims */
+  strikes?: number;
+}
+
+export interface DealCheck {
+  id: string;
+  conversation_id: string;
+  about_title: string;
+  buyer: DealParty;
+  seller: DealParty;
+  points?: number;
+  /** 0 (fine) to 100 (very likely fake) */
+  risk_score?: number;
+  /** Plain words, e.g. "Amounts differ by 40%", "Same phone as the seller", "Proof photo used before" */
+  reasons?: string[];
+  status: 'REVIEW' | 'APPROVED' | 'REJECTED';
+  created_at?: string;
+}
+
 export interface PointsSummary {
   issued_month?: number;
   redeemed_month?: number;
@@ -148,6 +212,21 @@ export const adminPointsApi = {
   fulfil: (id: string, body: { code?: string; note?: string }) => request(`/admin/points/redemptions/${id}/fulfil`, 'POST', body),
   reject: (id: string, note: string) => request(`/admin/points/redemptions/${id}/reject`, 'POST', { note }),
   adjust: (body: { email: string; points: number; reason: string }) => request('/admin/points/adjust', 'POST', body),
+  dealChecks: async (status: string) => list<DealCheck>(await request(`/admin/points/deal-checks?status=${status}`)),
+  approveDeal: (id: string) => request(`/admin/points/deal-checks/${id}/approve`, 'POST', {}),
+  rejectDeal: (id: string, body: { note: string; strike: boolean }) => request(`/admin/points/deal-checks/${id}/reject`, 'POST', body),
+  settings: () => request<PointsSettings>('/admin/points/settings'),
+  saveSettings: (body: PointsSettings) => request<PointsSettings>('/admin/points/settings', 'PUT', body),
+  sponsored: async (status: string) => list<SponsoredReward>(await request(`/admin/points/sponsored?status=${status}`)),
+  approveSponsored: (id: string, cost: number) => request(`/admin/points/sponsored/${id}/approve`, 'POST', { cost }),
+  declineSponsored: (id: string, note: string) => request(`/admin/points/sponsored/${id}/decline`, 'POST', { note }),
+};
+
+/* Vendor side: rewards a shop pays for, in exchange for being seen */
+export const vendorPointsApi = {
+  list: async () => list<SponsoredReward>(await request('/provider/sponsored-rewards')),
+  add: (body: { title: string; description: string; cost: number; stock: number | null }) => request<SponsoredReward>('/provider/sponsored-rewards', 'POST', body),
+  end: (id: string) => request(`/provider/sponsored-rewards/${id}/end`, 'POST', {}),
 };
 
 /* Lets the header and account page refresh the balance after a check-in or a redemption */

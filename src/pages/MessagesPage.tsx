@@ -35,6 +35,7 @@ import { useChat } from '../chat/ChatContext';
 import { ChatFile, ChatMessage, Conversation, InboxTab } from '../chat/types';
 import { Pop } from '../components/PopShell';
 import { VoiceNote } from '../chat/VoiceNote';
+import { DealBar } from '../chat/DealBar';
 import { onRealtime, sendRealtime } from '../chat/realtime';
 import { useCall } from '../call/CallContext';
 import { clock, MAX_VOICE_SECONDS, useVoiceRecorder, VoiceClip } from '../chat/useVoiceRecorder';
@@ -686,6 +687,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                 </span>
               )}
             </div>
+
+            {/* Both people confirm a deal here; then the server gives Connect Points */}
+            {messages.length >= 2 && <DealBar conv={conv} onToast={onToast} onChange={deal => setConv(c => (c ? { ...c, deal } : c))} />}
 
             <div className="ch-messages" ref={listRef} onScroll={onScroll}>
               {loadingOlder && (

@@ -3482,3 +3482,131 @@ main.main-content.is-portal {
   font-size: 12.5px;
   font-weight: 700;
 }
+
+/* ---------- Sponsor a reward (VendorRewards) ---------- */
+.vd-spons {
+  display: grid;
+  gap: 16px;
+}
+
+.vd-spons-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.vd-spons-intro > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.vd-spons-intro h2 {
+  margin: 0;
+  color: var(--brand-royal);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.vd-spons-intro p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.vd-spons-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vd-spons-why li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--brand-sage, #f3fed6);
+  color: #2f4400;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vd-spons-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vd-spons-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vd-spons-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vd-spons-main span,
+.vd-spons-main small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.vd-spons-main small.vd-spons-note {
+  color: #b42318;
+}
+
+.vd-spons-pill {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.vd-spons-pill.is-wait {
+  background: #fff4dc;
+  color: #8a5a00;
+}
+
+.vd-spons-pill.is-good {
+  background: #e8f9e5;
+  color: #1c6b2b;
+}
+
+.vd-spons-pill.is-bad {
+  background: #fdecea;
+  color: #b42318;
+}
+
+.vd-spons-pill.is-off {
+  background: #f4f2f6;
+  color: #6b6672;
+}
+
+@media (max-width: 767px) {
+  .vd-spons-intro {
+    flex-wrap: wrap;
+  }
+  .vd-spons-intro .vd-btn {
+    width: 100%;
+  }
+  .vd-spons-list li {
+    flex-wrap: wrap;
+  }
+  .vd-spons-list li .vd-btn {
+    margin-left: auto;
+  }
+}

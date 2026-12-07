@@ -1,0 +1,138 @@
+/* "+20 Connect Points" pop-up (PointsPopper). Prefix "pp". */
+.pp {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 12px 12px 12px 14px;
+  border-radius: 20px;
+  background: radial-gradient(120% 160% at 0% 0%, #6d1b93 0%, #4c016a 55%, #2e0142 100%);
+  color: #fff;
+  box-shadow: 0 18px 44px rgba(46, 1, 66, 0.35);
+  animation: pp-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+
+@keyframes pp-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pp-coin {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #baf80f;
+  color: #1e1d1b;
+  animation: pp-coin 0.9s ease 0.2s both;
+}
+
+@keyframes pp-coin {
+  0% {
+    transform: scale(0.4) rotate(-40deg);
+  }
+  60% {
+    transform: scale(1.15) rotate(8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.pp-hold .pp-coin {
+  background: #fff4dc;
+  color: #8a5a00;
+}
+
+.pp-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pp-text strong {
+  color: #baf80f;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.pp-hold .pp-text strong {
+  color: #fff;
+}
+
+.pp-text span {
+  overflow: hidden;
+  color: #eadcf2;
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pp-go {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #4c016a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pp-x {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Phones: above the bottom navigation */
+@media (max-width: 767px) {
+  .pp {
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    width: auto;
+  }
+  .pp-go {
+    padding: 0 12px;
+  }
+  .pp-coin {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp,
+  .pp-coin {
+    animation: none;
+  }
+}

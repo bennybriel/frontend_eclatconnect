@@ -88,16 +88,31 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const handleMakeVisible = async (provider: Provider) => {
     setBusyId(provider.id);
     try {
-      await request(`/admin/providers/${provider.id}/active`, 'PATCH', { active: true });
+      try {
+        await request(`/admin/providers/${provider.id}/active`, 'PATCH', { active: true });
+      } catch (err: any) {
+        if (err?.status !== 404 && err?.status !== 405) throw err;
+        // No separate switch on this server: approving again switches the shop on
+        await request(`/admin/providers/${provider.id}/status`, 'PATCH', { status: 'APPROVED', reason: 'Made visible by administrator' });
+      }
       onToast(`${provider.name} is visible to customers again`, 'success');
       onRefresh();
     } catch (err: any) {
-      onToast(
-        err?.status === 404 || err?.status === 405
-          ? 'The server cannot switch shops on yet. This is on the backend checklist (PATCH /admin/providers/{id}/active).'
-          : err.message,
-        'error'
-      );
+      onToast(err?.message || 'Could not make this shop visible.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // CAC number checked on search.cac.gov.ng: show "CAC registered" on the shop page
+  const handleCac = async (provider: Provider) => {
+    setBusyId(provider.id);
+    try {
+      await request(`/admin/providers/${provider.id}/cac`, 'PATCH', { verified: !provider.cac_verified });
+      onToast(provider.cac_verified ? 'CAC mark removed.' : `${provider.name} now shows "CAC registered".`, 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(err?.message || 'Could not update the CAC check.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -340,6 +355,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   {p.status !== 'REJECTED' && (
                     <button type="button" className="vd-btn vd-btn-outline adm-danger" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'REJECTED' })}>
                       <XCircle size={16} aria-hidden="true" /> Reject
+                    </button>
+                  )}
+                  {p.cac_number && (
+                    <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={() => handleCac(p)} title="Check the number on search.cac.gov.ng first">
+                      <BadgeCheck size={16} aria-hidden="true" /> {p.cac_verified ? 'Undo CAC check' : 'CAC number checked'}
                     </button>
                   )}
                   <button type="button" className="vd-btn vd-btn-outline adm-push" disabled={busy} onClick={() => setConfirmAction({ provider: p, kind: p.verified ? 'VERIFY_OFF' : 'VERIFY_ON' })}>
