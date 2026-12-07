@@ -66,6 +66,8 @@ const ROUTES: RouteDef[] = [
   { page: 'Vendor Workspace', path: '/workspace', aliases: ['/vendor'], title: 'My workspace' },
   { page: 'New Listing', path: '/workspace/new-listing', title: 'New listing' },
 
+  { page: 'Rewards', path: '/rewards', aliases: ['/points', '/connect-points'], title: 'Connect Points' },
+
   // Ambassador programme (not in the public menus: shared by link, and in the menu for ambassadors)
   { page: 'Ambassador', path: '/ambassador', aliases: ['/ambassadors'], title: 'Ambassador programme' },
 

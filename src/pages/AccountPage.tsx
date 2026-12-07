@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   Send,
+  Sparkles,
   ShieldCheck,
   Star,
   Store,
@@ -27,6 +28,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { Location, Provider } from '../types';
 import { readHomeArea, saveHomeArea } from '../utils/preferences';
+import { usePoints } from '../points/usePoints';
 import '../styles/account.css';
 
 interface AccountPageProps {
@@ -61,6 +63,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const { user, isAdmin, isVendor, logout } = useAuth();
   const [homeArea, setHomeArea] = useState(readHomeArea);
   const [pickingArea, setPickingArea] = useState(false);
+  const points = usePoints();
 
   if (!user) {
     return (
@@ -109,6 +112,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   ];
 
   const TILES = [
+    {
+      icon: <Sparkles size={22} />,
+      title: 'Connect Points',
+      text: points ? `${points.balance.toLocaleString()} CP${points.level ? ` · ${points.level.name}` : ''}` : 'Earn points and swap them for rewards',
+      go: 'Rewards',
+    },
     { icon: <Send size={22} />, title: 'My requests', text: 'Things you asked for, their quotes and status', go: 'My Requests' },
     { icon: <MessageSquareQuote size={22} />, title: 'Quotes received', text: 'Compare offers from providers and reach them', go: 'Responses' },
     { icon: <Heart size={22} />, title: 'Saved items', text: 'Listings you saved to come back to', go: 'Favourites' },
