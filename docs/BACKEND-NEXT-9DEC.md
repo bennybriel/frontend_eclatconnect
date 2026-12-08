@@ -48,6 +48,15 @@ If both fail, the person lands on **Activate with a code** with the message "Typ
 - `POST /providers` when the user already owns a profile of that type: do not create another. Return the existing one (200), or 409 with its id.
 - Clean up today's copies: keep the APPROVED profile (else the newest) per owner, name and type, and delete or archive the other PENDING copies. They show to admins as "waiting" applications and inflate `pending_providers` on `/admin/overview`.
 
+**The exact copies to remove** (read from `GET /admin/providers` on 8 December, 13:40; please delete them, not reject them, so no rejection email goes out):
+
+| Shop | Keep | Remove (all PENDING, created 8 Dec) |
+|---|---|---|
+| Inioluwa Oladejo | `376195aa-f4b5-48c6-aa78-500e16797521` (APPROVED) | `059f3082-4187-4c0a-922d-2ee176e79e33`, `0c7f39a5-e6ca-4dc3-8cbd-31da29da4101`, `d9e362c1-d17d-45c8-9fef-a9d2f68b2bca`, `aff6c128-7939-4acd-8263-b793f7fa4fdd`, `ce9fb981-f012-4c1c-9541-e49b25c58034` |
+| Ruby Beauty Studio | `cbca0609-dbce-4260-953c-29f1f12e9dbf` (APPROVED) | `fe2b911d-db78-4700-a708-51750cc583b4`, `271734e3-01c6-48d7-a1c0-93ddd9dcff27` |
+
+Delete any listings, quotes or chats attached to the removed copies too, or move them to the kept profile (there should be none: they were created empty).
+
 ## 2. The admin's "more info" message never reaches the vendor
 
 The details are in `PROFILE-CHECK-BACKEND.md` §4. In short:
