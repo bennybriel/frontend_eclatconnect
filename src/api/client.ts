@@ -12,12 +12,33 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T = any>(
+/* A fast double tap can fire the same action twice before its button greys out (two deal
+   proofs, two redemptions, two posts). While an identical change is still on its way, a second
+   call waits for the first and gets the same answer instead of sending a copy. Reads (GET) and
+   uploads are not affected. */
+const inFlight = new Map<string, Promise<any>>();
+
+export function request<T = any>(
   path: string,
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET',
   body?: any,
   isMultipart = false
 ): Promise<T> {
+  if (method === 'GET' || isMultipart) return send<T>(path, method, body, isMultipart);
+  let key: string;
+  try {
+    key = `${method} ${path} ${body === undefined ? '' : JSON.stringify(body)}`;
+  } catch {
+    return send<T>(path, method, body, isMultipart);
+  }
+  const running = inFlight.get(key);
+  if (running) return running as Promise<T>;
+  const p = send<T>(path, method, body, isMultipart).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
+async function send<T>(path: string, method: string, body: any, isMultipart: boolean): Promise<T> {
   const token = localStorage.getItem('token');
   const headers: Record<string, string> = {
     Accept: 'application/json',
