@@ -56,4 +56,9 @@ The app expected keys like `category_id` and `image_url`, so it showed missing i
 - The duplicate shops were partly caused by the app: the vendor dashboard created a shop whenever the shop list was empty, including before it had loaded. That is fixed and live. No new copies have appeared since 12:51 on 8 December.
 - `GET /ambassador/me` returns 404. That is expected until the ambassador endpoints in `AMBASSADOR-BACKEND.md` are built.
 
+## 7. Two more from a full check of the live site
+
+- **Instant chat does not connect.** In the browser, `wss://frontend.eclatconnect.com/api/ws?token=<sign-in token>` fails on every page. A plain request to `/api/ws` answers `401`, so the route exists. The likely cause is the proxy in front of the API not passing the WebSocket upgrade. For nginx, the `/api/ws` location needs `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;`, `proxy_set_header Connection "upgrade";` and a long `proxy_read_timeout`. Please also check that the socket accepts the normal sign-in token. Until it connects, the app checks for new messages every few seconds, so chat works but is not instant, and incoming calls ring late.
+- **Repeated actions.** The app now stops a double tap from sending the same action twice. Please also make these actions safe to receive twice on the server, so a poor connection that retries cannot double up: deal proof (one per conversation and user), reward redemption, daily check-in (already returns 409, good), posting a request, adding a listing, a quote, a review.
+
 Thank you.
