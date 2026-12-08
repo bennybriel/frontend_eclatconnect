@@ -1486,6 +1486,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   label="Photo of your CAC certificate (optional)"
                   value={profileCacDoc}
                   onChange={url => setProfileCacDoc(url)}
+                  hint="The certificate with your RC or BN number"
+                  doneNote="Only our team sees this photo."
                 />
                 <p className="vd-hint">A clear photo of the certificate helps our team check your number faster. Only our team sees it; customers never do.</p>
               </div>
@@ -1496,6 +1498,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
                   value={profileImageUrl}
                   onChange={url => setProfileImageUrl(url)}
+                  hint={isArtisan ? 'Your face or a job you did' : 'Your logo or shop front'}
                 />
                 <p className="vd-hint">A real photo helps customers recognise and trust you.</p>
               </div>

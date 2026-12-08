@@ -322,7 +322,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         {/* Storefront / Workshop Photo */}
         <div style={{ marginBottom: 20 }}>
           <ImageUpload
-            label="Shop Front / Workshop Photo (Storefront Picture) "
+            label="Shop front or workshop photo"
             value={imageUrl}
             onChange={setImageUrl}
           />
