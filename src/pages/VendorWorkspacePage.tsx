@@ -639,6 +639,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       return (
         <section className="vd-card adm-soon" role="status" aria-busy="true" style={{ margin: '24px auto', maxWidth: 520, textAlign: 'center' }}>
           <p>Opening your dashboard…</p>
+          <button type="button" className="vd-btn vd-btn-outline" onClick={onRefresh}>
+            Taking long? Try again
+          </button>
         </section>
       );
     }

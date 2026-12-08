@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Ban, Hourglass, MapPin, Package, PlusCircle, ShoppingBag, Store, Tag, Wrench } from 'lucide-react';
 import { Category, Location, Provider } from '../types';
 import { MultiImageUpload } from '../components/MultiImageUpload';
@@ -23,6 +23,11 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
   const { user, isCustomer, isVendor, isAdmin } = useAuth();
   const approvedProviders = myProviders.filter(p => p.status === 'APPROVED');
   const [providerId, setProviderId] = useState(approvedProviders[0]?.id || myProviders[0]?.id || '');
+  // The shop list can arrive after this opens: pick the shop then, or the post goes out without one
+  useEffect(() => {
+    if (!providerId || !myProviders.some(p => p.id === providerId)) setProviderId(approvedProviders[0]?.id || myProviders[0]?.id || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myProviders]);
 
   // Role rules: businesses list products, professionals list services; admins can do both
   const role = String(user?.role || '').toUpperCase();
