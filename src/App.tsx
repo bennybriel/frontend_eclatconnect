@@ -1,6 +1,9 @@
-import { sortMyProviders } from './utils/primaryProvider';
+import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
+import { lazyPage } from './utils/lazyPage';
+import { ensureScrollable } from './utils/scrollLock';
+import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { useAuth } from './context/AuthContext';
 import { request } from './api/client';
 import { Category, Location, Provider, Listing, ServiceRequest, RequestResponse, NotificationItem, Favorite, User } from './types';
@@ -36,23 +39,23 @@ import { ReportModal } from './pages/ReportModal';
 import { ReviewModal, ReviewTarget } from './pages/ReviewModal';
 
 // Pages most visitors never open on their first visit load on demand, so the first page arrives sooner
-const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage').then(m => ({ default: m.MyRequestsPage })));
-const ResponsesPage = lazy(() => import('./pages/ResponsesPage').then(m => ({ default: m.ResponsesPage })));
-const MyReviewsPage = lazy(() => import('./pages/MyReviewsPage').then(m => ({ default: m.MyReviewsPage })));
-const FavouritesPage = lazy(() => import('./pages/FavouritesPage').then(m => ({ default: m.FavouritesPage })));
-const VendorWorkspacePage = lazy(() => import('./pages/VendorWorkspacePage').then(m => ({ default: m.VendorWorkspacePage })));
-const ProviderApplicationPage = lazy(() => import('./pages/ProviderApplicationPage').then(m => ({ default: m.ProviderApplicationPage })));
-const NewListingPage = lazy(() => import('./pages/NewListingPage').then(m => ({ default: m.NewListingPage })));
-const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
-const AccountPage = lazy(() => import('./pages/AccountPage').then(m => ({ default: m.AccountPage })));
-const AuthPage = lazy(() => import('./pages/AuthPage').then(m => ({ default: m.AuthPage })));
-const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
-const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
-const BecomeProviderPage = lazy(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
-const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
-const RewardsPage = lazy(() => import('./pages/RewardsPage').then(m => ({ default: m.RewardsPage })));
-const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage').then(m => ({ default: m.AmbassadorPage })));
-const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
+const MyRequestsPage = lazyPage(() => import('./pages/MyRequestsPage').then(m => ({ default: m.MyRequestsPage })));
+const ResponsesPage = lazyPage(() => import('./pages/ResponsesPage').then(m => ({ default: m.ResponsesPage })));
+const MyReviewsPage = lazyPage(() => import('./pages/MyReviewsPage').then(m => ({ default: m.MyReviewsPage })));
+const FavouritesPage = lazyPage(() => import('./pages/FavouritesPage').then(m => ({ default: m.FavouritesPage })));
+const VendorWorkspacePage = lazyPage(() => import('./pages/VendorWorkspacePage').then(m => ({ default: m.VendorWorkspacePage })));
+const ProviderApplicationPage = lazyPage(() => import('./pages/ProviderApplicationPage').then(m => ({ default: m.ProviderApplicationPage })));
+const NewListingPage = lazyPage(() => import('./pages/NewListingPage').then(m => ({ default: m.NewListingPage })));
+const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
+const AccountPage = lazyPage(() => import('./pages/AccountPage').then(m => ({ default: m.AccountPage })));
+const AuthPage = lazyPage(() => import('./pages/AuthPage').then(m => ({ default: m.AuthPage })));
+const AdminDashboardPage = lazyPage(() => import('./pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
+const PrivacyPolicyPage = lazyPage(() => import('./pages/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
+const BecomeProviderPage = lazyPage(() => import('./pages/BecomeProviderPage').then(m => ({ default: m.BecomeProviderPage })));
+const MessagesPage = lazyPage(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
+const RewardsPage = lazyPage(() => import('./pages/RewardsPage').then(m => ({ default: m.RewardsPage })));
+const AmbassadorPage = lazyPage(() => import('./pages/AmbassadorPage').then(m => ({ default: m.AmbassadorPage })));
+const TermsOfServicePage = lazyPage(() => import('./pages/legal/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
 export const App: React.FC = () => {
   const { user, token, isAuthenticated, isAdmin, refreshUser } = useAuth();
@@ -249,10 +252,10 @@ export const App: React.FC = () => {
 
       if (page === 'Businesses') {
         const data = await request(`/public/providers${qs}`);
-        setItems(data.filter((p: any) => p.type === 'BUSINESS'));
+        setItems(dedupePublicShops(data).filter((p: any) => p.type === 'BUSINESS'));
       } else if (page === 'Professionals' || page === 'Artisans') {
         const data = await request(`/public/providers${qs}`);
-        setItems(data.filter((p: any) => p.type === 'PROFESSIONAL'));
+        setItems(dedupePublicShops(data).filter((p: any) => p.type === 'PROFESSIONAL'));
       } else if (page === 'Products') {
         params.set('kind', 'PRODUCT');
         const data = await request(`/public/listings?${params.toString()}`);
@@ -474,6 +477,7 @@ export const App: React.FC = () => {
       else window.history.pushState(null, '', url);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    ensureScrollable();
   };
 
   // Every "Chat now" button opens chats and sends visitors to sign in through this
@@ -550,6 +554,7 @@ export const App: React.FC = () => {
       <main className={isPortalPage ? 'main-content is-portal' : 'main-content'}>
         <Toast notice={notice} onClose={() => setNotice(null)} />
 
+        <PageErrorBoundary resetKey={shownPage}>
         <Suspense
           fallback={
             <div className="page-loading" role="status">
@@ -847,6 +852,7 @@ export const App: React.FC = () => {
 
         {shownPage === NOT_FOUND && <NotFoundPage onNavigate={handleNavigate} />}
         </Suspense>
+        </PageErrorBoundary>
       </main>
 
       {/* Reusable Modals */}

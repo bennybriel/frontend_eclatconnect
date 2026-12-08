@@ -33,6 +33,7 @@ import { useIsAmbassador } from '../ambassador/useIsAmbassador';
 import { Crown, Sparkles } from 'lucide-react';
 import { usePoints } from '../points/usePoints';
 import './Header.css';
+import { lockScroll } from '../utils/scrollLock';
 
 export { EclatLogo };
 
@@ -157,15 +158,14 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
   // Mobile drawer: lock page scroll, focus the close button, close on Escape
   useEffect(() => {
     if (!menuOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     drawerCloseRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlock();
       document.removeEventListener('keydown', onKey);
       menuButtonRef.current?.focus();
     };

@@ -5,6 +5,7 @@ import { ChatProvider } from './chat/ChatContext';
 import { CallProvider } from './call/CallContext';
 import { App } from './App';
 import './style.css';
+import './styles/overlays.css';
 import { captureReferral } from './ambassador/referral';
 
 // An ambassador's link (?ref=CODE): keep the code for sign-up before the app reads the address
