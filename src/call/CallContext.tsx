@@ -257,6 +257,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
           say('Calling is being switched on. For now, send a message or a voice note.');
         } else if (code === 'BUSY' || err?.status === 409) say('They are on another call. Try again in a moment, or send a message.');
         else if (err?.status === 403) say(err?.message || 'You cannot call this person.');
+        // A server fault: never show its raw text ("Unexpected server error"); say what to do
+        else if (!err?.status || err.status >= 500) say('Calling is not working right now. Send them a message or a voice note instead.');
         else say(err?.message || 'Could not start the call. Please try again.');
         return;
       }
@@ -292,7 +294,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         id = await startChat(target);
       } catch (err: any) {
-        say(err?.message || 'Could not reach this seller right now. Please try again.');
+        say(
+          !err?.status || err.status >= 500
+            ? 'We could not connect you right now. Please try again in a minute.'
+            : err?.message || 'Could not reach this seller right now. Please try again.'
+        );
         return;
       }
       await startCall(id);

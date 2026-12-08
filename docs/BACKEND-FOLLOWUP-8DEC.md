@@ -61,4 +61,22 @@ The app expected keys like `category_id` and `image_url`, so it showed missing i
 - **Instant chat does not connect.** In the browser, `wss://frontend.eclatconnect.com/api/ws?token=<sign-in token>` fails on every page. A plain request to `/api/ws` answers `401`, so the route exists. The likely cause is the proxy in front of the API not passing the WebSocket upgrade. For nginx, the `/api/ws` location needs `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;`, `proxy_set_header Connection "upgrade";` and a long `proxy_read_timeout`. Please also check that the socket accepts the normal sign-in token. Until it connects, the app checks for new messages every few seconds, so chat works but is not instant, and incoming calls ring late.
 - **Repeated actions.** The app now stops a double tap from sending the same action twice. Please also make these actions safe to receive twice on the server, so a poor connection that retries cannot double up: deal proof (one per conversation and user), reward redemption, daily check-in (already returns 409, good), posting a request, adding a listing, a quote, a review.
 
+## 8. From the tester's report (7 December)
+
+A manual tester (laptop with Firefox and Edge, and an iPhone 13) found three server-side problems:
+
+- **Emails go to Gmail Spam (urgent: people miss their activation code).** Public DNS for `eclatconnect.com` on 8 December has **no SPF record, no DMARC record**, and no DKIM key at the usual selectors. MX is `mail.eclatconnect.com` (DNS at Contabo). Please:
+  1. add SPF, for example `v=spf1 mx a include:<your mail provider> ~all`;
+  2. turn on DKIM signing for the sending domain and publish its key;
+  3. add `_dmarc.eclatconnect.com` with `v=DMARC1; p=none; rua=mailto:<an inbox you read>`, and tighten it later;
+  4. send from an address on `eclatconnect.com` that matches SPF and DKIM.
+
+  Then test delivery to Gmail and Outlook (mail-tester.com gives a score).
+- **Calling a business fails with "Unexpected server error"** (ECLAT Consultancy, on both devices). The app first calls `POST /conversations`, then `POST /calls`; one of them returns `500`. Please check the server logs for that shop. The app now shows "Calling is not working right now. Send them a message or a voice note instead." in place of the raw error.
+- **Three categories named "Electronics"** (`target_type` ALL, BUSINESS and PRODUCT). The app shows one per screen, but a listing saved under one id does not appear when a customer filters by another. Please merge them into one and move listings and requests over. The same applies to any other repeated names.
+
+The tester's other two notes are fixed in the app or are data, not code:
+- A request page stayed blank until a reload. This came from the update problem fixed on 8 December: pages now reload themselves after a new version.
+- The "Phone screen repair" request is saved with category Plumbing and description "Test". It was posted that way, so it is test data; it can be closed from the admin console.
+
 Thank you.
