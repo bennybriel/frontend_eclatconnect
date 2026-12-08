@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Clock, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Send, Store, Tag } from 'lucide-react';
 import { Provider, ServiceRequest } from '../types';
 import { request } from '../api/client';
@@ -26,6 +26,11 @@ const TIPS = ['When I can do it: ', "What's included: ", 'How long it takes: ', 
 export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myProviders, onClose, onSuccess, onToast }) => {
   const approved = myProviders.filter(p => p.status === 'APPROVED');
   const [providerId, setProviderId] = useState(approved[0]?.id || myProviders[0]?.id || '');
+  // The shop list can arrive after this opens: pick the shop then, or the post goes out without one
+  useEffect(() => {
+    if (!providerId || !myProviders.some(p => p.id === providerId)) setProviderId(approved[0]?.id || myProviders[0]?.id || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myProviders]);
   const [price, setPrice] = useState(serviceRequest.budget ? String(serviceRequest.budget) : '');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);

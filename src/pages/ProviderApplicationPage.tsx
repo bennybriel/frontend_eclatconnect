@@ -1,3 +1,4 @@
+import { sortMyProviders } from '../utils/primaryProvider';
 import React, { useState, useEffect } from 'react';
 import { Category, Location, Provider } from '../types';
 import { request } from '../api/client';
@@ -81,8 +82,16 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         description: description.trim(),
       };
 
-      if (existingProvider?.id) {
-        await request(`/providers/${existingProvider.id}`, 'PUT', payload);
+      // The app's list may not have loaded yet: ask the server before creating, so an
+      // account never gets a second copy of its shop
+      let targetId = existingProvider?.id;
+      if (!targetId) {
+        const mine = await request<any>('/me/providers');
+        const list = Array.isArray(mine) ? mine : mine?.providers || mine?.data || [];
+        targetId = sortMyProviders(list)[0]?.id;
+      }
+      if (targetId) {
+        await request(`/providers/${targetId}`, 'PUT', payload);
         onToast('Business profile updated successfully!', 'success');
       } else {
         await request('/providers', 'POST', payload);
