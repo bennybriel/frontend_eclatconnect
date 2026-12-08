@@ -6,6 +6,7 @@ import { AdminProviderDetails } from './AdminProviderDetails';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
+import { collapseCopies } from '../../utils/primaryProvider';
 
 interface AdminVendorApprovalsTabProps {
   providers: Provider[];
@@ -22,7 +23,7 @@ interface AdminVendorApprovalsTabProps {
 type StatusFilter = 'WAITING' | 'DRAFT' | 'APPROVED' | 'INACTIVE' | 'REJECTED' | 'ALL';
 
 export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = ({
-  providers,
+  providers: allRows,
   query = '',
   onQuery,
   typeFilter = 'ALL',
@@ -31,6 +32,10 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   onRefresh,
   onToast,
 }) => {
+  // One row per shop: copies of the same shop (same owner, name and type) fold into the main one
+  const grouped = collapseCopies(allRows);
+  const providers = grouped.map(g => g.provider);
+  const copiesOf = new Map(grouped.map(g => [g.provider.id, g.copies]));
   const [status, setStatus] = useState<StatusFilter>('WAITING');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE'; text?: string } | null>(null);
@@ -223,7 +228,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
       </div>
 
       {(() => {
-        const dp = detailId ? providers.find(x => x.id === detailId) : null;
+        const dp = detailId ? allRows.find(x => x.id === detailId) : null;
         if (!dp) return null;
         const then = (fn: () => void) => () => {
           setDetailId(null);
@@ -338,6 +343,16 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     <div className="adm-app-tags">
                       <StatusPill status={p.status} />
                       <span className="adm-type">{typeLabel(p.type)}</span>
+                      {(copiesOf.get(p.id)?.length || 0) > 0 && (
+                        <span
+                          className="adm-copychip"
+                          title={`The server holds ${(copiesOf.get(p.id)?.length || 0) + 1} copies of this shop: ${[p, ...(copiesOf.get(p.id) || [])]
+                            .map(c => `${c.status} ${shortDate(c.created_at)}`)
+                            .join(', ')}. Only this one is shown.`}
+                        >
+                          {(copiesOf.get(p.id)?.length || 0) + 1} copies on the server
+                        </span>
+                      )}
                       {fixCount > 0 && p.status !== 'APPROVED' && p.status !== 'REJECTED' && (
                         <span className="adm-fixchip">
                           <ShieldAlert size={13} aria-hidden="true" /> {fixCount} to fix

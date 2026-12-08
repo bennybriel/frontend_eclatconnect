@@ -36,6 +36,7 @@ import {
 import { Provider, User, Role, Permission, ActivityLog, WhatsAppLog, Category, Location } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { EclatLogo } from '../../components/EclatLogo';
+import { collapseCopies } from '../../utils/primaryProvider';
 import { AdminVendorApprovalsTab } from './AdminVendorApprovalsTab';
 import { AdminUserRolesTab } from './AdminUserRolesTab';
 import { AdminRolesPermissionsTab } from './AdminRolesPermissionsTab';
@@ -224,7 +225,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  const pendingCount = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO').length;
+  // One per shop: the server holds copies of some shops (see collapseCopies)
+  const shops = useMemo(() => collapseCopies(providers).map(g => g.provider), [providers]);
+  const pendingCount = shops.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO').length;
   const openReports = reports.filter(r => r.status === 'OPEN').length;
   const businessCount = providers.filter(p => p.type !== 'PROFESSIONAL').length;
   const proCount = providers.filter(p => p.type === 'PROFESSIONAL').length;
@@ -417,7 +420,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           {tab === 'overview' ? (
             <AdminOverview
               overviewData={overviewData}
-              providers={providers}
+              providers={shops}
               users={users}
               reports={reports}
               activityLogs={activityLogs}

@@ -42,6 +42,12 @@ If both fail, the person lands on **Activate with a code** with the message "Typ
 
 **Frontend (done).** The app now always shows the approved profile first: approved and visible, then approved, then more info, pending, draft, suspended and rejected, newest first within each.
 
+**Update, later on 8 December: part of the cause was the frontend, now fixed.** The vendor dashboard created a shop automatically (`POST /providers`) whenever the user's shop list was empty, and that list is also empty for a moment before `/me/providers` answers, or when the call fails. So opening the dashboard early or on a slow connection made a new copy each time. By the evening that account owned **six** profiles (one APPROVED, five PENDING, all created on 8 December), and "Ruby Beauty Studio" owned three (one APPROVED, two PENDING). The dashboard now waits for `/me/providers` to answer and asks the server again just before creating anything, so the app no longer makes copies. The admin list now shows one row per shop with a "N copies on the server" note.
+
+**Still needed from the backend, so it cannot happen again from any client:**
+- `POST /providers` when the user already owns a profile of that type: do not create another. Return the existing one (200), or 409 with its id.
+- Clean up today's copies: keep the APPROVED profile (else the newest) per owner, name and type, and delete or archive the other PENDING copies. They show to admins as "waiting" applications and inflate `pending_providers` on `/admin/overview`.
+
 ## 2. The admin's "more info" message never reaches the vendor
 
 The details are in `PROFILE-CHECK-BACKEND.md` §4. In short:

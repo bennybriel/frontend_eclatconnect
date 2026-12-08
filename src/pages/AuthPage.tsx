@@ -780,7 +780,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   <p className="fl-legal">
                     Can't find it? Check your spam folder, or{' '}
                     <button type="button" className="fl-link" onClick={() => setTab('activate')}>
-                      enter a code instead
+                      enter your activation code
                     </button>
                   </p>
                 </div>
@@ -801,7 +801,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       We sent a link to <b>{registeredVendorInfo.email}</b>. Open it, tap the button to confirm, then sign in
                       here as a {roleLabel(registeredVendorInfo.roleName).toLowerCase()}.{' '}
                       <button type="button" className="fl-link" onClick={() => setTab('activate')}>
-                        I have a code
+                        I have an activation code
                       </button>
                       {' · '}
                       <button type="button" className="fl-link" onClick={openFixEmail}>

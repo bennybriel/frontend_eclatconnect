@@ -16,3 +16,24 @@ export function sortMyProviders(list: Provider[] | null | undefined): Provider[]
   if (!Array.isArray(list)) return [];
   return [...list].sort((a, b) => rank(a) - rank(b) || (Date.parse(String(b.created_at)) || 0) - (Date.parse(String(a.created_at)) || 0));
 }
+
+/**
+ * Admin lists: one row per shop. The server holds copies of the same shop (same owner, same
+ * name and type), made when the dashboard created a shop before it knew one existed. Each group
+ * shows its most important copy (approved first, then newest) with the number of copies.
+ */
+export function collapseCopies(list: Provider[]): { provider: Provider; copies: Provider[] }[] {
+  const groups = new Map<string, Provider[]>();
+  for (const p of list) {
+    const x = p as Provider & Record<string, any>;
+    const owner = x.owner_id || x.user_id || x.owner_email;
+    const key = owner ? `${owner}|${(p.name || '').trim().toLowerCase()}|${p.type || ''}` : `id|${p.id}`;
+    const g = groups.get(key);
+    if (g) g.push(p);
+    else groups.set(key, [p]);
+  }
+  return [...groups.values()].map(g => {
+    const sorted = sortMyProviders(g);
+    return { provider: sorted[0], copies: sorted.slice(1) };
+  });
+}
