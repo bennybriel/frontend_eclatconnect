@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AUTH_TAB_KEY, activateAccount } from '../utils/activation';
 import {
   AlertCircle,
   AlertTriangle,
@@ -209,7 +210,15 @@ const Strength: React.FC<{ value: string }> = ({ value }) => {
 
 export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const { login, register } = useAuth();
-  const [tab, setTab] = useState<'login' | 'register' | 'recover' | 'activate' | 'fixemail'>('login');
+  const [tab, setTab] = useState<'login' | 'register' | 'recover' | 'activate' | 'fixemail'>(() => {
+    // A failed confirmation link sends people here to type the code instead
+    try {
+      if (sessionStorage.getItem(AUTH_TAB_KEY) === 'activate') return 'activate';
+    } catch {
+      // private browsing
+    }
+    return 'login';
+  });
 
   // Form states
   const [email, setEmail] = useState(readLastEmail);
@@ -385,7 +394,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
     setLoading(true);
     try {
-      const res = await request<{ message: string }>('/auth/activate', 'POST', { token: tokenToUse });
+      const res = await activateAccount(tokenToUse);
       onToast(res.message || 'Vendor account activated successfully! You may now sign in.', 'success');
       setTab('login');
       setRegisteredVendorInfo(null);
@@ -526,6 +535,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
       }
     } catch {
       // private browsing: the form opens on Sign in as usual
+    }
+  }, []);
+
+  // A confirmation link that failed: open "Activate with a code". Runs after the effects
+  // above so it wins over a stored referral or sign-up role.
+  const fromFailedLink = useRef(tab === 'activate');
+  useEffect(() => {
+    if (!fromFailedLink.current) return;
+    setTab('activate');
+    try {
+      sessionStorage.removeItem(AUTH_TAB_KEY);
+    } catch {
+      // private browsing
     }
   }, []);
 

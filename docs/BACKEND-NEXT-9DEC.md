@@ -1,0 +1,67 @@
+# Backend: what to do next (from the 8 December frontend check)
+
+All paths are under `/api`. Ordered by urgency.
+
+## 1. Email confirmation link does not work (urgent)
+
+**What people see.** A new vendor or artisan taps **Confirm email** in the email. The app opens, sends the token, and the server answers `400 Invalid or expired activation link / token.`. They can only get in by copying the 6-digit code from the same email and pasting it in the app.
+
+**Why.** The email has two different values:
+- the button link: `https://eclatconnect.com/?activate=<LINK_TOKEN>` (the email preview shows `SAMPLE_TOKEN_123456`);
+- the 6-digit code in the text (the preview shows `482913`).
+
+The app sends the link value to `POST /auth/activate`. Only the 6-digit code is accepted, so the link token is either not stored or stored against a different field.
+
+**Fix (pick one):**
+- **A (simplest):** put the same value in both places: link `https://eclatconnect.com/?activate=<6-digit code>`.
+- **B:** keep both, but make `POST /auth/activate` and `GET /auth/activate?token=` accept either value for the same user.
+
+**Also:**
+- Log the reason a token is refused (not found, expired, already used), so failures can be traced.
+- If the account is **already active**, return `200` with `"Your email is already confirmed."` instead of an error. People tap the button twice.
+
+**What the frontend now does (live after this push).** For each link, it tries:
+1. `POST /auth/activate?token=X` with body `{ "token": X }`;
+2. then `GET /auth/activate?token=X`.
+
+If both fail, the person lands on **Activate with a code** with the message "Type the 6-digit code from the same email instead", not a dead end. It also accepts `/activate?token=` and `/verify-email?token=` links. Once A or B is done, the link works with no frontend change.
+
+**Test:** sign up a test artisan, tap the button in the email, and you should land on the dashboard with "Your email is confirmed.".
+
+## 2. The admin's "more info" message never reaches the vendor
+
+The details are in `PROFILE-CHECK-BACKEND.md` §4. In short:
+- store `reason` as `status_reason` and return it on `/me/providers` and `/admin/providers`;
+- support a `{reason}` placeholder in the `PROVIDER_MORE_INFO` notification;
+- add a `PROVIDER_MORE_INFO` email.
+
+The vendor dashboard already shows `status_reason` as "Message from our team".
+
+## 3. `GET /admin/activity/summary` returns 500
+
+The admin Active users tab shows "The server could not count active users". `/admin/activity/daily` works. See `ACTIVITY-BACKEND.md`.
+
+## 4. Stop the filler description, and run the automatic profile check
+
+See `PROFILE-CHECK-BACKEND.md` §1 to §3:
+- no "Welcome to my campus catalog…" text at sign-up;
+- incomplete applications go to `MORE_INFO` with `review_issues`, not to the admin queue.
+
+## 5. Endpoints the app now uses (please confirm their shapes)
+
+| Endpoint | Where in the app | What the app assumes |
+|---|---|---|
+| `GET` / `PATCH /push/preferences` | Account, "Offers and promotions" switch | A boolean field named `promotions_enabled` (it also accepts any boolean key containing "promo" or "market"). PATCH sends `{ "promotions_enabled": false }` and the reply has the same shape. The switch is hidden until GET answers. |
+| `GET /public/listings/match-request?title=&q=&description=&category_id=` | Post a request: "Already on ECLAT CONNECT" box under the details | Returns an array (or `{content: []}`) of listings or shops with `id`, `name` or `title`, `type`, `image_url`, `price`, `provider_name`. At most 4 are shown. |
+| `POST /me/change-password` (falls back to `/auth/change-password`) | Account, "Change password" | Body `{ current_password, new_password }`. A wrong current password returns `400` or `401`. Please keep the session valid after the change. |
+| `POST /auth/activate?token=` and `GET /auth/activate?token=` | Confirmation links | See §1. |
+
+## 6. Endpoints intentionally not used (no action needed)
+
+| Endpoint | Why the app does not use it |
+|---|---|
+| `/listings/{id}/request-notification`, `/providers/{id}/request-notification` | Customers contact sellers through in-app chat, which already notifies the seller. A second alert would duplicate it. Tell us if you want them used for "Notify me" style enquiries. |
+| `/requests/{id}/fulfill` | The app closes requests with `/requests/{id}/close`, which works. |
+| `/me/favorites/ids`, `/me/provider-profile`, `/reviews/provider/{id}` | Covered by `/me/favorites`, `/me/providers` and the public reviews route. |
+| `/admin/logs`, `/admin/activities`, `/admin/roles/assign`, `/admin/notifications/broadcast`, `/whatsapp/logs` | Legacy aliases. The admin console uses the newer routes for the same screens. |
+| `/chat/*` (old), `/whatsapp/webhook`, `/push/resubscribe` | Old encrypted chat, server-only, or used by the service worker. |

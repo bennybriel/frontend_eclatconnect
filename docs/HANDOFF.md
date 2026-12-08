@@ -36,3 +36,7 @@ Admin console → **Backend checklist** tests every item against the live server
   **It works**.
 
 The list lives in `src/pages/admin/backendChecklist.ts`. Keep it in step with this file when items are added.
+
+## Start here on 9 December
+
+`BACKEND-NEXT-9DEC.md`: the email confirmation link fix (urgent), the more-info message, the summary 500, and the shapes of the endpoints the app newly uses.
