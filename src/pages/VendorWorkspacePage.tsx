@@ -51,6 +51,8 @@ import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { request } from '../api/client';
 import { ImageUpload } from '../components/ImageUpload';
+import { ProfileFixes } from './vendor/ProfileFixes';
+import { DESC_MIN_CHARS, DESC_MIN_WORDS, descriptionWords, isFillerDescription } from '../utils/profileQuality';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
 import { QuickShopSetup } from '../components/QuickShopSetup';
@@ -255,8 +257,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Profile Settings Form State
-  const [profileName, setProfileName] = useState(primaryProvider?.name || user?.name || '');
-  const [profileDescription, setProfileDescription] = useState(primaryProvider?.description || '');
+  const [profileName, setProfileName] = useState(primaryProvider?.name || (primaryProvider?.type === 'PROFESSIONAL' || user?.role === 'ARTISAN' ? user?.name || '' : ''));
+  const [profileDescription, setProfileDescription] = useState(isFillerDescription(primaryProvider?.description) ? '' : primaryProvider?.description || '');
   const [profilePhone, setProfilePhone] = useState(primaryProvider?.phone || user?.phone || '');
   const [profileWhatsapp, setProfileWhatsapp] = useState(primaryProvider?.whatsapp || primaryProvider?.phone || user?.phone || '');
   const [profileLocation, setProfileLocation] = useState(primaryProvider?.location || '');
@@ -266,6 +268,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileLocationId, setProfileLocationId] = useState(primaryProvider?.location_id || '');
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
   const [profileCac, setProfileCac] = useState(primaryProvider?.cac_number || '');
+  const descWords = descriptionWords(profileDescription);
+  const descOk = profileDescription.trim().length >= DESC_MIN_CHARS && descWords >= DESC_MIN_WORDS && !isFillerDescription(profileDescription);
+  const [profileCacDoc, setProfileCacDoc] = useState(primaryProvider?.cac_document_url || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // The profile usually arrives after this page opens (straight after sign-up, for one):
@@ -273,7 +278,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   useEffect(() => {
     if (!primaryProvider) return;
     setProfileName(primaryProvider.name || user?.name || '');
-    setProfileDescription(primaryProvider.description || '');
+    setProfileDescription(isFillerDescription(primaryProvider.description) ? '' : primaryProvider.description || '');
     setProfilePhone(primaryProvider.phone || user?.phone || '');
     setProfileWhatsapp(primaryProvider.whatsapp || '');
     setProfileLocation(primaryProvider.location || '');
@@ -283,6 +288,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setProfileLocationId(primaryProvider.location_id || '');
     setProfileImageUrl(primaryProvider.image_url || '');
     setProfileCac(primaryProvider.cac_number || '');
+    setProfileCacDoc(primaryProvider.cac_document_url || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryProvider?.id]);
 
@@ -587,6 +593,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         location_id: profileLocationId || undefined,
         image_url: profileImageUrl || undefined,
         cac_number: cac || undefined,
+        cac_document_url: profileCacDoc || undefined,
       });
 
       onToast(draft ? 'Saved. Your checklist is updated.' : 'Your profile is updated.', 'success');
@@ -892,6 +899,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           {/* ======================================================== */}
           {/* OVERVIEW                                                 */}
           {/* ======================================================== */}
+          {activeTab === 'dashboard' && primaryProvider && (
+            <ProfileFixes provider={primaryProvider} ownerName={user?.name} onEditField={editField} />
+          )}
           {activeTab === 'dashboard' && (
             <VendorOverview
               provider={primaryProvider}
@@ -1377,6 +1387,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-name">{isArtisan ? 'Name or trade name' : 'Business name'} {needMark('name')}</label>
                 <input id="vd-p-name" className="vd-input" required value={profileName} onChange={e => setProfileName(e.target.value)} />
+                <p className="vd-hint">{isArtisan ? 'Your own name is fine, or a trade name like "Ade Electricals".' : 'Your shop or brand name, not your personal name. You can change it any time.'}</p>
               </div>
               <div id="vd-p-category" className="vd-anchor">
               {needMark('category') && <p className="vd-need-line">{needMark('category')}</p>}
@@ -1394,7 +1405,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               </div>
               <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-desc">
-                  Description {needMark('description')} <span className="vd-label-note">{profileDescription.trim().length >= 30 ? 'Good length' : `${30 - profileDescription.trim().length} more characters`}</span>
+                  Description {needMark('description')} <span className={`vd-label-note${descOk ? ' is-ok' : ''}`}>{descOk ? 'Good, thank you' : `${descWords} of ${DESC_MIN_WORDS}+ words`}</span>
                 </label>
                 <textarea
                   id="vd-p-desc"
@@ -1404,6 +1415,11 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   value={profileDescription}
                   onChange={e => setProfileDescription(e.target.value)}
                 />
+                <p className="vd-hint">
+                  Our team reads this before approving you. In 2 or 3 sentences, tell customers{' '}
+                  {isArtisan ? 'the jobs you do, how long you have done them, and when you are available' : 'what you sell, your price range, and your opening days and hours'}
+                  . No phone numbers or links: customers chat with you in the app.
+                </p>
               </div>
 
               <h2 className="vd-form-section">How customers reach you</h2>
@@ -1464,6 +1480,14 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     ? 'Checked by our team. Customers see "CAC registered" on your shop.'
                     : 'Registered with the Corporate Affairs Commission? Add your RC or BN number. Once our team checks it, customers see "CAC registered" on your shop.'}
                 </p>
+              </div>
+              <div className="vd-field">
+                <ImageUpload
+                  label="Photo of your CAC certificate (optional)"
+                  value={profileCacDoc}
+                  onChange={url => setProfileCacDoc(url)}
+                />
+                <p className="vd-hint">A clear photo of the certificate helps our team check your number faster. Only our team sees it; customers never do.</p>
               </div>
 
               <h2 className="vd-form-section">{isArtisan ? 'Your photo' : 'Shop photo or logo'} {needMark('photo')}</h2>

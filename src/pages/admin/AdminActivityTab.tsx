@@ -69,7 +69,7 @@ const since = (raw?: string | null) => {
 };
 
 export const AdminActivityTab: React.FC<Props> = ({ onToast }) => {
-  const [sum, setSum] = useState<Summary | null | 'missing'>(null);
+  const [sum, setSum] = useState<Summary | null | 'missing' | 'error'>(null);
   const [days, setDays] = useState<Day[] | null>(null);
   const [stamp, setStamp] = useState(0);
 
@@ -78,7 +78,7 @@ export const AdminActivityTab: React.FC<Props> = ({ onToast }) => {
     setDays(null);
     request<Summary>('/admin/activity/summary')
       .then(r => setSum(r || {}))
-      .catch(() => setSum('missing'));
+      .catch(err => setSum(err?.status === 404 || err?.status === 405 ? 'missing' : 'error'));
     request<Day[] | { items: Day[] }>('/admin/activity/daily?days=30')
       .then(r => setDays(Array.isArray(r) ? r : r?.items || []))
       .catch(() => setDays([]));
@@ -95,6 +95,20 @@ export const AdminActivityTab: React.FC<Props> = ({ onToast }) => {
         <p>
           The app already tells the server when someone uses it. This page switches on by itself once the backend counts it (docs/ACTIVITY-BACKEND.md).
         </p>
+      </section>
+    );
+
+  if (sum === 'error')
+    return (
+      <section className="vd-card adm-soon">
+        <span className="vd-empty-icon" aria-hidden="true">
+          <Activity size={28} />
+        </span>
+        <h2>The server could not count active users</h2>
+        <p>The page is built on both sides, but the totals request failed on the server. Try again; if it keeps failing, ask the backend developer to check the logs for GET /admin/activity/summary.</p>
+        <button type="button" className="vd-btn vd-btn-outline" onClick={() => setStamp(Date.now())}>
+          <RefreshCw size={15} aria-hidden="true" /> Try again
+        </button>
       </section>
     );
 

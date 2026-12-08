@@ -1,4 +1,5 @@
 import { Provider, User } from '../types';
+import { DESC_MIN_CHARS, DESC_MIN_WORDS, descriptionWords, isFillerDescription } from './profileQuality';
 
 /* The onboarding rule for vendors and artisans: a profile only goes to review once
    these nine items are filled, and an incomplete profile is suspended 14 days after
@@ -64,7 +65,7 @@ export function requiredItems(provider: Provider, user: User | null, isArtisan: 
   const local: Record<RequiredKey, boolean> = {
     name: Boolean((provider.name || '').trim()),
     category: Boolean(provider.category_id || provider.custom_category || provider.category_name || provider.category),
-    description: (provider.description || '').trim().length >= 30,
+    description: (provider.description || '').trim().length >= DESC_MIN_CHARS && descriptionWords(provider.description) >= DESC_MIN_WORDS && !isFillerDescription(provider.description),
     phone: phoneOk(provider.phone),
     whatsapp: phoneOk(provider.whatsapp),
     location: Boolean(provider.location_id || provider.location_area),
@@ -78,7 +79,7 @@ export function requiredItems(provider: Provider, user: User | null, isArtisan: 
   return [
     { key: 'name', label: isArtisan ? 'Your name or work name' : 'Shop name', hint: 'What customers search for', fieldId: 'vd-p-name', done: done('name') },
     { key: 'category', label: isArtisan ? 'Your main skill' : 'What you sell', hint: 'So the right customers find you', fieldId: 'vd-p-category', done: done('category') },
-    { key: 'description', label: 'A description of 30 characters or more', hint: isArtisan ? 'Your experience and the jobs you do' : 'What you sell and when you open', fieldId: 'vd-p-desc', done: done('description') },
+    { key: 'description', label: 'A description of your business (2 sentences or more)', hint: isArtisan ? 'Your experience and the jobs you do' : 'What you sell and when you open', fieldId: 'vd-p-desc', done: done('description') },
     { key: 'phone', label: 'Phone number', hint: 'A Nigerian number customers can call', fieldId: 'vd-p-phone', done: done('phone') },
     { key: 'whatsapp', label: 'WhatsApp number', hint: 'For alerts when customers message you', fieldId: 'vd-p-wa', done: done('whatsapp') },
     { key: 'location', label: 'Your area', hint: 'Customers filter by area', fieldId: 'vd-p-area', done: done('location') },

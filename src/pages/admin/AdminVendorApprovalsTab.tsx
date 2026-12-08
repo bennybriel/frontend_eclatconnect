@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
+import { AdminProviderDetails } from './AdminProviderDetails';
+import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 
@@ -31,7 +33,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
 }) => {
   const [status, setStatus] = useState<StatusFilter>('WAITING');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE' } | null>(null);
+  const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE'; text?: string } | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
 
   // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
@@ -148,6 +152,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         : new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
+  // Automatic check: waiting applications with details missing that stop approval
+  const needFix = waiting.filter(p => p.status === 'PENDING' && blockingIssues(checkProfile(p)).length > 0);
+  const sendFixRequests = async () => {
+    let sent = 0;
+    for (const p of needFix) {
+      try {
+        await request(`/admin/providers/${p.id}/status`, 'PATCH', { status: 'MORE_INFO', reason: fixRequestMessage(p, checkProfile(p)) });
+        sent++;
+      } catch {
+        // keep going; the rest still get their message
+      }
+    }
+    setBulkOpen(false);
+    onToast(sent === needFix.length ? `Sent ${sent} fix request${sent === 1 ? '' : 's'}.` : `Sent ${sent} of ${needFix.length}. Try the others again.`, sent ? 'success' : 'error');
+    onRefresh();
+  };
+
   // Coming from the overview's Review button: show that application and bring it into view
   useEffect(() => {
     if (!focusId) return;
@@ -201,6 +222,29 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         </div>
       </div>
 
+      {(() => {
+        const dp = detailId ? providers.find(x => x.id === detailId) : null;
+        if (!dp) return null;
+        const then = (fn: () => void) => () => {
+          setDetailId(null);
+          fn();
+        };
+        return (
+          <AdminProviderDetails
+            provider={dp}
+            busy={busyId === dp.id}
+            onClose={() => setDetailId(null)}
+            onApprove={then(() => setConfirmAction({ provider: dp, kind: 'APPROVE' }))}
+            onMoreInfo={then(() => setDialog({ provider: dp, kind: 'MORE_INFO' }))}
+            onAskFix={then(() => setDialog({ provider: dp, kind: 'MORE_INFO', text: fixRequestMessage(dp, checkProfile(dp)) }))}
+            onReject={then(() => setDialog({ provider: dp, kind: 'REJECTED' }))}
+            onReactivate={then(() => setDialog({ provider: dp, kind: 'REACTIVATE' }))}
+            onMakeVisible={() => handleMakeVisible(dp)}
+            onCac={() => handleCac(dp)}
+          />
+        );
+      })()}
+
       {deadlineOpen && (
         <ConfirmDialog
           title="Run the 14-day deadline check now?"
@@ -209,6 +253,33 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           tone="danger"
           onConfirm={runDeadlineCheck}
           onCancel={() => setDeadlineOpen(false)}
+        />
+      )}
+
+      {status === 'WAITING' && needFix.length > 0 && (
+        <section className="vd-card adm-fixbar">
+          <ShieldAlert size={22} aria-hidden="true" />
+          <div>
+            <b>
+              {needFix.length} application{needFix.length === 1 ? ' is' : 's are'} missing details we need to approve
+            </b>
+            <p>The automatic check found problems such as no logo, the owner's name used as the shop name, or no real description. Send each vendor a request to fix them. They get a notification, and their dashboard lists exactly what to fix.</p>
+          </div>
+          <button type="button" className="vd-btn vd-btn-royal" onClick={() => setBulkOpen(true)}>
+            <Wand2 size={16} aria-hidden="true" /> Ask {needFix.length === 1 ? 'them' : `all ${needFix.length}`} to fix
+          </button>
+        </section>
+      )}
+      {bulkOpen && (
+        <ConfirmDialog
+          title={`Send ${needFix.length} fix request${needFix.length === 1 ? '' : 's'}?`}
+          text={`Each vendor moves to "More info needed" and gets a notification. Their dashboard lists exactly what to fix. ${needFix
+            .slice(0, 5)
+            .map(p => p.name)
+            .join(', ')}${needFix.length > 5 ? ` and ${needFix.length - 5} more` : ''}.`}
+          confirmLabel="Send fix requests"
+          onConfirm={sendFixRequests}
+          onCancel={() => setBulkOpen(false)}
         />
       )}
 
@@ -238,9 +309,19 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             const suspendedIncomplete = isSuspendedIncomplete(p);
             const hidden = p.status === 'APPROVED' && p.active === false;
             const left = isDraftP ? daysLeft(p) : null;
+            const fixCount = blockingIssues(checkProfile(p)).length;
             const missing = isDraftP ? requiredItems(p, null, p.type === 'PROFESSIONAL').filter(r => !r.done) : [];
             return (
-              <li key={p.id} id={`adm-p-${p.id}`} className={`vd-card adm-app${focusId === p.id ? ' is-focus' : ''}`}>
+              <li
+                key={p.id}
+                id={`adm-p-${p.id}`}
+                className={`vd-card adm-app adm-app-click${focusId === p.id ? ' is-focus' : ''}`}
+                onClick={e => {
+                  // A click on the card (not on a button or link) opens the full details
+                  if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+                  setDetailId(p.id);
+                }}
+              >
                 <div className="adm-app-top">
                   <span className="adm-app-avatar" aria-hidden="true">
                     {p.image_url ? <img src={p.image_url} alt="" /> : p.type === 'PROFESSIONAL' ? <UserRound size={22} /> : <Store size={22} />}
@@ -257,6 +338,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     <div className="adm-app-tags">
                       <StatusPill status={p.status} />
                       <span className="adm-type">{typeLabel(p.type)}</span>
+                      {fixCount > 0 && p.status !== 'APPROVED' && p.status !== 'REJECTED' && (
+                        <span className="adm-fixchip">
+                          <ShieldAlert size={13} aria-hidden="true" /> {fixCount} to fix
+                        </span>
+                      )}
                     </div>
                   </div>
                   <span className="adm-app-date">
@@ -332,6 +418,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                 </div>
 
                 <div className="adm-app-actions">
+                  <button type="button" className="vd-btn vd-btn-royal" onClick={() => setDetailId(p.id)}>
+                    <FileSearch size={16} aria-hidden="true" /> Full details
+                  </button>
                   {hidden && (
                     <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleMakeVisible(p)}>
                       <Eye size={16} aria-hidden="true" /> Make visible
@@ -396,7 +485,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
               ? 'They will not be able to list on ECLAT CONNECT. Tell them why, so they can fix it and apply again.'
               : 'Their application stays on hold until they reply. Say exactly what you need.'
           }
-          defaultReason={dialog.kind === 'REJECTED' ? 'Does not meet local marketplace criteria' : 'Please upload or provide official business certificate'}
+          defaultReason={dialog.text || (dialog.kind === 'REJECTED' ? 'Does not meet local marketplace criteria' : 'Please upload or provide official business certificate')}
           confirmLabel={dialog.kind === 'REJECTED' ? 'Reject application' : 'Send request'}
           danger={dialog.kind === 'REJECTED'}
           onConfirm={async reason => {

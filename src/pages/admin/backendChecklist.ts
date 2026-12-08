@@ -34,6 +34,10 @@ export const CHECKLIST: CheckGroup[] = [
       { id: 'shop-at-signup', title: 'The shop is created at sign-up (no setup steps)', doc: 'AMBASSADOR-BACKEND.md §1', how: 'Sign up a new vendor. Their dashboard must open straight away.' },
       { id: 'referral-code', title: 'Sign-up keeps the referral code', doc: 'AMBASSADOR-BACKEND.md §1', how: 'Sign up with /join?ref=CODE. The ambassador must see the new person.' },
       { id: 'cac', title: 'CAC number saved and returned on shops', doc: 'AMBASSADOR-BACKEND.md §2', probe: '/admin/providers', field: 'cac_number' },
+      { id: 'profile-check', title: 'Incomplete applications are sent back automatically with a list of fixes', doc: 'PROFILE-CHECK-BACKEND.md', probe: '/admin/providers', field: 'review_issues' },
+      { id: 'more-info-reason', title: 'The admin message reaches the vendor (email, notification, dashboard)', doc: 'PROFILE-CHECK-BACKEND.md §4', probe: '/admin/providers', field: 'status_reason' },
+      { id: 'no-filler', title: 'No filler description at sign-up', doc: 'PROFILE-CHECK-BACKEND.md §1', how: 'Sign up a test vendor. Their description must be empty, not "Welcome to my campus catalog…".' },
+      { id: 'cac-doc', title: 'CAC certificate photo saved and shown to admins', doc: 'AMBASSADOR-BACKEND.md §2', probe: '/admin/providers', field: 'cac_document_url' },
     ],
   },
   {

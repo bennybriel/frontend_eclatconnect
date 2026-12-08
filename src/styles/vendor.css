@@ -3610,3 +3610,22 @@ main.main-content.is-portal {
     margin-left: auto;
   }
 }
+
+/* ---------- Automatic profile check (vendor dashboard) ---------- */
+.vd-fixes { margin-bottom: 18px; border: 1px solid #e7dcec; }
+.vd-fixes.is-bad { border-color: #f3d9a4; background: #fffaf0; }
+.vd-fixes h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1.05rem; color: #1e1d1b; }
+.vd-fixes.is-bad h2 svg { color: #b54708; }
+.vd-fixes ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.vd-fixes li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #fff; border: 1px solid #f0e8f3; font-size: 0.92rem; line-height: 1.45; }
+.vd-fixes li.is-fix svg { color: #b54708; }
+.vd-fixes li.is-tip svg { color: #6b6470; }
+.vd-fixes li .vd-btn { padding: 7px 12px; font-size: 0.85rem; }
+@media (max-width: 520px) {
+  .vd-fixes li { grid-template-columns: auto 1fr; }
+  .vd-fixes li .vd-btn { grid-column: 1 / -1; justify-self: start; }
+}
+.vd-label-note.is-ok { color: #3f5a00; font-weight: 700; }
+.vd-fixes-note { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: #f6eefa; border: 1px solid #e3d2ec; }
+.vd-fixes-note b { color: #4c016a; }
+.vd-fixes-note p { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.5; }
