@@ -87,6 +87,11 @@ async function send<T>(path: string, method: string, body: any, isMultipart: boo
     if (res.status === 502 || res.status === 503 || res.status === 504) {
       throw new ApiError('The server is currently starting up or restarting. Please try again in a few moments.', res.status);
     }
+    // A server fault (500 and up): its own text ("Unexpected server error") means nothing to
+    // people, so say it plainly. The original stays in the error's data for debugging.
+    if (res.status >= 500) {
+      throw new ApiError('Something went wrong on our side. Please try again in a minute.', res.status, { ...json, server_message: json.message || json.error });
+    }
     let errorMsg = json.message || json.error || `Request failed with status ${res.status}`;
     if (typeof errorMsg === 'string' && errorMsg.trim().startsWith('<')) {
       errorMsg = `Server returned an error (${res.status}). Please try again in a few moments.`;
