@@ -14,8 +14,8 @@ export class ApiError extends Error {
 
 /* A fast double tap can fire the same action twice before its button greys out (two deal
    proofs, two redemptions, two posts). While an identical change is still on its way, a second
-   call waits for the first and gets the same answer instead of sending a copy. Reads (GET) and
-   uploads are not affected. */
+   call waits for the first and gets the same answer instead of sending a copy, and so does an
+   identical call within 2 seconds of a success. Reads (GET) and uploads are not affected. */
 const inFlight = new Map<string, Promise<any>>();
 
 export function request<T = any>(
@@ -33,7 +33,18 @@ export function request<T = any>(
   }
   const running = inFlight.get(key);
   if (running) return running as Promise<T>;
-  const p = send<T>(path, method, body, isMultipart).finally(() => inFlight.delete(key));
+  // Keep a successful change for 2 seconds too: a second tap right after a fast answer is
+  // still the same tap, not a new action. A failed call is forgotten at once, so Retry works.
+  const p = send<T>(path, method, body, isMultipart).then(
+    res => {
+      setTimeout(() => inFlight.delete(key), 2000);
+      return res;
+    },
+    err => {
+      inFlight.delete(key);
+      throw err;
+    }
+  );
   inFlight.set(key, p);
   return p;
 }

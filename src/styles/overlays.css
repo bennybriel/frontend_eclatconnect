@@ -53,3 +53,27 @@ html body:has(:is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .a
     html body .pp { max-height: 94dvh; }
   }
 }
+
+/* Phones: the footer ends above the bottom menu, so its last lines are not hidden behind it */
+@media (max-width: 768px) {
+  html body .fx {
+    padding-bottom: calc(64px + 16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Phones: nothing may push the page wider than the screen */
+html body .adm-amb-table-wrap { position: relative; } /* keeps its hidden screen-reader labels inside the scroll box */
+html body .adm-sr { top: 0; left: 0; }
+@media (max-width: 768px) {
+  /* Card titles with a button: the button drops under the title instead of sticking out */
+  html body .vd-card-head { flex-wrap: wrap; }
+  /* Segmented filters (All, Businesses, Artisans…) scroll sideways inside their own row */
+  html body .vd-seg:not(.vd-seg-wrap) {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  html body .vd-seg:not(.vd-seg-wrap)::-webkit-scrollbar { display: none; }
+  html body .vd-seg > button { flex-shrink: 0; }
+}
