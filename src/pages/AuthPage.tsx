@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AUTH_TAB_KEY, activateAccount } from '../utils/activation';
+import { AUTH_TAB_KEY, activateAccount, cleanActivationCode } from '../utils/activation';
 import {
   AlertCircle,
   AlertTriangle,
@@ -386,7 +386,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const handleActivateToken = async (e?: React.FormEvent, customToken?: string) => {
     if (e) e.preventDefault();
-    const tokenToUse = customToken || activationTokenInput.trim();
+    const tokenToUse = cleanActivationCode(customToken || activationTokenInput);
     if (!tokenToUse) {
       onToast('Please enter your activation code', 'error');
       return;
@@ -395,7 +395,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
     setLoading(true);
     try {
       const res = await activateAccount(tokenToUse);
-      onToast(res.message || 'Vendor account activated successfully! You may now sign in.', 'success');
+      onToast(res.message || 'Your email is confirmed. You can sign in now.', 'success');
       setTab('login');
       setRegisteredVendorInfo(null);
       setActivationTokenInput('');
@@ -422,7 +422,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
       } else {
         if (!resetToken.trim()) {
           onToast('Please enter the verification token / OTP sent to your registered email', 'error');
-          setFormError('Enter the 6-digit code from your email.');
+          setFormError('Enter the code from your email.');
           return;
         }
         if (newPassword.length < 10) {
@@ -1178,7 +1178,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                     <MailCheck size={20} />
                     <div className="fl-notice-body">
                       <strong>Code sent</strong>
-                      We sent a 6-digit code to <b>{recoverEmail}</b>. Check your inbox and spam folder.
+                      We sent a reset code to <b>{recoverEmail}</b>. Check your inbox and spam folder.
                     </div>
                   </div>
                 )}
@@ -1204,7 +1204,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                 {tokenReceived && (
                   <>
                     <div className="fl-field">
-                      <label className="fl-label" htmlFor="fl-rec-code">6-digit code</label>
+                      <label className="fl-label" htmlFor="fl-rec-code">Reset code</label>
                       <div className="fl-input fl-code">
                         <KeyRound size={18} aria-hidden="true" />
                         <input
@@ -1377,7 +1377,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
             {!welcomeUser && tab === 'activate' && (
               <form onSubmit={e => handleActivateToken(e)} className="fl-anim" key="activate">
                 <h2 className="fl-title">Activate your account</h2>
-                <p className="fl-sub">Paste the activation code from your email.</p>
+                <p className="fl-sub">In the email from ECLAT CONNECT, copy the activation code under the <b>Confirm my email</b> button and paste it here. Pasting the whole link works too.</p>
 
                 <div className="fl-field">
                   <label className="fl-label" htmlFor="fl-act-code">Activation code</label>

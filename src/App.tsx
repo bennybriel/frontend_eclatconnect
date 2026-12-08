@@ -347,7 +347,7 @@ export const App: React.FC = () => {
           // private browsing
         }
         showToast(
-          `${err?.message || 'That confirmation link did not work.'} Type the 6-digit code from the same email instead, or tap Resend.`,
+          `${err?.message || 'That confirmation link did not work.'} Copy the activation code under the button in the same email and paste it here, or tap Resend.`,
           'error'
         );
         handleNavigate('Auth', { replace: true });

@@ -37,30 +37,29 @@ const phoneOk = (v?: string) => {
   return /^0[789][01]\d{8}$/.test(d) || /^234[789][01]\d{8}$/.test(d);
 };
 
-// Backend field keys mapped to the items above
-const BACKEND_KEYS: Record<string, RequiredKey> = {
-  name: 'name',
-  business_name: 'name',
-  category: 'category',
-  category_id: 'category',
-  custom_category: 'category',
-  description: 'description',
-  phone: 'phone',
-  whatsapp: 'whatsapp',
-  location: 'location',
-  location_id: 'location',
-  landmark: 'landmark',
-  image: 'photo',
-  image_url: 'photo',
-  photo: 'photo',
-  email: 'email_confirmed',
-  email_confirmed: 'email_confirmed',
-  activated: 'email_confirmed',
-};
+/**
+ * Turns one entry of the server's missing_fields into an item above. The live server sends
+ * labels ("Primary category", "Profile photo or business logo", "WhatsApp number"), older
+ * builds sent keys ("category_id", "image_url"); both are matched by keyword. Order matters:
+ * WhatsApp before phone, landmark before location, email before name.
+ */
+export function missingFieldKey(raw: string): RequiredKey | null {
+  const k = String(raw || '').toLowerCase();
+  if (/whats\s?app/.test(k)) return 'whatsapp';
+  if (/e-?mail|activat|confirm|verif/.test(k)) return 'email_confirmed';
+  if (/categor|skill/.test(k)) return 'category';
+  if (/descri|about|bio/.test(k)) return 'description';
+  if (/landmark|address/.test(k)) return 'landmark';
+  if (/photo|logo|image|picture/.test(k)) return 'photo';
+  if (/phone|mobile/.test(k)) return 'phone';
+  if (/area|location|city|town/.test(k)) return 'location';
+  if (/name/.test(k)) return 'name';
+  return null;
+}
 
 export function requiredItems(provider: Provider, user: User | null, isArtisan: boolean): RequiredItem[] {
   const fromBackend = Array.isArray(provider.missing_fields)
-    ? new Set(provider.missing_fields.map(k => BACKEND_KEYS[k] || (k as RequiredKey)))
+    ? new Set(provider.missing_fields.map(missingFieldKey).filter((k): k is RequiredKey => k !== null))
     : null;
   const local: Record<RequiredKey, boolean> = {
     name: Boolean((provider.name || '').trim()),
@@ -74,7 +73,13 @@ export function requiredItems(provider: Provider, user: User | null, isArtisan: 
     // Unknown counts as confirmed: only the backend or an explicit false says otherwise
     email_confirmed: user?.activated !== false,
   };
-  const done = (k: RequiredKey) => (fromBackend ? !fromBackend.has(k) : local[k]);
+  // Done only when both agree: the server still accepts filler text and slogans as a
+  // description, so our stricter rule must also pass. The email is the server's call.
+  const done = (k: RequiredKey) => {
+    const serverOk = fromBackend ? !fromBackend.has(k) : true;
+    if (k === 'email_confirmed') return fromBackend ? serverOk : local[k];
+    return serverOk && local[k];
+  };
 
   return [
     { key: 'name', label: isArtisan ? 'Your name or work name' : 'Shop name', hint: 'What customers search for', fieldId: 'vd-p-name', done: done('name') },

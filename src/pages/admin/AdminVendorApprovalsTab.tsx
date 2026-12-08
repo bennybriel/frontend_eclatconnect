@@ -496,7 +496,16 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         />
       )}
 
-      {confirmAction && (
+      {confirmAction && (() => {
+        // Approving a profile that still fails the check puts an incomplete shop in front of customers
+        const problems = confirmAction.kind === 'APPROVE' ? blockingIssues(checkProfile(confirmAction.provider)) : [];
+        const warn = problems.length
+          ? ` Warning: this profile still has ${problems.length} problem${problems.length === 1 ? '' : 's'}: ${problems
+              .slice(0, 4)
+              .map(i => i.title.toLowerCase())
+              .join('; ')}${problems.length > 4 ? '; and more' : ''}. Consider "Ask to fix" instead.`
+          : '';
+        return (
         <ConfirmDialog
           title={
             confirmAction.kind === 'APPROVE'
@@ -507,19 +516,19 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           }
           text={
             confirmAction.kind === 'APPROVE'
-              ? 'This provider will appear on ECLAT CONNECT, can publish listings, and will receive an approval email.'
+              ? `This provider will appear on ECLAT CONNECT, can publish listings, and will receive an approval email.${warn}`
               : confirmAction.kind === 'VERIFY_ON'
               ? 'Only grant the Verified badge after completing identity/business checks. Customers see this trust mark on their profile and listings.'
               : 'Their Verified trust mark will be hidden across the marketplace until granted again.'
           }
           confirmLabel={
             confirmAction.kind === 'APPROVE'
-              ? 'Approve provider'
+              ? problems.length ? 'Approve anyway' : 'Approve provider'
               : confirmAction.kind === 'VERIFY_ON'
               ? 'Grant Verified badge'
               : 'Remove badge'
           }
-          tone={confirmAction.kind === 'VERIFY_OFF' ? 'danger' : 'lime'}
+          tone={confirmAction.kind === 'VERIFY_OFF' || problems.length ? 'danger' : 'lime'}
           onConfirm={async () => {
             if (confirmAction.kind === 'APPROVE') {
               await handleUpdateStatus(confirmAction.provider.id, 'APPROVED');
@@ -530,7 +539,8 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           }}
           onCancel={() => setConfirmAction(null)}
         />
-      )}
+        );
+      })()}
     </div>
   );
 };

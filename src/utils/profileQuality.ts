@@ -143,10 +143,11 @@ export function checkProfile(p: Provider & Record<string, any>, ownerName?: stri
 
   // Contacts
   if (!phoneOk(p.phone)) out.push({ key: 'phone', level: 'fix', title: 'Your phone number is missing or wrong', how: 'Use an 11-digit Nigerian number, e.g. 08012345678.', fieldId: 'vd-p-phone' });
-  if (!phoneOk(p.whatsapp)) out.push({ key: 'whatsapp', level: 'tip', title: 'No WhatsApp number for alerts', how: 'Add it so we can tell you when a customer messages you.', fieldId: 'vd-p-wa' });
+  // Required by the server too (missing_fields lists "WhatsApp number")
+  if (!phoneOk(p.whatsapp)) out.push({ key: 'whatsapp', level: 'fix', title: 'Your WhatsApp number is missing or wrong', how: 'Add an 11-digit WhatsApp number so we can tell you when a customer messages you.', fieldId: 'vd-p-wa' });
 
   // Email
-  if (Array.isArray(p.missing_fields) && p.missing_fields.some((k: string) => /email|activated/i.test(k))) {
+  if (Array.isArray(p.missing_fields) && p.missing_fields.some((k: string) => /e-?mail|activat|confirm|verif/i.test(k) && !/whats\s?app/i.test(k))) {
     out.push({ key: 'email', level: 'fix', title: 'Your email is not confirmed', how: 'Open the link we emailed you, or tap Resend on your dashboard.' });
   }
 

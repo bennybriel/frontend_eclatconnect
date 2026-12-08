@@ -1,6 +1,7 @@
 import { request } from '../api/client';
 
-/* Email confirmation. The email has a button link (…/?activate=TOKEN) and a 6-digit code.
+/* Email confirmation. The email has a button link (…/?activate=TOKEN) and, under it, the same
+   activation code as text (a long code such as f349e1633d34408489ae8bb7).
    Servers differ in which of the two they accept and where they read it from, so try every
    documented way before giving up:
    1. POST /auth/activate with the token in the body and in the query;
@@ -32,4 +33,18 @@ export async function activateAccount(token: string): Promise<{ message?: string
   } catch {
     throw firstError;
   }
+}
+
+/** What someone pasted into "Activation code": the code itself, or the whole link from the email */
+export function cleanActivationCode(input: string): string {
+  const t = input.trim().replace(/^["'<]+|["'>.,]+$/g, '');
+  const m = t.match(/[?&](?:activate|token|code)=([^&#\s]+)/i);
+  if (m) {
+    try {
+      return decodeURIComponent(m[1]);
+    } catch {
+      return m[1];
+    }
+  }
+  return t.replace(/\s+/g, '');
 }
