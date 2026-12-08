@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
+  ChevronRight,
   Camera,
   Hammer,
   Heart,
@@ -32,6 +33,7 @@ import { ChatCta } from '../chat/ChatCta';
 import { request } from '../api/client';
 import { DirectoryCardsSkeleton } from '../components/SkeletonLoader';
 import { HomeHero, HeroStats, SearchScope, SearchSuggestion } from '../components/HomeHero';
+import { isFillerDescription } from '../utils/profileQuality';
 import './HomePage.css';
 
 interface HomePageProps {
@@ -216,6 +218,8 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
   const isProfile = item.kind === 'BUSINESS' || item.kind === 'ARTISAN';
   const verified = item.verified === true || item.provider_verified === true;
   const price = Number(item.price);
+  // What a shop or artisan offers, in their own words; the sign-up filler does not count
+  const about = isFillerDescription(item.description) ? '' : String(item.description || '').trim();
   const kindLabel = isPreowned
     ? 'Pre-owned'
     : isWantedRequest
@@ -250,6 +254,12 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
         </div>
         <div className="hx-card-body">
           <h3 className="hx-card-title">{item.name}</h3>
+          {isProfile && price <= 0 ? (
+            <p className="hx-card-desc">
+              <span className="hx-card-desc-text">{about || `${item.kind === 'ARTISAN' ? 'Artisan' : 'Shop'} in ${item.location_area || 'Ogbomoso'}. Open to see what they offer.`}</span>
+              <span className="hx-card-more">See more <ChevronRight size={14} aria-hidden="true" /></span>
+            </p>
+          ) : (
           <p className={`hx-card-price${price > 0 ? '' : ' is-muted'}`}>
             {price > 0 ? (
               <>
@@ -263,6 +273,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
               'Ask for price'
             )}
           </p>
+          )}
           <p className="hx-card-meta">
             <MapPin size={14} aria-hidden="true" />
             <span>{item.location_area || item.location || 'Ogbomoso'}</span>

@@ -1444,6 +1444,9 @@
 .hx button.hx-card-open {
   display: flex;
   flex-direction: column;
+  /* Buttons centre their content by default; a card reads from the left */
+  align-items: stretch;
+  justify-content: flex-start;
   flex: 1;
   width: 100%;
   padding: 0;
@@ -1512,6 +1515,8 @@
 
 .hx-card-body {
   display: grid;
+  justify-items: stretch;
+  text-align: left;
   grid-template-rows: auto auto auto auto;
   align-content: start;
   gap: 6px;
@@ -2284,3 +2289,32 @@
     transform: none;
   }
 }
+
+/* Shops and artisans: what they offer, in two lines, with See more */
+.hx-card-desc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+.hx-card-desc-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(2 * 1.45em);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.hx-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--brand-royal);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.hx-card:hover .hx-card-more { text-decoration: underline; text-underline-offset: 3px; }

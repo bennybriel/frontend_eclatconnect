@@ -29,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { Location, Provider } from '../types';
 import { readHomeArea, saveHomeArea } from '../utils/preferences';
 import { usePoints } from '../points/usePoints';
+import { AccountSettings } from './account/AccountSettings';
 import '../styles/account.css';
 
 interface AccountPageProps {
@@ -293,6 +294,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
       {/* Settings and help */}
       <h2 className="ac-section-title">Help and settings</h2>
+      <AccountSettings onToast={onToast} />
       <ul className="ac-card ac-list">
         <li>
           <a href="mailto:support@eclatconnect.com"><LifeBuoy size={19} aria-hidden="true" /> Help and support <ChevronRight size={18} aria-hidden="true" /></a>

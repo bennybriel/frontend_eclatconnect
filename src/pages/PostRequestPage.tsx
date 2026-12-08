@@ -9,6 +9,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Eye, Home, ImagePlus,
 import '../styles/flows.css';
 import '../styles/post.css';
 import { Pop } from '../components/PopShell';
+import { RequestMatches } from './RequestMatches';
 
 interface PostRequestPageProps {
   categories: Category[];
@@ -708,6 +709,8 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
               </div>
               {isPreownedSale && <div className="pw-sub">{photoField}</div>}
             </div>
+
+            {!isPreownedSale && <RequestMatches title={title} description={description} categoryId={categoryId || undefined} />}
 
             {/* Everything optional, out of the way */}
             <div className={`pw-more${moreOpen ? ' is-open' : ''}`}>

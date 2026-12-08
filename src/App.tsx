@@ -1,3 +1,4 @@
+import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
 import { request } from './api/client';
@@ -320,13 +321,13 @@ export const App: React.FC = () => {
     loadCatalogData();
   }, [page, locationFilter, categoryFilter, isAuthenticated]);
 
-  // Email confirmation links (?activate=TOKEN). Someone already signed in (a new vendor or
-  // artisan) goes back to their dashboard with the checklist updated; otherwise to sign in.
+  // Email confirmation links (?activate=TOKEN, or /activate?token=). Someone already signed in
+  // (a new vendor or artisan) goes back to their dashboard with the checklist updated; otherwise
+  // to sign in. If the link fails, they land on "Activate with a code" with the reason.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const activateToken = params.get('activate');
+    const activateToken = activationTokenFromUrl();
     if (!activateToken) return;
-    request<{ message: string }>('/auth/activate', 'POST', { token: activateToken })
+    activateAccount(activateToken)
       .then(async res => {
         if (localStorage.getItem('token')) {
           await refreshUser();
@@ -335,11 +336,19 @@ export const App: React.FC = () => {
           handleNavigate(me && (me.role === 'VENDOR' || me.role === 'ARTISAN') ? 'Vendor Workspace' : 'Home', { replace: true });
           return;
         }
-        showToast(res.message || 'Your email is confirmed. You can sign in now.', 'success');
+        showToast(res?.message || 'Your email is confirmed. You can sign in now.', 'success');
         handleNavigate('Auth', { replace: true });
       })
       .catch(err => {
-        showToast(err.message, 'error');
+        try {
+          sessionStorage.setItem(AUTH_TAB_KEY, 'activate');
+        } catch {
+          // private browsing
+        }
+        showToast(
+          `${err?.message || 'That confirmation link did not work.'} Type the 6-digit code from the same email instead, or tap Resend.`,
+          'error'
+        );
         handleNavigate('Auth', { replace: true });
       });
     // Runs once, on the first load
