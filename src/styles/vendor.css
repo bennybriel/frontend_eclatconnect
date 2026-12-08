@@ -3778,3 +3778,42 @@ main.main-content.is-portal {
   .vd-form-sticky .vd-btn { flex: 1; min-height: 44px; padding: 0 12px; }
   .vd-form-sticky .vd-btn-outline { flex: 0 0 auto; }
 }
+
+/* "Before we can approve you": a red bar that opens into the list */
+.vd-card.vd-fixes { padding: 0; overflow: hidden; }
+.vd-fixes.is-bad { border-color: #f4c7c3; background: #fff; }
+.vd .vd-fixes-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  background: #f3fbe2;
+  color: #1E1D1B;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vd .vd-fixes.is-bad .vd-fixes-toggle { background: #b42318; color: #fff; }
+.vd .vd-fixes.is-bad .vd-fixes-toggle:hover { background: #9b1d14; }
+.vd-fixes-toggle-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.vd-fixes:not(.is-bad) .vd-fixes-toggle-icon { background: #4C016A; color: #BAF80F; }
+.vd-fixes-toggle-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.vd-fixes-toggle-text strong { font-size: 15px; font-weight: 800; line-height: 1.3; }
+.vd-fixes-toggle-text span { font-size: 12.5px; opacity: 0.85; }
+.vd-fixes-chev { flex: none; transition: transform 0.2s ease; }
+.vd-fixes.is-open .vd-fixes-chev { transform: rotate(180deg); }
+.vd-fixes-body { padding: 14px 16px 16px; background: #fff8f7; animation: vd-in 0.25s ease both; }
+.vd-fixes:not(.is-bad) .vd-fixes-body { background: #fff; }
+.vd-fixes-body .vd-hint { margin: 0; }
+.vd-fixes li.is-fix svg { color: #b42318; }

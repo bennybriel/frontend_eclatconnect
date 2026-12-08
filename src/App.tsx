@@ -70,6 +70,9 @@ export const App: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState<boolean>(false);
   const [myProviders, setMyProviders] = useState<Provider[]>([]);
+  // True only once /me/providers has answered. Until then an empty list means "not known yet",
+  // not "no shop": the dashboard must never create a shop on that guess (it made duplicates)
+  const [myProvidersLoaded, setMyProvidersLoaded] = useState(false);
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
   const [responses, setResponses] = useState<RequestResponse[]>([]);
@@ -121,6 +124,7 @@ export const App: React.FC = () => {
   const refreshUserData = async () => {
     if (!isAuthenticated) {
       setMyProviders([]);
+      setMyProvidersLoaded(false);
       setMyListings([]);
       setMyRequests([]);
       setResponses([]);
@@ -133,14 +137,17 @@ export const App: React.FC = () => {
 
     try {
       const [provs, reqs, notes, resps, favs] = await Promise.all([
-        request<Provider[]>('/me/providers').catch(() => []),
+        request<Provider[]>('/me/providers').catch(() => null),
         request<ServiceRequest[]>('/me/requests').catch(() => []),
         request<NotificationItem[]>('/me/notifications').catch(() => []),
         request<RequestResponse[]>('/me/responses').catch(() => []),
         request<Favorite[]>('/me/favorites').catch(() => []),
       ]);
 
-      setMyProviders(sortMyProviders(provs));
+      if (Array.isArray(provs)) {
+        setMyProviders(sortMyProviders(provs));
+        setMyProvidersLoaded(true);
+      }
       setMyRequests(reqs);
       setNotifications(notes);
       setUnreadCount(notes.filter(n => !n.read_at).length);
@@ -153,7 +160,7 @@ export const App: React.FC = () => {
       });
       setFavoritesMap(map);
 
-      if (provs.length > 0) {
+      if (provs && provs.length > 0) {
         request<Listing[]>('/me/listings').then(setMyListings).catch(() => []);
       }
     } catch {}
@@ -275,11 +282,14 @@ export const App: React.FC = () => {
         setUnreadCount(data.filter((n: any) => !n.read_at).length);
       } else if (page === 'Vendor Workspace' || page === 'Vendor Dashboard') {
         const [provs, lists, openReqs] = await Promise.all([
-          request<Provider[]>('/me/providers').catch(() => []),
+          request<Provider[]>('/me/providers').catch(() => null),
           request<Listing[]>('/me/listings').catch(() => []),
           request<ServiceRequest[]>('/public/requests').catch(() => []),
         ]);
+        if (Array.isArray(provs)) {
         setMyProviders(sortMyProviders(provs));
+        setMyProvidersLoaded(true);
+      }
         setMyListings(lists);
         setItems(openReqs);
       } else if (page === 'Admin' && isAdmin) {
@@ -347,7 +357,7 @@ export const App: React.FC = () => {
           // private browsing
         }
         showToast(
-          `${err?.message || 'That confirmation link did not work.'} Type the 6-digit code from the same email instead, or tap Resend.`,
+          `${err?.message || 'That confirmation link did not work.'} Copy the activation code under the button in the same email and paste it here, or tap Resend.`,
           'error'
         );
         handleNavigate('Auth', { replace: true });
@@ -691,6 +701,7 @@ export const App: React.FC = () => {
         {(shownPage === 'Vendor Workspace' || shownPage === 'Vendor Dashboard') && (
           <VendorWorkspacePage
             myProviders={myProviders}
+            providersLoaded={myProvidersLoaded}
             myListings={myListings}
             openRequests={items}
             categories={categories}

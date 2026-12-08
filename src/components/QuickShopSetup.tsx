@@ -45,6 +45,13 @@ export const QuickShopSetup: React.FC<Props> = ({ user, role, categories, onCrea
   const needPhone = !phoneOk(user.phone || '');
 
   const create = async (details: { name: string; category_id?: string; custom_category?: string; phone: string }) => {
+    // Ask the server first: if this account already has a shop, open it instead of making a copy
+    const mine = await request<any>('/me/providers');
+    const list = Array.isArray(mine) ? mine : mine?.providers || mine?.data || [];
+    if (list.length > 0) {
+      onCreated();
+      return;
+    }
     const clean = details.phone.replace(/\s/g, '');
     await request('/providers', 'POST', {
       type: isArtisan ? 'PROFESSIONAL' : 'BUSINESS',

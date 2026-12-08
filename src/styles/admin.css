@@ -3263,6 +3263,17 @@
   background: #fff1e6;
   color: #b54708;
 }
+.adm-copychip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #f1ecf4;
+  color: #4c016a;
+  cursor: help;
+}
 .adm-pd-check h3 { display: flex; align-items: center; gap: 6px; }
 .adm-pd-check.is-bad h3 { color: #b54708; }
 .adm-pd-check.is-ok h3 { color: #3f5a00; }

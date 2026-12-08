@@ -78,6 +78,8 @@ import { AvailabilityBadge } from '../components/AvailabilityBadge';
 
 interface VendorWorkspacePageProps {
   myProviders: Provider[];
+  /** The server has answered /me/providers; an empty list before that is not "no shop" */
+  providersLoaded?: boolean;
   myListings: Listing[];
   openRequests: ServiceRequest[];
   categories: Category[];
@@ -92,6 +94,7 @@ interface VendorWorkspacePageProps {
 
 export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   myProviders,
+  providersLoaded = false,
   myListings,
   openRequests: allOpenRequests,
   categories,
@@ -631,6 +634,14 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   // sign-up and open the dashboard (one short screen only if those details are missing)
   if (!primaryProvider) {
     if (!user) return null;
+    // Still loading (or the load failed): wait, never create a shop on a guess
+    if (!providersLoaded) {
+      return (
+        <section className="vd-card adm-soon" role="status" aria-busy="true" style={{ margin: '24px auto', maxWidth: 520, textAlign: 'center' }}>
+          <p>Opening your dashboard…</p>
+        </section>
+      );
+    }
     return (
       <QuickShopSetup
         user={user}
