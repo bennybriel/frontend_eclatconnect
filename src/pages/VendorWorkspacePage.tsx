@@ -20,6 +20,8 @@ import {
   Lock,
   LogOut,
   MapPin,
+  ImagePlus,
+  ShieldCheck,
   Megaphone,
   MessagesSquare,
   Menu,
@@ -52,6 +54,7 @@ import { useChat } from '../chat/ChatContext';
 import { request } from '../api/client';
 import { ImageUpload } from '../components/ImageUpload';
 import { ProfileFixes } from './vendor/ProfileFixes';
+import { ProfileHeader } from './vendor/ProfileHeader';
 import { DESC_MIN_CHARS, DESC_MIN_WORDS, descriptionWords, isFillerDescription } from '../utils/profileQuality';
 import { MultiImageUpload } from '../components/MultiImageUpload';
 import { EclatLogo } from '../components/EclatLogo';
@@ -1381,13 +1384,39 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         {/* PROFILE SETTINGS                                         */}
         {/* ======================================================== */}
         {activeTab === 'settings' && (
+          <>
+          <ProfileHeader
+            provider={primaryProvider}
+            user={user}
+            isArtisan={isArtisan}
+            name={profileName}
+            photo={profileImageUrl}
+            meta={[categories.find(c => c.id === profileCategoryId)?.name || profileCustomCategory, locations.find(l => l.id === profileLocationId)?.area].filter(Boolean).join(' · ')}
+            statusLabel={isApproved ? `Approved ${isArtisan ? 'artisan' : 'shop'}` : statusNotice.badge}
+            isApproved={isApproved}
+            done={required.filter(r => r.done).length}
+            total={required.length}
+          />
           <div className="vd-form-wrap">
-            <form className="vd-card vd-form" onSubmit={handleSaveProfile}>
-              <h2 className="vd-form-section">About {isArtisan ? 'you' : 'your business'}</h2>
-              <div className="vd-field">
-                <label className="vd-label" htmlFor="vd-p-name">{isArtisan ? 'Name or trade name' : 'Business name'} {needMark('name')}</label>
+            <form className="vd-card vd-form vd-form-pro" onSubmit={handleSaveProfile}>
+              <section className="vd-psec">
+                <header className="vd-psec-head">
+                  <span className="vd-psec-icon" aria-hidden="true"><Store size={20} /></span>
+                  <div>
+                    <h2 className="vd-psec-title">{isArtisan ? 'Your work' : 'Your shop'}</h2>
+                    <p>{isArtisan ? 'Your work name, main skill and what you do' : 'Shop name, what you sell and a short description'}</p>
+                  </div>
+                  <span className="vd-psec-n">1</span>
+                </header>
+                <div className="vd-field">
+                <label className="vd-label" htmlFor="vd-p-name">{isArtisan ? 'Work name' : 'Shop name'} {needMark('name')} <span className="vd-label-note">Customers see this</span></label>
                 <input id="vd-p-name" className="vd-input" required value={profileName} onChange={e => setProfileName(e.target.value)} />
-                <p className="vd-hint">{isArtisan ? 'Your own name is fine, or a trade name like "Ade Electricals".' : 'Your shop or brand name, not your personal name. You can change it any time.'}</p>
+                <p className="vd-hint">
+                  {isArtisan
+                    ? 'Your own name is fine, or a trade name like "Ade Electricals". '
+                    : 'Your shop or brand name, e.g. "Grace Kitchen", not your personal name. '}
+                  You can change it any time. Your own name ({user?.name || 'the account owner'}) stays private.
+                </p>
               </div>
               <div id="vd-p-category" className="vd-anchor">
               {needMark('category') && <p className="vd-need-line">{needMark('category')}</p>}
@@ -1421,9 +1450,38 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   . No phone numbers or links: customers chat with you in the app.
                 </p>
               </div>
+              </section>
 
-              <h2 className="vd-form-section">How customers reach you</h2>
-              <div className="vd-grid-2">
+              <section className="vd-psec">
+                <header className="vd-psec-head">
+                  <span className="vd-psec-icon" aria-hidden="true"><ImagePlus size={20} /></span>
+                  <div>
+                    <h2 className="vd-psec-title">{isArtisan ? 'Your photo' : 'Logo or shop photo'} {needMark('photo')}</h2>
+                    <p>The first thing customers see. A real photo builds trust.</p>
+                  </div>
+                  <span className="vd-psec-n">2</span>
+                </header>
+                <div className="vd-field vd-anchor" id="vd-p-photo">
+                <ImageUpload
+                  label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
+                  value={profileImageUrl}
+                  onChange={url => setProfileImageUrl(url)}
+                  hint={isArtisan ? 'Your face or a job you did' : 'Your logo or shop front'}
+                />
+                <p className="vd-hint">A real photo helps customers recognise and trust you.</p>
+              </div>
+              </section>
+
+              <section className="vd-psec">
+                <header className="vd-psec-head">
+                  <span className="vd-psec-icon" aria-hidden="true"><Phone size={20} /></span>
+                  <div>
+                    <h2 className="vd-psec-title">How customers reach you</h2>
+                    <p>Calls and chat alerts. Never shown in your description.</p>
+                  </div>
+                  <span className="vd-psec-n">3</span>
+                </header>
+                <div className="vd-grid-2">
                 <div className="vd-field">
                   <label className="vd-label" htmlFor="vd-p-phone">Phone number {needMark('phone')}</label>
                   <div className="vd-input-icon">
@@ -1439,9 +1497,18 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   </div>
                 </div>
               </div>
+              </section>
 
-              <h2 className="vd-form-section">Where you are</h2>
-              <div className="vd-grid-2">
+              <section className="vd-psec">
+                <header className="vd-psec-head">
+                  <span className="vd-psec-icon" aria-hidden="true"><MapPin size={20} /></span>
+                  <div>
+                    <h2 className="vd-psec-title">Where you are</h2>
+                    <p>So nearby customers find you first.</p>
+                  </div>
+                  <span className="vd-psec-n">4</span>
+                </header>
+                <div className="vd-grid-2">
                 <div className="form-group">
                   <label htmlFor="vd-p-area">Area {needMark('location')}</label>
                   <select id="vd-p-area" value={profileLocationId} onChange={e => setProfileLocationId(e.target.value)}>
@@ -1460,9 +1527,18 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <label className="vd-label" htmlFor="vd-p-loc">Address or directions</label>
                 <input id="vd-p-loc" className="vd-input" value={profileLocation} onChange={e => setProfileLocation(e.target.value)} />
               </div>
+              </section>
 
-              <h2 className="vd-form-section">Business registration</h2>
-              <div className="vd-field">
+              <section className="vd-psec">
+                <header className="vd-psec-head">
+                  <span className="vd-psec-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+                  <div>
+                    <h2 className="vd-psec-title">Business registration</h2>
+                    <p>Optional. A checked CAC number shows "CAC registered" on your page.</p>
+                  </div>
+                  <span className="vd-psec-n">5</span>
+                </header>
+                <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-cac">
                   CAC registration number <span className="vd-label-note">Optional</span>
                 </label>
@@ -1491,19 +1567,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 />
                 <p className="vd-hint">A clear photo of the certificate helps our team check your number faster. Only our team sees it; customers never do.</p>
               </div>
+              </section>
 
-              <h2 className="vd-form-section">{isArtisan ? 'Your photo' : 'Shop photo or logo'} {needMark('photo')}</h2>
-              <div className="vd-field vd-anchor" id="vd-p-photo">
-                <ImageUpload
-                  label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
-                  value={profileImageUrl}
-                  onChange={url => setProfileImageUrl(url)}
-                  hint={isArtisan ? 'Your face or a job you did' : 'Your logo or shop front'}
-                />
-                <p className="vd-hint">A real photo helps customers recognise and trust you.</p>
-              </div>
-
-              <div className="vd-form-foot">
+              <div className="vd-form-foot vd-form-sticky">
                 <button type="button" className="vd-btn vd-btn-outline" onClick={() => goTab('dashboard')}>Cancel</button>
                 <button type="submit" className="vd-btn vd-btn-lime" disabled={isSavingProfile}>
                   {isSavingProfile ? 'Saving…' : <>Save changes <ArrowRight size={17} aria-hidden="true" /></>}
@@ -1529,6 +1595,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               </div>
             </aside>
           </div>
+          </>
         )}
 
         {/* ======================================================== */}
