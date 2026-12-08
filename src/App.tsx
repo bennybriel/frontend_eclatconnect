@@ -1,3 +1,4 @@
+import { sortMyProviders } from './utils/primaryProvider';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
@@ -139,7 +140,7 @@ export const App: React.FC = () => {
         request<Favorite[]>('/me/favorites').catch(() => []),
       ]);
 
-      setMyProviders(provs);
+      setMyProviders(sortMyProviders(provs));
       setMyRequests(reqs);
       setNotifications(notes);
       setUnreadCount(notes.filter(n => !n.read_at).length);
@@ -278,7 +279,7 @@ export const App: React.FC = () => {
           request<Listing[]>('/me/listings').catch(() => []),
           request<ServiceRequest[]>('/public/requests').catch(() => []),
         ]);
-        setMyProviders(provs);
+        setMyProviders(sortMyProviders(provs));
         setMyListings(lists);
         setItems(openReqs);
       } else if (page === 'Admin' && isAdmin) {

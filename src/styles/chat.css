@@ -1162,3 +1162,45 @@
 .ch .ch-icon-btn.ch-call-btn:hover {
   background: #e6dcef;
 }
+
+/* Filters wrap instead of hiding "Archived" off the edge */
+.ch-tabs { flex-wrap: wrap; overflow: visible; }
+
+/* The empty chat pane: what this is, and how to deal safely */
+.ch-placeholder.is-welcome { gap: 10px; }
+.ch-ph-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 4px;
+  border-radius: 22px;
+  background: var(--brand-royal);
+  color: var(--brand-electric);
+  box-shadow: 0 10px 24px rgba(76, 1, 106, 0.22);
+}
+.ch-ph-tips {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  margin: 10px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid #e7e0ee;
+  border-radius: 16px;
+  background: #fff;
+  list-style: none;
+  text-align: left;
+}
+.ch-ph-tips li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--brand-charcoal);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ch-ph-tips svg { flex: none; margin-top: 2px; color: var(--brand-royal); }
+.ch .ch-btn-royal { background: var(--brand-royal); color: #fff; }
+.ch .ch-btn-royal:hover { background: #3a0152; color: #fff; }

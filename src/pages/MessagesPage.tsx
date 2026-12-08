@@ -20,6 +20,7 @@ import {
   PhoneOutgoing,
   Inbox,
   Loader2,
+  MapPin,
   MessageSquare,
   MoreVertical,
   RotateCw,
@@ -608,10 +609,24 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       {/* ================= Chat ================= */}
       <div className="ch-thread" aria-label="Chat">
         {!open ? (
-          <div className="ch-placeholder">
-            <MessageSquare size={40} aria-hidden="true" />
-            <strong>Pick a chat</strong>
-            <p>Your conversations with shops, artisans and customers stay here, with the item or request they are about.</p>
+          <div className="ch-placeholder is-welcome">
+            <span className="ch-ph-icon" aria-hidden="true"><MessageSquare size={30} /></span>
+            <strong>{convs.length ? 'Pick a chat to read it' : 'No chats yet'}</strong>
+            <p>
+              {convs.length
+                ? 'Your conversations with shops, artisans and customers stay here, each with the item or request it is about.'
+                : 'Tap Chat now on any shop, product or request to start one. Replies show up here.'}
+            </p>
+            <ul className="ch-ph-tips" aria-label="Safe deals">
+              <li><ShieldCheck size={16} aria-hidden="true" /> Keep the whole deal in this chat</li>
+              <li><MapPin size={16} aria-hidden="true" /> Meet in a public place and check before you pay</li>
+              <li><Ban size={16} aria-hidden="true" /> Never pay a deposit to someone you have not met</li>
+            </ul>
+            {!convs.length && (
+              <button type="button" className="ch-btn ch-btn-royal" onClick={() => onNavigate('Home')}>
+                Browse the marketplace
+              </button>
+            )}
           </div>
         ) : !conv ? (
           <div className="ch-placeholder" role="status">
