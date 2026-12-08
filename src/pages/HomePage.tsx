@@ -220,6 +220,8 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
   const price = Number(item.price);
   // What a shop or artisan offers, in their own words; the sign-up filler does not count
   const about = isFillerDescription(item.description) ? '' : String(item.description || '').trim();
+  const area = item.location_area || item.location || 'Ogbomoso';
+  const isProfileCard = isProfile && !(price > 0);
   const kindLabel = isPreowned
     ? 'Pre-owned'
     : isWantedRequest
@@ -246,7 +248,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
   /* Every card has the same rows in the same places (photo, title, price, area, seller, button),
      so cards side by side line up whatever each one has to show */
   return (
-    <article className="hx-card">
+    <article className={`hx-card${isProfileCard ? ' is-profile' : ''}`}>
       <button type="button" className="hx-card-open" onClick={() => onOpen?.(item)} aria-label={`View ${item.name}`}>
         <div className="hx-card-media">
           {image ? <img src={image} alt="" loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
@@ -254,12 +256,27 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
         </div>
         <div className="hx-card-body">
           <h3 className="hx-card-title">{item.name}</h3>
-          {isProfile && price <= 0 ? (
-            <p className="hx-card-desc">
-              <span className="hx-card-desc-text">{about || `${item.kind === 'ARTISAN' ? 'Artisan' : 'Shop'} in ${item.location_area || 'Ogbomoso'}. Open to see what they offer.`}</span>
-              <span className="hx-card-more">See more <ChevronRight size={14} aria-hidden="true" /></span>
-            </p>
+          {isProfileCard ? (
+            <>
+              <p className="hx-card-sub">
+                <MapPin size={13} aria-hidden="true" />
+                <span>{[item.category_name, area].filter(Boolean).join(' · ')}</span>
+              </p>
+              <p className="hx-card-desc">
+                {about ||
+                  `${item.kind === 'ARTISAN' ? 'Artisan' : 'Shop'}${item.category_name ? ` for ${String(item.category_name).toLowerCase()}` : ''} in ${area}. Tap to see what they offer and their prices.`}
+              </p>
+              <p className="hx-card-foot">
+                <span className="hx-card-more">See more <ChevronRight size={14} aria-hidden="true" /></span>
+                {verified && (
+                  <span className="hx-card-verified">
+                    <BadgeCheck size={14} aria-hidden="true" /> Verified
+                  </span>
+                )}
+              </p>
+            </>
           ) : (
+            <>
           <p className={`hx-card-price${price > 0 ? '' : ' is-muted'}`}>
             {price > 0 ? (
               <>
@@ -273,7 +290,6 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
               'Ask for price'
             )}
           </p>
-          )}
           <p className="hx-card-meta">
             <MapPin size={14} aria-hidden="true" />
             <span>{item.location_area || item.location || 'Ogbomoso'}</span>
@@ -283,6 +299,8 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
             <span>{seller || 'ECLAT CONNECT seller'}</span>
             {verified && !isProfile && <BadgeCheck className="hx-card-tick" size={14} aria-label="Verified" />}
           </p>
+            </>
+          )}
         </div>
       </button>
 

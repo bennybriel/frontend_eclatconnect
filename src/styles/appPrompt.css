@@ -1,6 +1,7 @@
+/* App prompt (install, alerts). Prefix "apr", not "ap": ".ap" is the account pages. */
 /* Install the app / turn on alerts card (AppPrompt) */
 
-.ap {
+.apr {
   position: fixed;
   z-index: 1500;
   right: 20px;
@@ -24,7 +25,7 @@
   }
 }
 
-.ap-icon {
+.apr-icon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -37,32 +38,32 @@
   color: #baf80f;
 }
 
-.ap-icon img {
+.apr-icon img {
   width: 100%;
   height: 100%;
 }
 
-.ap-text {
+.apr-text {
   flex: 1;
   min-width: 0;
   padding-right: 18px;
 }
 
-.ap-title {
+.apr-title {
   margin: 2px 0 4px;
   color: #1e1d1b;
   font-size: 15.5px;
   font-weight: 800;
 }
 
-.ap-sub {
+.apr-sub {
   margin: 0;
   color: #5f5a66;
   font-size: 13.5px;
   line-height: 1.45;
 }
 
-.ap-steps {
+.apr-steps {
   display: grid;
   gap: 6px;
   margin: 4px 0 0;
@@ -72,12 +73,12 @@
   line-height: 1.4;
 }
 
-.ap-steps svg {
+.apr-steps svg {
   vertical-align: -3px;
   color: #4c016a;
 }
 
-.ap-actions {
+.apr-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -85,7 +86,7 @@
   margin-top: 12px;
 }
 
-.ap button.ap-primary {
+.apr button.apr-primary {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -101,11 +102,11 @@
   cursor: pointer;
 }
 
-.ap button.ap-primary:hover {
+.apr button.apr-primary:hover {
   background: #a9e600;
 }
 
-.ap button.ap-later {
+.apr button.apr-later {
   min-height: 42px;
   padding: 0 12px;
   border: 0;
@@ -117,7 +118,7 @@
   cursor: pointer;
 }
 
-.ap button.ap-x {
+.apr button.apr-x {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -134,19 +135,19 @@
   cursor: pointer;
 }
 
-.ap button.ap-x:hover {
+.apr button.apr-x:hover {
   background: #f4f2f6;
   color: #1e1d1b;
 }
 
-.ap button:focus-visible {
+.apr button:focus-visible {
   outline: 3px solid #4c016a;
   outline-offset: 2px;
 }
 
 /* Phones: sits above the bottom navigation bar */
 @media (max-width: 767px) {
-  .ap {
+  .apr {
     right: 12px;
     left: 12px;
     bottom: calc(76px + env(safe-area-inset-bottom));
@@ -155,7 +156,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ap {
+  .apr {
     animation: none;
   }
 }

@@ -1,0 +1,81 @@
+.iu { display: grid; gap: 8px; min-width: 0; }
+.iu-label { font-size: 14px; font-weight: 700; color: #1E1D1B; }
+.iu-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.iu-input:focus-visible + .iu-drop { outline: 3px solid #BAF80F; outline-offset: 2px; }
+
+.iu-drop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 2px dashed #cdb8d8;
+  border-radius: 16px;
+  background: #faf6fc;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.iu-drop:hover, .iu-drop.is-over { border-color: #4C016A; background: #f3ebf8; }
+.iu-drop.is-busy { cursor: progress; }
+.iu-drop.is-bad { border-color: #d92d20; }
+.iu-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #4C016A;
+  color: #BAF80F;
+}
+.iu-drop-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.iu-drop-text strong { font-size: 15px; color: #1E1D1B; }
+.iu-drop-text span { font-size: 12.5px; color: #5d5a55; line-height: 1.4; }
+.iu-pill {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #BAF80F;
+  color: #1E1D1B;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.iu-done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e3dbe8;
+  border-radius: 16px;
+  background: #fff;
+}
+.iu-preview { flex: none; width: 88px; height: 88px; border-radius: 12px; object-fit: cover; border: 1px solid #eee6f2; }
+.iu-done-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.iu-done-text strong { font-size: 15px; color: #1E1D1B; }
+.iu-done-text > span { font-size: 12.5px; color: #5d5a55; }
+.iu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.iu .iu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d8cde0;
+  border-radius: 999px;
+  background: #fff;
+  color: #4C016A;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.iu .iu-btn:hover { border-color: #4C016A; }
+.iu .iu-btn.is-danger { color: #b42318; }
+.iu .iu-btn.is-danger:hover { border-color: #b42318; }
+.iu-error { margin: 0; color: #b42318; font-size: 13px; font-weight: 600; }
+.iu-spin { animation: iu-spin 0.9s linear infinite; }
+@keyframes iu-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 420px) {
+  .iu-pill { display: none; }
+}

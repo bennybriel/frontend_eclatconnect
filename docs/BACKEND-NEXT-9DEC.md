@@ -28,6 +28,20 @@ If both fail, the person lands on **Activate with a code** with the message "Typ
 
 **Test:** sign up a test artisan, tap the button in the email, and you should land on the dashboard with "Your email is confirmed.".
 
+## 1b. Duplicate provider profiles after a role change (urgent)
+
+**What happened.** An admin changed an account's role (ADMIN to VENDOR) and approved it. The admin console shows the account as activated and approved, but the vendor dashboard said "Your profile is being reviewed".
+
+**Why.** On 8 December, `GET /admin/providers` showed that account owns **three** BUSINESS profiles: one `APPROVED` and two `PENDING`, all with the owner's name. "Abolarinwa Grace" also owns two. `GET /me/providers` returned a PENDING one first, and the app showed the first.
+
+**Fix:**
+1. Do not create a new provider profile when a role is assigned, or when an existing vendor signs up or changes role again. Reuse the user's existing profile; create one only if they have none.
+2. Enforce one provider profile per user, or one per type, with a unique constraint.
+3. One-off clean-up: for each user with several profiles, keep the APPROVED one (else the newest) and delete or archive the empty duplicates.
+4. Return `/me/providers` with the APPROVED profile first.
+
+**Frontend (done).** The app now always shows the approved profile first: approved and visible, then approved, then more info, pending, draft, suspended and rejected, newest first within each.
+
 ## 2. The admin's "more info" message never reaches the vendor
 
 The details are in `PROFILE-CHECK-BACKEND.md` §4. In short:

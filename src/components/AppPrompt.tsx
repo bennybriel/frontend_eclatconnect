@@ -111,23 +111,23 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
   };
 
   return (
-    <aside className="ap" role="dialog" aria-labelledby="ap-title" aria-live="polite">
-      <button type="button" className="ap-x" onClick={close} aria-label="Close">
+    <aside className="apr" role="dialog" aria-labelledby="ap-title" aria-live="polite">
+      <button type="button" className="apr-x" onClick={close} aria-label="Close">
         <X size={18} aria-hidden="true" />
       </button>
-      <span className="ap-icon" aria-hidden="true">
+      <span className="apr-icon" aria-hidden="true">
         {show === 'alerts' ? <BellRing size={22} /> : <img src="/icon-192.png" alt="" />}
       </span>
-      <div className="ap-text">
+      <div className="apr-text">
         {show === 'alerts' ? (
           <>
-            <p id="ap-title" className="ap-title">Get message alerts</p>
-            <p className="ap-sub">Know the moment a buyer or seller replies, even when the app is closed.</p>
+            <p id="ap-title" className="apr-title">Get message alerts</p>
+            <p className="apr-sub">Know the moment a buyer or seller replies, even when the app is closed.</p>
           </>
         ) : iosSteps ? (
           <>
-            <p id="ap-title" className="ap-title">Add to your home screen</p>
-            <ol className="ap-steps">
+            <p id="ap-title" className="apr-title">Add to your home screen</p>
+            <ol className="apr-steps">
               <li>
                 Tap <Share size={15} aria-label="Share" /> at the bottom of Safari
               </li>
@@ -138,27 +138,27 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
           </>
         ) : (
           <>
-            <p id="ap-title" className="ap-title">Get the ECLAT CONNECT app</p>
-            <p className="ap-sub">Opens full screen from your home screen, with message alerts. Free, and no Play Store download.</p>
+            <p id="ap-title" className="apr-title">Get the ECLAT CONNECT app</p>
+            <p className="apr-sub">Opens full screen from your home screen, with message alerts. Free, and no Play Store download.</p>
           </>
         )}
-        <div className="ap-actions">
+        <div className="apr-actions">
           {show === 'alerts' && (
-            <button type="button" className="ap-primary" onClick={turnOnAlerts}>
+            <button type="button" className="apr-primary" onClick={turnOnAlerts}>
               <BellRing size={16} aria-hidden="true" /> Turn on alerts
             </button>
           )}
           {show === 'install' && (
-            <button type="button" className="ap-primary" onClick={install}>
+            <button type="button" className="apr-primary" onClick={install}>
               <Download size={16} aria-hidden="true" /> Install app
             </button>
           )}
           {show === 'ios' && !iosSteps && (
-            <button type="button" className="ap-primary" onClick={() => setIosSteps(true)}>
+            <button type="button" className="apr-primary" onClick={() => setIosSteps(true)}>
               <Download size={16} aria-hidden="true" /> Show me how
             </button>
           )}
-          <button type="button" className="ap-later" onClick={close}>
+          <button type="button" className="apr-later" onClick={close}>
             {iosSteps ? 'Done' : 'Not now'}
           </button>
         </div>
