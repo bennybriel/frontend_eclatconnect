@@ -194,6 +194,9 @@ const ago = (raw?: string) => {
   return days < 1 ? 'joined today' : days === 1 ? 'joined yesterday' : `joined ${days} days ago`;
 };
 
+// The admin list may say `active: false` or `available: false` for a hidden reward
+const isHidden = (r: any) => r?.available === false || r?.active === false;
+
 const Party: React.FC<{ role: string; p: DealParty }> = ({ role, p }) => (
   <div className="adm-deal-party">
     <p className="adm-deal-role">{role}</p>
@@ -551,7 +554,7 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
   const update = async (r: Reward, patch: Partial<Reward> & { active?: boolean }, msg: string) => {
     try {
       await adminPointsApi.saveReward(r.id, patch);
-      setRows(prev => (prev || []).map(x => (x.id === r.id ? { ...x, ...patch, available: patch.active ?? x.available } : x)));
+      setRows(prev => (prev || []).map(x => (x.id === r.id ? { ...x, ...patch, available: patch.active ?? x.available, active: patch.active ?? (x as any).active } : x)));
       onToast(msg, 'success');
     } catch (err: any) {
       onToast(err?.message || 'Could not save. Try again.', 'error');
@@ -634,11 +637,11 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
             </thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.id} className={r.available === false ? 'is-paused' : ''}>
+                <tr key={r.id} className={isHidden(r) ? 'is-paused' : ''}>
                   <td>
                     <b>{r.title}</b>
                     <small>
-                      {[r.kind && r.kind.charAt(0) + r.kind.slice(1).toLowerCase(), r.sponsor_name && `by ${r.sponsor_name}`, r.min_level && `from ${r.min_level.toLowerCase()}`, r.available === false && 'hidden']
+                      {[r.kind && r.kind.charAt(0) + r.kind.slice(1).toLowerCase(), r.sponsor_name && `by ${r.sponsor_name}`, r.min_level && `from ${r.min_level.toLowerCase()}`, isHidden(r) && 'hidden']
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
@@ -674,9 +677,9 @@ const Rewards: React.FC<Props> = ({ onToast }) => {
                     <button
                       type="button"
                       className="vd-btn vd-btn-outline"
-                      onClick={() => update(r, { active: r.available === false }, r.available === false ? `${r.title} is showing again.` : `${r.title} is hidden from users.`)}
+                      onClick={() => update(r, { active: isHidden(r) }, isHidden(r) ? `${r.title} is showing again.` : `${r.title} is hidden from users.`)}
                     >
-                      {r.available === false ? 'Show' : 'Hide'}
+                      {isHidden(r) ? 'Show' : 'Hide'}
                     </button>
                   </td>
                 </tr>

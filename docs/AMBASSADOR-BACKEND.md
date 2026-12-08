@@ -21,6 +21,7 @@ The programme follows the "Participation, Rewards & Ambassadorship Framework". R
   - return both on the provider endpoints, including `/public/providers/{id}`;
   - add a way for an admin to set `cac_verified` after checking the number on https://search.cac.gov.ng, for example `PATCH /admin/providers/{id}/cac { verified: true }`. The admin approvals list already shows the number, with a link to the CAC search.
 - The shop page shows "CAC registered" only when `cac_verified` is true.
+- **CAC certificate photo (added 8 December 2026).** `PUT /providers/{id}` may now include `cac_document_url`: the URL of a photo the vendor uploaded through `/media/upload`. Please add `cac_document_url` (text, nullable) to providers, save it, and return it on `GET /me/providers` and `GET /admin/providers` **only**. Never return it on `/public/...` endpoints: it is a private document for the team. The admin approvals pop-up shows it beside the CAC number.
 
 ## 3. Ambassador: for the signed-in user
 

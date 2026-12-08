@@ -14,6 +14,16 @@ Shareable version (with a status table to fill in): https://claude.ai/artifact/1
 | Normal | Connect Points, deal proof and anti-scam rules (must be live before deals earn points), sponsored rewards | POINTS-BACKEND.md |
 | Normal | Ambassador programme | AMBASSADOR-BACKEND.md §3–§4 |
 
+## Follow-ups from the 8 December check
+
+The live server answered every endpoint above. Still to do:
+
+1. `GET /admin/activity/summary` returns a 500 error; the daily chart and red flags work. Please check the server log.
+2. `cac_document_url` on providers (AMBASSADOR-BACKEND.md §2): save it from `PUT /providers/{id}`, return it to the owner and admins only.
+3. The SUSPICIOUS red flag uses "same IP address". On campus and hostel Wi-Fi many honest students share one IP, so please weigh device, phone and payout details first and treat a shared IP alone as a weak signal.
+
+4. Automatic profile check (PROFILE-CHECK-BACKEND.md): stop adding the filler description at sign-up; run the check when a profile is submitted; send incomplete ones back to MORE_INFO with an email and notification listing what to fix.
+
 ## Tracking
 
 Admin console → **Backend checklist** tests every item against the live server (read-only requests) and shows

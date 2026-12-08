@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   CheckCheck,
+  Coins,
   ChevronRight,
   LayoutDashboard,
   Mail,
@@ -80,6 +81,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     } else if (n.link_type === 'PROVIDER') {
       // A vendor's or artisan's own profile updates open their dashboard
       onNavigate(isVendor ? 'Vendor Workspace' : 'Businesses');
+    } else if (n.link_type === 'POINTS' || n.link_type === 'REDEMPTION' || /POINTS|REDEMPTION|STREAK/.test(String(n.event_key || '').toUpperCase())) {
+      onNavigate('Rewards');
     } else if (n.link_type === 'REVIEW') {
       onNavigate('My Reviews');
     } else {
@@ -91,12 +94,15 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const kindOf = (eventKey?: string): { key: string; label: string; icon: React.ReactNode } => {
     const k = String(eventKey || '').toUpperCase();
     // Onboarding: the 14-day profile deadline
+    if (k.includes('MORE_INFO') || k.includes('NEEDS_FIX')) return { key: 'alert', label: 'Action needed', icon: <AlertTriangle size={20} /> };
     if (k.includes('FINAL_WARNING')) return { key: 'alert', label: 'Final notice', icon: <AlertTriangle size={20} /> };
     if (k.includes('PROFILE_REMINDER')) return { key: 'alert', label: 'Finish your profile', icon: <AlertTriangle size={20} /> };
     if (k.includes('SUSPENDED')) return { key: 'alert', label: 'Account suspended', icon: <PauseCircle size={20} /> };
     if (k.includes('EMAIL_NOT_CONFIRMED') || k.includes('VERIFY_EMAIL')) return { key: 'alert', label: 'Confirm your email', icon: <Mail size={20} /> };
     if (k.includes('PROFILE_SUBMITTED')) return { key: 'welcome', label: 'Submitted for review', icon: <Send size={20} /> };
     if (k.includes('REACTIVATED')) return { key: 'approved', label: 'Account active again', icon: <PlayCircle size={20} /> };
+    // Connect Points and deal confirmations
+    if (k.includes('POINTS') || k.startsWith('DEAL_') || k.includes('REDEMPTION') || k.includes('STREAK')) return { key: 'approved', label: 'Connect Points', icon: <Coins size={20} /> };
     if (k.startsWith('CHAT_')) return { key: 'quote', label: 'New message', icon: <MessageSquareQuote size={20} /> };
     if (k.includes('RESPONSE')) return { key: 'quote', label: 'New quote', icon: <MessageSquareQuote size={20} /> };
     if (k.includes('APPROVED') || k.includes('ACTIVATED')) return { key: 'approved', label: 'Approved', icon: <BadgeCheck size={20} /> };
@@ -113,6 +119,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       ? 'View request'
       : t === 'RESPONSE'
         ? 'View quotes'
+        : t === 'POINTS' || t === 'REDEMPTION'
+        ? 'See my points'
         : t === 'PROVIDER'
           ? isVendor
             ? 'Open my dashboard'

@@ -71,6 +71,8 @@ export interface Provider {
   cac_number?: string;
   /** Set by the team after checking the CAC number on the CAC public search */
   cac_verified?: boolean;
+  /** Photo of the CAC certificate, uploaded by the vendor (a /media/upload URL); seen only by admins */
+  cac_document_url?: string;
   status: ProviderStatus;
   active: boolean;
   verified: boolean;
