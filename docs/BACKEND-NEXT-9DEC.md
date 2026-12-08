@@ -4,6 +4,8 @@ All paths are under `/api`. Ordered by urgency.
 
 ## 1. Email confirmation link does not work (urgent)
 
+> **Corrected later on 8 December:** the code in the email is a long token, not 6 digits, so the link and the code are most likely the same value. See `BACKEND-FOLLOWUP-8DEC.md` §1 for what to check.
+
 **What people see.** A new vendor or artisan taps **Confirm email** in the email. The app opens, sends the token, and the server answers `400 Invalid or expired activation link / token.`. They can only get in by copying the 6-digit code from the same email and pasting it in the app.
 
 **Why.** The email has two different values:
