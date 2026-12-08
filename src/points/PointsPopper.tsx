@@ -119,17 +119,17 @@ export const PointsPopper: React.FC<{ onNavigate: (page: string) => void }> = ({
   const Icon = pop.kind === 'level' ? Award : pop.kind === 'hold' ? Clock : Sparkles;
 
   return (
-    <div className={`pp pp-${pop.kind}`} role="status" aria-live="polite">
-      <span className="pp-coin" aria-hidden="true">
+    <div className={`ptp ptp-${pop.kind}`} role="status" aria-live="polite">
+      <span className="ptp-coin" aria-hidden="true">
         <Icon size={22} />
       </span>
-      <div className="pp-text">
+      <div className="ptp-text">
         <strong>{pop.title}</strong>
         <span>{pop.text}</span>
       </div>
       <button
         type="button"
-        className="pp-go"
+        className="ptp-go"
         onClick={() => {
           setPop(null);
           onNavigate('Rewards');
@@ -137,7 +137,7 @@ export const PointsPopper: React.FC<{ onNavigate: (page: string) => void }> = ({
       >
         See points
       </button>
-      <button type="button" className="pp-x" onClick={() => setPop(null)} aria-label="Close">
+      <button type="button" className="ptp-x" onClick={() => setPop(null)} aria-label="Close">
         <X size={16} />
       </button>
     </div>

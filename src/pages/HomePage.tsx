@@ -1,4 +1,5 @@
 import { providerCta, roleOf } from '../utils/access';
+import { dedupePublicShops } from '../utils/primaryProvider';
 import { useAuth } from '../context/AuthContext';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -423,7 +424,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       }));
 
       // Business and artisan profiles
-      const normalizedProviders = (Array.isArray(providersData) ? providersData : []).map(prov => ({
+      // The server can return copies of one shop: show each shop once
+      const listingCounts: Record<string, number> = {};
+      (Array.isArray(listingsData) ? listingsData : []).forEach((l: any) => {
+        if (l.provider_id) listingCounts[l.provider_id] = (listingCounts[l.provider_id] || 0) + 1;
+      });
+      const normalizedProviders = dedupePublicShops(Array.isArray(providersData) ? providersData : [], listingCounts).map(prov => ({
         ...prov,
         id: prov.id,
         name: prov.name,

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useEscapeToClose } from './useEscapeToClose';
 import '../styles/popups.css';
+import { lockScroll } from '../utils/scrollLock';
 
 /* Shared frame for the everyday pop-ups (send a quote, leave a review, report).
    A centred card on larger screens, a sheet from the bottom on phones, with the
@@ -24,12 +25,9 @@ export const Pop: React.FC<PopProps> = ({ icon, title, sub, tone = 'royal', onCl
 
   // Keep the page behind still while the pop-up is open, and move focus into it
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     boxRef.current?.focus();
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return unlock;
   }, []);
 
   return (

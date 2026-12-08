@@ -37,3 +37,32 @@ export function collapseCopies(list: Provider[]): { provider: Provider; copies: 
     return { provider: sorted[0], copies: sorted.slice(1) };
   });
 }
+
+/**
+ * Public lists (home page, Businesses, Artisans): one card per shop. Until the server stops
+ * returning copies, records with the same name, type and phone are one shop; the copy with
+ * the most to show wins (verified, reviews, listings, photo, description, category, area).
+ */
+export function dedupePublicShops<T extends Record<string, any>>(list: T[] | null | undefined, listingCounts: Record<string, number> = {}): T[] {
+  if (!Array.isArray(list)) return [];
+  const score = (p: T) =>
+    (p.verified ? 1000 : 0) +
+    Number(p.review_count || 0) * 50 +
+    Number(listingCounts[p.id] || 0) * 40 +
+    (p.image_url ? 20 : 0) +
+    Math.min(String(p.description || '').trim().length, 400) / 40 +
+    (p.category_id || p.category || p.custom_category ? 5 : 0) +
+    (p.location_area || p.location_id ? 5 : 0);
+  const best = new Map<string, T>();
+  const order: string[] = [];
+  for (const p of list) {
+    const phone = String(p.phone || '').replace(/\D/g, '').slice(-10);
+    const key = `${String(p.name || '').trim().toLowerCase()}|${p.type || ''}|${phone}`;
+    const cur = best.get(key);
+    if (!cur) {
+      best.set(key, p);
+      order.push(key);
+    } else if (score(p) > score(cur)) best.set(key, p);
+  }
+  return order.map(k => best.get(k)!);
+}

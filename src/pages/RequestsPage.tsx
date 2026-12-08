@@ -26,6 +26,7 @@ import { Category, Location, ServiceRequest } from '../types';
 import { useAuth } from '../context/AuthContext';
 import './DirectoryPage.css';
 import '../styles/requests.css';
+import { lockScroll } from '../utils/scrollLock';
 
 interface RequestsPageProps {
   requests: ServiceRequest[];
@@ -166,15 +167,14 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
   const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!selected) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     sheetRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeReq();
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener('keydown', onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

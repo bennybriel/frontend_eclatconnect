@@ -1,0 +1,55 @@
+/* Every pop-up window, the same rules on phones (loaded once, wins over each page's own CSS):
+   - sits above the bottom menu, and the bottom menu hides while a pop-up is open, so its
+     buttons (Send proof, Save, Cancel) are never covered;
+   - the dark backdrop scrolls when the window is taller than the screen, and a tall window
+     starts at the top instead of being cut off at both ends;
+   - heights use the visible screen (dvh), not 100vh, which on iPhone includes the hidden
+     browser bar and pushed the bottom of windows off screen. */
+
+html body :is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .adm-overlay, .pp-backdrop, .rq-backdrop, .rw-modal-back, .vd-modal-backdrop) {
+  z-index: 3000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+/* Centre when it fits, start at the top when it does not (auto margins never go negative) */
+html body :is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .adm-overlay, .pp-backdrop, .rq-backdrop, .rw-modal-back, .vd-modal-backdrop) > * {
+  margin-top: auto;
+  margin-bottom: auto;
+  flex-shrink: 0;
+}
+
+/* Hide the phone bottom menu while any pop-up is open */
+html body:has(:is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .adm-overlay, .pp-backdrop, .rq-backdrop, .rw-modal-back, .vd-modal-backdrop, .cl-screen)) :is(.mobile-bottom-nav, .vd-tabbar) {
+  display: none !important;
+}
+
+/* Windows that scroll inside themselves: size them to the visible screen */
+@supports (height: 100dvh) {
+  html body .ld { max-height: calc(100dvh - 32px); }
+  html body .pp { max-height: min(calc(100dvh - 32px), 860px); }
+  html body .rq-sheet { max-height: min(calc(100dvh - 32px), 820px); }
+  html body .modal-content { max-height: calc(100dvh - 32px); }
+  html body .vd-modal { max-height: calc(100dvh - 32px); }
+}
+
+/* On phones these four open as bottom sheets: keep them on the bottom edge */
+@media (max-width: 767px) {
+  html body :is(.ld-backdrop, .rq-backdrop, .vd-modal-backdrop) { padding-bottom: 0; }
+  html body :is(.ld-backdrop, .rq-backdrop, .vd-modal-backdrop) > * { margin-bottom: 0; }
+  @supports (height: 100dvh) {
+    html body .ld { max-height: 94dvh; }
+    html body .rq-sheet { max-height: 92dvh; }
+    html body .vd-modal { max-height: 92dvh; }
+  }
+}
+@media (max-width: 640px) {
+  html body .pp-backdrop { padding-bottom: 0; }
+  html body .pp-backdrop > * { margin-bottom: 0; }
+  @supports (height: 100dvh) {
+    html body .pp { max-height: 94dvh; }
+  }
+}

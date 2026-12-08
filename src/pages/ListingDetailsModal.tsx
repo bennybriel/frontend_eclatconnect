@@ -30,6 +30,7 @@ import { useAuth } from '../context/AuthContext';
 import { Review, AvailabilityStatus } from '../types';
 import { parseDescription } from './shopShared';
 import './ListingDetailsModal.css';
+import { lockScroll } from '../utils/scrollLock';
 
 interface ListingDetailsModalProps {
   item: any;
@@ -85,10 +86,9 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     return () => {
-      document.body.style.overflow = overflow;
+      unlock();
       previous?.focus?.();
     };
   }, []);

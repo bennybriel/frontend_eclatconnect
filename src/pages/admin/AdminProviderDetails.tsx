@@ -25,6 +25,7 @@ import { Provider } from '../../types';
 import { StatusPill, shortDate, typeLabel } from './adminShared';
 import { blockingIssues, checkProfile } from '../../utils/profileQuality';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
+import { lockScroll } from '../../utils/scrollLock';
 
 /* Admin: everything we know about a vendor or artisan, in one pop-up, so the team can decide
    before approving. Opens when an application card is clicked. The decision buttons call the
@@ -77,11 +78,10 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
       else if (!busy) onClose();
     };
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, [bigPhoto, busy, onClose]);
 
