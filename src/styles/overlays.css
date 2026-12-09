@@ -77,3 +77,23 @@ html body .adm-sr { top: 0; left: 0; }
   html body .vd-seg:not(.vd-seg-wrap)::-webkit-scrollbar { display: none; }
   html body .vd-seg > button { flex-shrink: 0; }
 }
+
+/* "See on map": opens Google Maps at the seller's landmark and area */
+a.ld-map,
+a.sp-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand-royal, #4c016a);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.ld-map:hover,
+a.sp-map:hover {
+  color: #3a0151;
+}
+a.sp-map svg,
+a.ld-map svg {
+  color: inherit;
+}

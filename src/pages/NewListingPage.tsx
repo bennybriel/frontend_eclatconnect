@@ -1,3 +1,4 @@
+import { addressToSave } from '../utils/areas';
 import React, { useEffect, useState } from 'react';
 import { Ban, Hourglass, MapPin, Package, PlusCircle, ShoppingBag, Store, Tag, Wrench } from 'lucide-react';
 import { Category, Location, Provider } from '../types';
@@ -39,7 +40,7 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
   const [categoryId, setCategoryId] = useState('');
   const [customCategory, setCustomCategory] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [locationText, setLocationText] = useState('Under G, Ogbomoso');
+  const [locationText, setLocationText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +74,7 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
         category_id: categoryId || undefined,
         custom_category: customCategory.trim() || undefined,
         location_id: locationId || undefined,
-        location: locationText.trim() || 'Ogbomoso',
+        location: addressToSave(locationId, locationText),
         image_url: imageUrl.split(',')[0]?.trim() || undefined,
         description: description.trim(),
       });
@@ -269,7 +270,7 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
                     <strong>
                       <MapPin size={13} aria-hidden="true" /> {loc.area}
                     </strong>
-                    <span>{loc.landmark || 'Ogbomoso'}</span>
+                    <span>Ogbomoso</span>
                   </button>
                 ))}
               </div>

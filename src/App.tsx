@@ -1,4 +1,5 @@
 import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
+import { inArea, tidyLocations } from './utils/areas';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
 import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { lazyPage } from './utils/lazyPage';
@@ -120,7 +121,8 @@ export const App: React.FC = () => {
   // Initial Taxonomy fetch
   useEffect(() => {
     request<Category[]>('/public/categories').then(setCategories).catch(() => {});
-    request<Location[]>('/public/locations').then(setLocations).catch(() => {});
+    // One entry per area: the server lists some areas twice (see utils/areas.ts)
+    request<Location[]>('/public/locations').then(d => setLocations(tidyLocations(d))).catch(() => {});
   }, []);
 
   // Sync notifications count & user-specific data
@@ -245,34 +247,36 @@ export const App: React.FC = () => {
 
       const params = new URLSearchParams();
       if (activeQ) params.set('q', activeQ);
-      if (activeLoc) params.set('location_id', activeLoc);
+      // The area is filtered here, not by the server: an area can have two ids on the server,
+      // and the server only matches one, so shops saved under the other copy went missing
+      const byArea = (list: any): any[] => (Array.isArray(list) ? list : []).filter(it => inArea(it, activeLoc || ''));
       if (activeCat) params.set('category_id', activeCat);
 
       const qs = params.toString() ? `?${params.toString()}` : '';
 
       if (page === 'Businesses') {
         const data = await request(`/public/providers${qs}`);
-        setItems(dedupePublicShops(data).filter((p: any) => p.type === 'BUSINESS'));
+        setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'BUSINESS'));
       } else if (page === 'Professionals' || page === 'Artisans') {
         const data = await request(`/public/providers${qs}`);
-        setItems(dedupePublicShops(data).filter((p: any) => p.type === 'PROFESSIONAL'));
+        setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'PROFESSIONAL'));
       } else if (page === 'Products') {
         params.set('kind', 'PRODUCT');
         const data = await request(`/public/listings?${params.toString()}`);
-        setItems(data);
+        setItems(byArea(data));
       } else if (page === 'Pre-owned') {
         const [preownedReqs, usedListings] = await Promise.all([
           request<any[]>(`/public/requests?request_type=PREOWNED_SALE${qs ? `&${params.toString()}` : ''}`).catch(() => []),
-          request<any[]>(`/public/listings?kind=PRODUCT&q=used${activeLoc ? `&location_id=${activeLoc}` : ''}${activeCat ? `&category_id=${activeCat}` : ''}`).catch(() => []),
+          request<any[]>(`/public/listings?kind=PRODUCT&q=used${activeCat ? `&category_id=${activeCat}` : ''}`).catch(() => []),
         ]);
-        setItems([...preownedReqs, ...usedListings]);
+        setItems(byArea([...preownedReqs, ...usedListings]));
       } else if (page === 'Services') {
         params.set('kind', 'SERVICE');
         const data = await request(`/public/listings?${params.toString()}`);
-        setItems(data);
+        setItems(byArea(data));
       } else if (page === 'Requests') {
         const data = await request(`/public/requests${qs}`);
-        setItems(data.filter((r: any) => r.request_type !== 'PREOWNED_SALE'));
+        setItems(byArea(data).filter((r: any) => r.request_type !== 'PREOWNED_SALE'));
       } else if (page === 'My Requests') {
         const data = await request('/me/requests');
         setMyRequests(data);

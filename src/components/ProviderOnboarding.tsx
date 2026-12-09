@@ -1,3 +1,4 @@
+import { tidyLocations } from '../utils/areas';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -168,7 +169,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
   // Categories and areas: use the page's when given, else load them
   useEffect(() => {
     if (!givenCategories?.length) request<Category[]>('/public/categories').then(d => setCategories(Array.isArray(d) ? d : [])).catch(() => {});
-    if (!givenLocations?.length) request<Location[]>('/public/locations').then(d => setLocations(Array.isArray(d) ? d : [])).catch(() => {});
+    if (!givenLocations?.length) request<Location[]>('/public/locations').then(d => setLocations(tidyLocations(d))).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

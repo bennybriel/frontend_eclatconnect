@@ -1,3 +1,4 @@
+import { tidyLocations } from '../utils/areas';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -41,16 +42,8 @@ export const WelcomeFlow: React.FC<WelcomeFlowProps> = ({ user, onDone }) => {
 
   useEffect(() => {
     request<Location[]>('/public/locations')
-      .then(d => {
-        // one entry per area name
-        const seen = new Set<string>();
-        setLocations((Array.isArray(d) ? d : []).filter(l => {
-          const k = (l.area || '').trim().toLowerCase();
-          if (!k || seen.has(k)) return false;
-          seen.add(k);
-          return true;
-        }));
-      })
+      // one entry per area (the server lists some areas twice)
+      .then(d => setLocations(tidyLocations(d)))
       .catch(() => setLocations([]));
   }, []);
 

@@ -1,3 +1,4 @@
+import { addressToSave, keptLocationId } from '../utils/areas';
 import React, { useState, useEffect, useRef } from 'react';
 import { Category, Location, RequestKind, AvailabilityStatus } from '../types';
 import { MultiImageUpload } from '../components/MultiImageUpload';
@@ -50,7 +51,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   const [categoryId, setCategoryId] = useState('');
   const [customCategory, setCustomCategory] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [generalArea, setGeneralArea] = useState('Under G');
+  const [generalArea, setGeneralArea] = useState('');
   const [privateAddress, setPrivateAddress] = useState('');
   const [shareAddressAgreed, setShareAddressAgreed] = useState(false);
   const [priceOrBudget, setPriceOrBudget] = useState('');
@@ -95,7 +96,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
       setTitle(d.title || '');
       setCategoryId(d.categoryId || '');
       setCustomCategory(d.customCategory || '');
-      setLocationId(d.locationId || '');
+      setLocationId(keptLocationId(d.locationId));
       if (d.generalArea) setGeneralArea(d.generalArea);
       setPrivateAddress(d.privateAddress || '');
       setShareAddressAgreed(Boolean(d.shareAddressAgreed));
@@ -215,7 +216,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
         category_id: categoryId,
         custom_category: customCategory.trim() || undefined,
         location_id: locationId || undefined,
-        location: generalArea || 'Ogbomoso',
+        location: addressToSave(locationId, generalArea),
         private_address: privateAddress.trim() || undefined,
         share_address_agreed: shareAddressAgreed,
         budget: priceOrBudget ? Number(priceOrBudget) : undefined,

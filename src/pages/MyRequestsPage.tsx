@@ -1,3 +1,4 @@
+import { placeOf } from '../utils/areas';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Search, Send, ShoppingBag, Star, Tag, Wrench } from 'lucide-react';
 import { ServiceRequest, AvailabilityStatus } from '../types';
@@ -150,7 +151,7 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
                     {req.description && <p className="ap-desc">{req.description}</p>}
                     <div className="ap-meta">
                       <span>
-                        <MapPin size={14} aria-hidden="true" /> {req.location_area || req.location}
+                        <MapPin size={14} aria-hidden="true" /> {placeOf(req).line}
                       </span>
                       {(req.category_name || req.custom_category) && (
                         <span>
