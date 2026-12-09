@@ -459,7 +459,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       onToast={onToast}
                     />
                   )}
-                  {tab === 'users' && <AdminUserRolesTab users={users} roles={roles} query={query} onQuery={setQuery} onRefresh={onRefresh} onToast={onToast} />}
+                  {tab === 'users' && (
+                    <AdminUserRolesTab
+                      users={users}
+                      roles={roles}
+                      query={query}
+                      onQuery={setQuery}
+                      onRefresh={onRefresh}
+                      onToast={onToast}
+                      providers={providers}
+                      onOpenShop={id => {
+                        setQuery('');
+                        goTab('approvals', { type: 'ALL', focus: id });
+                      }}
+                    />
+                  )}
                   {tab === 'reports' && (
                     <AdminReportsTab
                       reports={reports}

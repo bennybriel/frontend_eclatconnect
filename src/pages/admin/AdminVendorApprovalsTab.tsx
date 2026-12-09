@@ -182,6 +182,8 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     if (p?.status === 'DRAFT') setStatus('DRAFT');
     else if (p && !(p.status === 'PENDING' || p.status === 'MORE_INFO')) setStatus('ALL');
     const t = setTimeout(() => document.getElementById(`adm-p-${focusId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+    // Coming from a person, a report or the overview: open the full details straight away
+    if (p) setDetailId(p.id);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusId]);
