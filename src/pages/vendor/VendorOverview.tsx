@@ -1,3 +1,4 @@
+import { placeOf } from '../../utils/areas';
 import { hasRegistration } from '../../utils/registration';
 import React, { useMemo, useState } from 'react';
 import {
@@ -197,7 +198,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const matching = leads.filter(isMatchingLead);
   const myOpen = myRequests.filter(r => r.request_type !== 'PREOWNED_SALE' && (!r.status || r.status === 'OPEN'));
   const roleLabel = isArtisan ? 'Artisan' : 'Vendor';
-  const area = provider.location_area || provider.location;
+  const area = placeOf(provider).line;
   const category = provider.category_name || provider.category || provider.custom_category;
   const reviewCount = reviews.length || provider.review_count || 0;
   const hasRating = reviewCount > 0;
@@ -434,7 +435,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
           </span>
           <div className="vd-item-text">
             <strong>{r.title}</strong>
-            <span>{[r.location_area || r.location, ago(r.created_at), naira(r.budget)].filter(Boolean).join(' · ')}</span>
+            <span>{[placeOf(r).line, ago(r.created_at), naira(r.budget)].filter(Boolean).join(' · ')}</span>
           </div>
           <button type="button" className="vd-pill-btn" onClick={() => (isApproved ? onRespondToRequest(r) : onTab('leads'))}>
             {isApproved ? 'Quote' : 'View'}

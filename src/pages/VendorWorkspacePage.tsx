@@ -1,3 +1,4 @@
+import { addressToSave, keptLocationId, placeOf } from '../utils/areas';
 import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
@@ -240,8 +241,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [priceOnRequest, setPriceOnRequest] = useState(false);
   const [itemCategoryId, setItemCategoryId] = useState('');
   const [itemCustomCategory, setItemCustomCategory] = useState('');
-  const [itemLocationId, setItemLocationId] = useState('');
-  const [itemLocationText, setItemLocationText] = useState('Under G, Ogbomoso');
+  // A new item starts in the shop's own area
+  const [itemLocationId, setItemLocationId] = useState(keptLocationId(primaryProvider?.location_id));
+  const [itemLocationText, setItemLocationText] = useState('');
   const [itemImageUrl, setItemImageUrl] = useState('');
   const [itemImages, setItemImages] = useState('');
   const [itemDescription, setItemDescription] = useState('');
@@ -273,7 +275,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileLandmark, setProfileLandmark] = useState(primaryProvider?.landmark || '');
   const [profileCategoryId, setProfileCategoryId] = useState(primaryProvider?.category_id || '');
   const [profileCustomCategory, setProfileCustomCategory] = useState(primaryProvider?.custom_category || '');
-  const [profileLocationId, setProfileLocationId] = useState(primaryProvider?.location_id || '');
+  const [profileLocationId, setProfileLocationId] = useState(keptLocationId(primaryProvider?.location_id));
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
   // CAC or SMEDAN: both are saved in cac_number (a SMEDAN number starts "SMEDAN ")
   const [profileRegType, setProfileRegType] = useState<RegType>(splitRegistration(primaryProvider?.cac_number).type);
@@ -291,11 +293,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setProfileDescription(isFillerDescription(primaryProvider.description) ? '' : primaryProvider.description || '');
     setProfilePhone(primaryProvider.phone || user?.phone || '');
     setProfileWhatsapp(primaryProvider.whatsapp || '');
-    setProfileLocation(primaryProvider.location || '');
+    // Only a real address: old defaults like "Under G / LAUTECH, Ogbomoso" are not shown
+    setProfileLocation(placeOf(primaryProvider).address);
     setProfileLandmark(primaryProvider.landmark || '');
     setProfileCategoryId(primaryProvider.category_id || '');
     setProfileCustomCategory(primaryProvider.custom_category || '');
-    setProfileLocationId(primaryProvider.location_id || '');
+    setProfileLocationId(keptLocationId(primaryProvider.location_id));
     setProfileImageUrl(primaryProvider.image_url || '');
     setProfileRegType(splitRegistration(primaryProvider.cac_number).type);
     setProfileCac(splitRegistration(primaryProvider.cac_number).number);
@@ -421,7 +424,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setEditPriceOnRequest(!item.price);
     setEditCategoryId(item.category_id || '');
     setEditCustomCategory(item.custom_category || '');
-    setEditLocationId(item.location_id || '');
+    setEditLocationId(keptLocationId(item.location_id));
     setEditLocationText(item.location || 'Ogbomoso');
     setEditImageUrl(item.image_url || '');
     setEditImages(item.images || item.image_url || '');
@@ -470,7 +473,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         category_id: itemCategoryId || undefined,
         custom_category: itemCustomCategory.trim() || undefined,
         location_id: itemLocationId || undefined,
-        location: itemLocationText.trim() || 'Ogbomoso',
+        location: addressToSave(itemLocationId, itemLocationText),
         image_url: primaryImg,
         images: itemImages || undefined,
         description: itemDescription.trim(),
@@ -519,7 +522,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         category_id: editCategoryId || undefined,
         custom_category: editCustomCategory.trim() || undefined,
         location_id: editLocationId || undefined,
-        location: editLocationText.trim() || 'Ogbomoso',
+        location: addressToSave(editLocationId, editLocationText),
         image_url: primaryEditImg,
         images: editImages || undefined,
         description: editDescription.trim(),
@@ -600,7 +603,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         description: profileDescription.trim(),
         phone: profilePhone.trim(),
         whatsapp: profileWhatsapp.trim(),
-        location: profileLocation.trim(),
+        location: addressToSave(profileLocationId, profileLocation),
         landmark: profileLandmark.trim(),
         category_id: profileCategoryId || undefined,
         custom_category: profileCustomCategory.trim() || undefined,
@@ -1177,7 +1180,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     <select id="vd-item-area" value={itemLocationId} onChange={e => setItemLocationId(e.target.value)}>
                       <option value="">Choose your area</option>
                       {locations.map(loc => (
-                        <option key={loc.id} value={loc.id}>{loc.area} ({loc.landmark || 'Ogbomoso'})</option>
+                        <option key={loc.id} value={loc.id}>{loc.area}</option>
                       ))}
                     </select>
                   </div>
@@ -1296,7 +1299,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     <h3>{lead.title}</h3>
                     {lead.description && <p className="vd-lead-desc">{lead.description}</p>}
                     <p className="vd-lead-meta">
-                      <span><MapPin size={14} aria-hidden="true" /> {lead.location_area || lead.location}</span>
+                      <span><MapPin size={14} aria-hidden="true" /> {placeOf(lead).line}</span>
                       <span><UserRound size={14} aria-hidden="true" /> {lead.customer_name || 'A customer'}</span>
                     </p>
                     <div className="vd-lead-foot">
@@ -1670,7 +1673,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                       </div>
                       <div className="vd-listing-body">
                         <p className="vd-listing-meta">
-                          {[r.custom_category || r.category_name || r.category, r.location_area || r.location].filter(Boolean).join(' · ') || 'Pre-owned'}
+                          {[r.custom_category || r.category_name || r.category, placeOf(r).line].filter(Boolean).join(' · ') || 'Pre-owned'}
                         </p>
                         <h3 className="vd-listing-title">{r.title}</h3>
                         {r.description && <p className="vd-listing-desc">{r.description}</p>}

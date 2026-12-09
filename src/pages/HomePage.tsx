@@ -1,3 +1,4 @@
+import { placeOf } from '../utils/areas';
 import { providerCta, roleOf } from '../utils/access';
 import { dedupePublicShops } from '../utils/primaryProvider';
 import { useAuth } from '../context/AuthContext';
@@ -222,7 +223,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
   const price = Number(item.price);
   // What a shop or artisan offers, in their own words; the sign-up filler does not count
   const about = isFillerDescription(item.description) ? '' : String(item.description || '').trim();
-  const area = item.location_area || item.location || 'Ogbomoso';
+  const area = placeOf(item).line;
   const isProfileCard = isProfile && !(price > 0);
   const kindLabel = isPreowned
     ? 'Pre-owned'
@@ -294,7 +295,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
           </p>
           <p className="hx-card-meta">
             <MapPin size={14} aria-hidden="true" />
-            <span>{item.location_area || item.location || 'Ogbomoso'}</span>
+            <span>{placeOf(item).line}</span>
           </p>
           <p className={`hx-card-seller${verified ? ' is-verified' : ''}`}>
             {verified && isProfile ? <BadgeCheck size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}
@@ -392,7 +393,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: item.name || item.title,
         kind: item.kind || 'PRODUCT',
         price: item.price ?? null,
-        location: item.location_area || item.location || 'Ogbomoso',
+        location: placeOf(item).line,
         category_name: item.category_name || item.category || item.custom_category || 'General',
         category_id: item.category_id,
         provider_name: item.provider_name || item.name,
@@ -411,7 +412,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: req.title || req.name,
         kind: req.request_type === 'PREOWNED_SALE' ? 'PREOWNED_SALE' : (req.request_type || 'REQUEST'),
         price: req.budget ?? null,
-        location: req.location_area || req.location || 'Ogbomoso',
+        location: placeOf(req).line,
         category_name: req.category || req.category_name || req.custom_category || (req.request_type === 'PREOWNED_SALE' ? 'Pre-owned Items' : 'Customer Requests'),
         category_id: req.category_id,
         provider_name: undefined,
@@ -436,7 +437,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: prov.name,
         kind: prov.type === 'PROFESSIONAL' ? 'ARTISAN' : 'BUSINESS',
         price: null,
-        location: prov.location_area || prov.location || 'Ogbomoso',
+        location: placeOf(prov).line,
         category_name: prov.category || prov.category_name || prov.custom_category || (prov.type === 'PROFESSIONAL' ? 'Campus Artisans' : 'Campus Businesses'),
         category_id: prov.category_id,
         provider_name: prov.name,
@@ -669,7 +670,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     const counts: Record<string, number> = {};
     uploadedItems.forEach(it => {
       if (it.request_type && it.request_type !== 'PREOWNED_SALE') return;
-      const key = String(it.location || '').trim().toLowerCase();
+      // By area only (the typed address after it would split one area into many)
+      const key = placeOf(it).area.trim().toLowerCase();
       if (key) counts[key] = (counts[key] || 0) + 1;
     });
     return counts;

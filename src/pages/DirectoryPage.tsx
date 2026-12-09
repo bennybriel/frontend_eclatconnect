@@ -1,3 +1,4 @@
+import { placeOf } from '../utils/areas';
 import { useAuth } from '../context/AuthContext';
 import { providerCta, roleOf } from '../utils/access';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -199,7 +200,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
   const rating = ratingOf(item);
   const reviews = item.review_count ?? item.provider_review_count;
   const price = Number(item.price || item.budget);
-  const area = item.location_area || item.location;
+  const area = placeOf(item).line;
   const isPreowned = item.request_type === 'PREOWNED_SALE' || Boolean(item.condition);
   const isSold = (item.availability_status || '').toUpperCase() === 'SOLD';
 
@@ -620,7 +621,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                     </span>
                     <span className="dx-recent-text">
                       <span className="dx-recent-name">{rName}</span>
-                      <span className="dx-recent-meta">{r.location_area || r.location || r.category_name || ''}</span>
+                      <span className="dx-recent-meta">{placeOf(r).line || r.category_name || ''}</span>
                     </span>
                   </button>
                 </li>

@@ -1,3 +1,4 @@
+import { placeOf } from '../utils/areas';
 import React, { useEffect, useState } from 'react';
 import { Clock, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Send, Store, Tag } from 'lucide-react';
 import { Provider, ServiceRequest } from '../types';
@@ -122,7 +123,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
         {serviceRequest.description && <p>{serviceRequest.description}</p>}
         <div className="pp-summary-meta">
           <span>
-            <MapPin size={14} aria-hidden="true" /> {serviceRequest.location_area || serviceRequest.location || 'Ogbomoso'}
+            <MapPin size={14} aria-hidden="true" /> {placeOf(serviceRequest).line}
           </span>
           {serviceRequest.created_at && (
             <span>

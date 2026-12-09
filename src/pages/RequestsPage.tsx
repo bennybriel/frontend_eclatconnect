@@ -1,3 +1,4 @@
+import { placeOf } from '../utils/areas';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -467,7 +468,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
           {shown.slice(0, visible).map((req, i) => {
             const t = typeOf(req);
             const quotes = req.response_count || 0;
-            const area = req.location_area || req.location;
+            const area = placeOf(req).line;
             const cat = req.custom_category || req.category || req.category_name;
             const closes = expiresIn(req.expires_at);
             return (
@@ -591,7 +592,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
         const req = selected;
         const t = typeOf(req);
         const quotes = req.response_count || 0;
-        const area = req.location_area || req.location;
+        const area = placeOf(req).line;
         const cat = req.custom_category || req.category || req.category_name;
         const closes = expiresIn(req.expires_at);
         const photos = [req.image_url, ...String(req.images || '').split(',')]

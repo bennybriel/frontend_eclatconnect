@@ -1,3 +1,4 @@
+import { addressToSave, keptLocationId } from '../utils/areas';
 import { sortMyProviders } from '../utils/primaryProvider';
 import React, { useState, useEffect } from 'react';
 import { Category, Location, Provider } from '../types';
@@ -33,7 +34,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
   const [categoryId, setCategoryId] = useState('');
   const [customCategory, setCustomCategory] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [locationText, setLocationText] = useState('Under G, Ogbomoso');
+  const [locationText, setLocationText] = useState('');
   const [landmark, setLandmark] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -47,7 +48,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
       setName(existingProvider.name || '');
       setCategoryId(existingProvider.category_id || '');
       setCustomCategory(existingProvider.custom_category || '');
-      setLocationId(existingProvider.location_id || '');
+      setLocationId(keptLocationId(existingProvider.location_id));
       setLocationText(existingProvider.location || '');
       setLandmark(existingProvider.landmark || '');
       setPhone(existingProvider.phone || '');
@@ -74,7 +75,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         category_id: categoryId || undefined,
         custom_category: customCategory.trim() || undefined,
         location_id: locationId || undefined,
-        location: locationText.trim() || 'Ogbomoso',
+        location: addressToSave(locationId, locationText),
         landmark: landmark.trim() || undefined,
         phone: phone.trim(),
         whatsapp: whatsapp.trim() || phone.trim(),
@@ -267,14 +268,14 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
               const found = locations.find(l => l.id === e.target.value);
               if (found) {
                 setLocationText(`${found.area}, Ogbomoso`);
-                if (found.landmark) setLandmark(found.landmark);
+                // The area list's landmark is a general note, not this shop's: never copy it in
               }
             }}
           >
             <option value="">Select primary location zone</option>
             {locations.map(loc => (
               <option key={loc.id} value={loc.id}>
-                {loc.area} ({loc.landmark || 'Ogbomoso'})
+                {loc.area}
               </option>
             ))}
           </select>

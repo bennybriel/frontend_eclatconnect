@@ -1,3 +1,4 @@
+import { mapLink, placeOf } from '../utils/areas';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BadgeCheck,
@@ -10,6 +11,7 @@ import {
   Landmark,
   Link2,
   MapPin,
+  Navigation,
   MessageCircle,
   Package,
   Share2,
@@ -213,7 +215,9 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const isPreowned = item.request_type === 'PREOWNED_SALE' || !!item.condition;
   const isWantedRequest = isRequestItem(item) && !isPreownedSale(item);
   const price = Number(item.price || item.budget);
-  const area = item.location_area || item.location;
+  const place = placeOf(item);
+  const area = place.line;
+  const mapUrl = mapLink({ landmark: item.landmark, address: place.address, area: place.area });
   const hasContact = !isWantedRequest && Boolean(item.id); // every listing can be chatted about in the app
   const category = item.category || item.category_name || item.custom_category || item.kind || item.type;
   const moreLikeThis = related.filter(r => String(r.id) !== String(item.id)).slice(0, 6);
@@ -333,6 +337,11 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                 <span className="ld-fact">
                   <Landmark size={15} aria-hidden="true" /> {item.landmark}
                 </span>
+              )}
+              {mapUrl && (
+                <a className="ld-fact ld-map" href={mapUrl} target="_blank" rel="noopener noreferrer">
+                  <Navigation size={15} aria-hidden="true" /> See on map
+                </a>
               )}
             </div>
 
@@ -596,7 +605,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                       </span>
                       <span className="ld-more-name">{rName}</span>
                       <span className="ld-more-meta">
-                        {rPrice > 0 ? `₦${rPrice.toLocaleString()}` : r.location_area || r.location || ''}
+                        {rPrice > 0 ? `₦${rPrice.toLocaleString()}` : placeOf(r).line || ''}
                       </span>
                     </button>
                   </li>

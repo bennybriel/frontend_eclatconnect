@@ -1,6 +1,7 @@
+import { mapLink, placeOf } from '../utils/areas';
 import { registrationLabel, splitRegistration } from '../utils/registration';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Navigation, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ChatCta } from '../chat/ChatCta';
@@ -69,7 +70,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
   // The tab and search-result title name the shop, e.g. "Gadget Corner · Adenike · ECLAT CONNECT"
   useEffect(() => {
     if (!shop) return;
-    const area = shop.location_area || shop.location;
+    const area = placeOf(shop).area;
     document.title = `${shop.name}${area ? ` · ${area}` : ''} · ECLAT CONNECT`;
     const meta = document.querySelector('meta[name="description"]');
     const text = (shop.description || `${shop.name} on ECLAT CONNECT, the LAUTECH and Ogbomoso marketplace.`).slice(0, 155);
@@ -125,7 +126,10 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
   // Phones: a short label, so the chat button keeps room beside Call
   const narrow = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches;
   const isMine = !!user && (shop.owner_id === user.id || shop.user_id === user.id);
-  const area = shop.location_area || shop.location;
+  // The area picked from the list, then the owner's own address when it adds something
+  const place = placeOf(shop);
+  const area = place.line;
+  const mapUrl = mapLink({ landmark: shop.landmark, address: place.address, area: place.area });
   const category = shop.category_name || shop.category || shop.custom_category;
   const photo = shop.image_url || firstPhoto(shop.images);
 
@@ -167,6 +171,13 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
               {shop.landmark && (
                 <li>
                   <Landmark size={15} aria-hidden="true" /> {shop.landmark}
+                </li>
+              )}
+              {mapUrl && (
+                <li>
+                  <a className="sp-map" href={mapUrl} target="_blank" rel="noopener noreferrer">
+                    <Navigation size={15} aria-hidden="true" /> See on map
+                  </a>
                 </li>
               )}
               {shop.cac_verified && shop.cac_number && (

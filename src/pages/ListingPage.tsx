@@ -1,5 +1,6 @@
+import { mapLink, placeOf } from '../utils/areas';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Navigation, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ChatCta } from '../chat/ChatCta';
@@ -127,7 +128,9 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
 
   const price = Number(item.price);
   const isMine = !!user && (item.owner_id === user.id || shop?.owner_id === user.id);
-  const area = item.location_area || item.location || shop?.location_area;
+  const place = placeOf(item.location_area || item.location_id ? item : shop || item);
+  const area = place.line;
+  const mapUrl = mapLink({ landmark: item.landmark || shop?.landmark, address: place.address, area: place.area });
   const category = item.category_name || item.category || item.custom_category;
   const saved = isFavorite ? isFavorite(String(item.id)) : false;
   const sellerName = shop?.name || item.provider_name;
@@ -212,6 +215,13 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
             {area && (
               <li>
                 <MapPin size={15} aria-hidden="true" /> {area}
+              </li>
+            )}
+            {mapUrl && (
+              <li>
+                <a className="sp-map" href={mapUrl} target="_blank" rel="noopener noreferrer">
+                  <Navigation size={15} aria-hidden="true" /> See on map
+                </a>
               </li>
             )}
             {item.created_at && (
