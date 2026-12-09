@@ -3287,3 +3287,87 @@
   .adm-fixbar { grid-template-columns: 1fr; }
   .adm-fixbar > svg { display: none; }
 }
+
+/* ---------- Users list: each person opens their full record ---------- */
+.adm .adm-person-open,
+button.adm-person-open {
+  width: 100%;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.adm-person-open:hover {
+  background: #f5eefa;
+}
+button.adm-person-open:focus-visible {
+  outline: 3px solid #baf80f;
+  outline-offset: 1px;
+}
+button.adm-person-open > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.adm-person-more {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4c016a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.adm-person-shops {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-person-shops li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e9e4ee;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.adm-person-shop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f5eefa;
+  color: #4c016a;
+}
+.adm-person-shop-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.adm-person-shop-text {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.adm-person-shop-text > span:not([class*='adm-pill']) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: #5d5a63;
+}

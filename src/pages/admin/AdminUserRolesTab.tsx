@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Hourglass, Mail, Phone, RefreshCw, Search, UserCheck, Users } from 'lucide-react';
-import { User, Role } from '../../types';
+import { Provider, User, Role } from '../../types';
+import { AdminPersonDetails, shopsOf } from './AdminPersonDetails';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
 
@@ -11,6 +12,10 @@ interface AdminUserRolesTabProps {
   onQuery?: (q: string) => void;
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
+  /** Shop and artisan pages, so clicking a person shows what they own */
+  providers?: Provider[];
+  /** Opens a shop's full details in Shop approvals */
+  onOpenShop?: (providerId: string) => void;
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -24,7 +29,10 @@ const ROLE_LABEL: Record<string, string> = {
 
 const roleOf = (u: User) => String(u.role || ((u as any).roles && (u as any).roles[0]?.name) || 'CUSTOMER').toUpperCase();
 
-export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, roles, query, onQuery, onRefresh, onToast }) => {
+export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
+  // Clicking a person opens their full record
+  const [personId, setPersonId] = useState<string | null>(null);
+  const person = personId ? users.find(u => u.id === personId) || null : null;
   const [localSearch, setLocalSearch] = useState('');
   const searchTerm = query ?? localSearch;
   const setSearch = onQuery ?? setLocalSearch;
@@ -135,15 +143,22 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                 return (
                   <tr key={u.id}>
                     <td data-label="Person">
-                      <div className="adm-person">
+                      <button type="button" className="adm-person adm-person-open" onClick={() => setPersonId(u.id)} aria-label={`Open ${u.name || u.email}'s full details`}>
                         <span className="adm-person-avatar" aria-hidden="true">
                           {(u.name || '?').trim().charAt(0).toUpperCase()}
                         </span>
                         <div>
                           <strong>{u.name}</strong>
-                          <span>{u.created_at ? `Joined ${shortDate(u.created_at)}` : `ID ${u.id.slice(0, 8)}`}</span>
+                          <span>
+                            {u.created_at ? `Joined ${shortDate(u.created_at)}` : `ID ${u.id.slice(0, 8)}`}
+                            {(() => {
+                              const n = shopsOf(u, providers).length;
+                              return n ? ` · ${n} ${n === 1 ? 'page' : 'pages'}` : '';
+                            })()}
+                          </span>
+                          <span className="adm-person-more">See full details</span>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td data-label="Contact">
                       <a href={`mailto:${u.email}`} className="adm-contact">
@@ -237,6 +252,22 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
             setPendingRole(null);
           }}
           onCancel={() => setPendingRole(null)}
+        />
+      )}
+      {person && (
+        <AdminPersonDetails
+          user={person}
+          roleLabel={ROLE_LABEL[roleOf(person)] || roleOf(person)}
+          providers={providers}
+          onClose={() => setPersonId(null)}
+          onOpenShop={
+            onOpenShop
+              ? id => {
+                  setPersonId(null);
+                  onOpenShop(id);
+                }
+              : undefined
+          }
         />
       )}
     </div>
