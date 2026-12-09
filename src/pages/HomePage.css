@@ -2354,3 +2354,99 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+/* ---------- Phones: smaller cards, so a long home page stays quick to scroll ----------
+   About two and a half cards across instead of one and a half, with a shorter photo. */
+@media (max-width: 767px) {
+  .hx-rail {
+    grid-auto-columns: 42%;
+    gap: 10px;
+  }
+  .hx-card-media {
+    aspect-ratio: 4 / 3;
+  }
+  .hx-card-kind {
+    left: 6px;
+    bottom: 6px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+  .hx button.hx-card-fav {
+    top: 6px;
+    right: 6px;
+    width: 32px;
+    height: 32px;
+  }
+  .hx button.hx-card-fav svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hx-card-body {
+    gap: 3px;
+    padding: 8px 10px;
+  }
+  .hx-card-title {
+    font-size: 13px;
+    line-height: 1.3;
+    min-height: 2.6em;
+  }
+  .hx-card-price {
+    font-size: 15px;
+    min-height: 20px;
+    line-height: 20px;
+  }
+  .hx-card-price.is-muted {
+    font-size: 12px;
+  }
+  .hx-card-meta,
+  .hx-card-seller {
+    font-size: 11.5px;
+    line-height: 16px;
+  }
+  .hx-card-sub,
+  .hx-card-desc {
+    font-size: 11.5px;
+  }
+  .hx-card-actions {
+    padding: 0 10px 10px;
+  }
+  .hx-card-note {
+    min-height: 36px;
+    font-size: 11.5px;
+  }
+  .hx-rail-block {
+    margin-top: 20px;
+  }
+  /* Shop cards: name, area and Verified only; the description waits for the shop page */
+  .hx-card-desc,
+  .hx-card-more {
+    display: none;
+  }
+  .hx-card-foot:not(:has(.hx-card-verified)) {
+    display: none;
+  }
+  .hx-card .cta-chat {
+    gap: 6px;
+  }
+  .hx-card .cta-chat-main {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .hx-card .cta-chat-call {
+    width: 36px;
+    padding: 0;
+  }
+  /* "Chat now" does not fit a card this narrow: show "Chat" (screen readers still hear "Chat now") */
+  .hx-card .cta-chat-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .hx-card .cta-chat-short {
+    display: inline;
+  }
+}

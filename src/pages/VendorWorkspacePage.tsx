@@ -45,6 +45,7 @@ import {
   X,
   Gift,
 } from 'lucide-react';
+import { RegType, joinRegistration, splitRegistration } from '../utils/registration';
 import { VendorOverview } from './vendor/VendorOverview';
 import { VendorRewards } from './vendor/VendorRewards';
 import '../styles/vendor.css';
@@ -68,6 +69,7 @@ import {
   needsCompletion,
   isSuspendedIncomplete,
   requiredItems,
+  completionItems,
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP,
 } from '../utils/providerProgress';
@@ -273,7 +275,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileCustomCategory, setProfileCustomCategory] = useState(primaryProvider?.custom_category || '');
   const [profileLocationId, setProfileLocationId] = useState(primaryProvider?.location_id || '');
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
-  const [profileCac, setProfileCac] = useState(primaryProvider?.cac_number || '');
+  // CAC or SMEDAN: both are saved in cac_number (a SMEDAN number starts "SMEDAN ")
+  const [profileRegType, setProfileRegType] = useState<RegType>(splitRegistration(primaryProvider?.cac_number).type);
+  const [profileCac, setProfileCac] = useState(splitRegistration(primaryProvider?.cac_number).number);
   const descWords = descriptionWords(profileDescription);
   const descOk = profileDescription.trim().length >= DESC_MIN_CHARS && descWords >= DESC_MIN_WORDS && !isFillerDescription(profileDescription);
   const [profileCacDoc, setProfileCacDoc] = useState(primaryProvider?.cac_document_url || '');
@@ -293,7 +297,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setProfileCustomCategory(primaryProvider.custom_category || '');
     setProfileLocationId(primaryProvider.location_id || '');
     setProfileImageUrl(primaryProvider.image_url || '');
-    setProfileCac(primaryProvider.cac_number || '');
+    setProfileRegType(splitRegistration(primaryProvider.cac_number).type);
+    setProfileCac(splitRegistration(primaryProvider.cac_number).number);
     setProfileCacDoc(primaryProvider.cac_document_url || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryProvider?.id]);
@@ -320,6 +325,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const draft = needsCompletion(primaryProvider, user);
   const required = primaryProvider ? requiredItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
   const missing = required.filter(r => !r.done);
+  // The 100% bar also counts the CAC or SMEDAN number (not needed for review)
+  const completion = primaryProvider ? completionItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
   const missingKeys = new Set(missing.map(m => m.key));
   const left = primaryProvider ? daysLeft(primaryProvider) : null;
   const deadline = primaryProvider ? deadlineDate(primaryProvider) : null;
@@ -579,9 +586,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       onToast('Store name is required', 'error');
       return;
     }
-    const cac = profileCac.trim().toUpperCase().replace(/\s+/g, '');
-    if (cac && !/^(RC|BN|IT|LP|LLP)?\d{4,8}$/.test(cac)) {
-      onToast('Check the CAC number. It looks like RC1234567 or BN1234567.', 'error');
+    const { value: cac, error: cacError } = joinRegistration(profileRegType, profileCac);
+    if (cacError) {
+      onToast(cacError, 'error');
+      document.getElementById('vd-p-cac')?.focus();
       return;
     }
 
@@ -1408,8 +1416,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             meta={[categories.find(c => c.id === profileCategoryId)?.name || profileCustomCategory, locations.find(l => l.id === profileLocationId)?.area].filter(Boolean).join(' · ')}
             statusLabel={isApproved ? `Approved ${isArtisan ? 'artisan' : 'shop'}` : statusNotice.badge}
             isApproved={isApproved}
-            done={required.filter(r => r.done).length}
-            total={required.length}
+            done={completion.filter(r => r.done).length}
+            total={completion.length}
           />
           <div className="vd-form-wrap">
             <form className="vd-card vd-form vd-form-pro" onSubmit={handleSaveProfile}>
@@ -1548,35 +1556,59 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   <span className="vd-psec-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
                   <div>
                     <h2 className="vd-psec-title">Business registration</h2>
-                    <p>Optional. A checked CAC number shows "CAC registered" on your page.</p>
+                    <p>Needed for a 100% profile and the Verified badge. You can still sell while you get it.</p>
                   </div>
                   <span className="vd-psec-n">5</span>
                 </header>
+                {!profileCac.trim() && (
+                  <p className="vd-need-line">
+                    <span className="vd-need">Needed for 100% and the Verified badge</span>
+                  </p>
+                )}
+                <div className="vd-field">
+                  <span className="vd-label" id="vd-p-regtype-label">Registered with</span>
+                  <div className="vd-seg vd-seg-wrap" role="radiogroup" aria-labelledby="vd-p-regtype-label">
+                    {(['CAC', 'SMEDAN'] as RegType[]).map(t => (
+                      <button
+                        key={t}
+                        type="button"
+                        role="radio"
+                        aria-checked={profileRegType === t}
+                        className={profileRegType === t ? 'is-on' : ''}
+                        onClick={() => setProfileRegType(t)}
+                      >
+                        {t === 'CAC' ? 'CAC (Corporate Affairs Commission)' : 'SMEDAN (small business)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="vd-field">
                 <label className="vd-label" htmlFor="vd-p-cac">
-                  CAC registration number <span className="vd-label-note">Optional</span>
+                  {profileRegType === 'CAC' ? 'CAC registration number' : 'SMEDAN registration number'}
                 </label>
                 <input
                   id="vd-p-cac"
                   className="vd-input"
-                  placeholder={isArtisan ? 'e.g. BN1234567' : 'e.g. RC1234567 or BN1234567'}
+                  placeholder={profileRegType === 'CAC' ? (isArtisan ? 'e.g. BN1234567' : 'e.g. RC1234567 or BN1234567') : 'As printed on your SMEDAN certificate'}
                   value={profileCac}
                   onChange={e => setProfileCac(e.target.value.toUpperCase())}
-                  maxLength={12}
+                  maxLength={profileRegType === 'CAC' ? 12 : 24}
                   autoComplete="off"
                 />
                 <p className="vd-hint">
                   {primaryProvider?.cac_verified
-                    ? 'Checked by our team. Customers see "CAC registered" on your shop.'
-                    : 'Registered with the Corporate Affairs Commission? Add your RC or BN number. Once our team checks it, customers see "CAC registered" on your shop.'}
+                    ? 'Checked by our team. Your page shows the Verified badge once our team gives it.'
+                    : profileRegType === 'CAC'
+                      ? 'Your RC or BN number from the Corporate Affairs Commission. No CAC yet? Choose SMEDAN if you are registered as a small business.'
+                      : 'The number on your SMEDAN certificate. Our team checks it before giving the Verified badge.'}
                 </p>
               </div>
               <div className="vd-field">
                 <ImageUpload
-                  label="Photo of your CAC certificate (optional)"
+                  label={`Photo of your ${profileRegType} certificate`}
                   value={profileCacDoc}
                   onChange={url => setProfileCacDoc(url)}
-                  hint="The certificate with your RC or BN number"
+                  hint="The certificate with your registration number"
                   doneNote="Only our team sees this photo."
                 />
                 <p className="vd-hint">A clear photo of the certificate helps our team check your number faster. Only our team sees it; customers never do.</p>

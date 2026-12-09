@@ -131,7 +131,7 @@ export const VendorRewards: React.FC<Props> = ({ shopName, isApproved, onToast }
                 Points it costs <span className="vd-label-note">Our team may adjust</span>
               </label>
               <input id="sp-cost" className="vd-input" type="number" min={1} inputMode="numeric" value={form.cost} onChange={e => setForm(f => ({ ...f, cost: e.target.value }))} placeholder="e.g. 1000" />
-              <p className="vd-hint">For reference, 1,000 CP is worth about ₦100.</p>
+              <p className="vd-hint">Our team checks every price so rewards stay fair for students.</p>
             </div>
             <div className="vd-field">
               <label className="vd-label" htmlFor="sp-stock">

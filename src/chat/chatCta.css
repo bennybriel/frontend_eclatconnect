@@ -103,3 +103,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.cta-chat-short {
+  display: none;
+}

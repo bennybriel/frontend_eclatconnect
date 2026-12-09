@@ -30,6 +30,21 @@ export class Ringer {
     }
   }
 
+  /**
+   * Call this straight from the tap on Call or Answer, before anything waits on the network:
+   * Safari and Firefox only allow sound that a tap started.
+   */
+  unlock() {
+    try {
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AC) return;
+      this.ctx = this.ctx || new AC();
+      if (this.ctx!.state === 'suspended') this.ctx!.resume().catch(() => {});
+    } catch {
+      // sound is a nice-to-have
+    }
+  }
+
   /** What the caller hears while it rings: one long tone every 3 seconds */
   ringback() {
     this.stop();

@@ -1,4 +1,5 @@
 import { Provider, User } from '../types';
+import { hasRegistration } from './registration';
 import { DESC_MIN_CHARS, DESC_MIN_WORDS, descriptionWords, isFillerDescription } from './profileQuality';
 
 /* The onboarding rule for vendors and artisans: a profile only goes to review once
@@ -91,6 +92,24 @@ export function requiredItems(provider: Provider, user: User | null, isArtisan: 
     { key: 'landmark', label: 'A landmark customers know', hint: 'e.g. Opposite LAUTECH second gate', fieldId: 'vd-p-landmark', done: done('landmark') },
     { key: 'photo', label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop front', hint: 'Real photos build trust', fieldId: 'vd-p-photo', done: done('photo') },
     { key: 'email_confirmed', label: 'Confirm your email', hint: 'Open the link we emailed you', done: done('email_confirmed') },
+  ];
+}
+
+/**
+ * Everything that makes a profile 100%: the items needed for review, plus a CAC or SMEDAN number.
+ * The number is not needed to be approved (people can trade without it), but without it a
+ * profile shows 90% and cannot get the Verified badge. Existing profiles drop below 100% too.
+ */
+export function completionItems(provider: Provider, user: User | null, isArtisan: boolean) {
+  return [
+    ...requiredItems(provider, user, isArtisan),
+    {
+      key: 'registration' as const,
+      label: 'CAC or SMEDAN registration number',
+      hint: 'Needed for 100% and the Verified badge',
+      fieldId: 'vd-p-cac',
+      done: hasRegistration(provider),
+    },
   ];
 }
 

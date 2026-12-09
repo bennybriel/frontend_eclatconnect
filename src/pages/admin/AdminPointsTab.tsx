@@ -407,7 +407,7 @@ const Settings: React.FC<Props> = ({ onToast }) => {
           <input type="number" min={0} max={5} inputMode="numeric" {...field('streak_protection_per_month')} />
         </label>
         <label className="adm-pts-full">
-          <span>What a point is worth (users see this)</span>
+          <span>What a point is worth (for the team only: users never see this)</span>
           <input maxLength={80} placeholder="e.g. 100 CP = ₦10 in marketplace credit" {...field('value_note')} />
         </label>
         <div className="adm-amb-actions">

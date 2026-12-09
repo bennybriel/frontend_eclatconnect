@@ -36,6 +36,7 @@ import { PROFILE_DEADLINE_DAYS } from '../utils/providerProgress';
 import { cleanCode, clearReferral, readReferral } from '../ambassador/referral';
 import { savePendingShop } from '../utils/pendingShop';
 import { SIGNUP_ROLE_KEY } from '../utils/access';
+import { EMAIL_RE, emailProblem, suggestEmail } from '../utils/emailCheck';
 import '../styles/flows.css';
 import '../styles/auth.css';
 
@@ -87,24 +88,33 @@ const readLastEmail = (): string => {
     return '';
   }
 };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-/** Common slips in email domains, caught at sign-up before a confirmation email goes nowhere */
-const DOMAIN_FIXES: Record<string, string> = {
-  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com',
-  'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com',
-  'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmali.com': 'gmail.com',
-  'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com',
-  'yhoo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.co': 'hotmail.com',
-  'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'icloud.co': 'icloud.com', 'iclod.com': 'icloud.com',
-};
-/** "tunde@gmial.com" -> "tunde@gmail.com"; null when nothing looks wrong */
-const suggestEmail = (v: string): string | null => {
-  const [user, domain] = v.trim().toLowerCase().split('@');
-  if (!user || !domain) return null;
-  const fix = DOMAIN_FIXES[domain];
-  return fix ? `${user}@${fix}` : null;
-};
 /** Words the backend uses when sign-in is refused because the email was never confirmed */
+/**
+ * The red line under an email box: what is wrong with the address, or "Did you mean ...?" for a
+ * mistyped provider, with buttons to take the fix or keep what was typed.
+ */
+const EmailHint: React.FC<{ value: string; show: boolean; onUse: (v: string) => void; kept?: boolean; onKeep?: () => void; id: string }> = ({ value, show, onUse, kept, onKeep, id }) => {
+  const problem = value.trim() ? emailProblem(value) : '';
+  const fix = suggestEmail(value);
+  if (show && problem) return <p className="fl-hint is-bad" id={id} role="alert">{problem}</p>;
+  if (fix && !kept)
+    return (
+      <p className="fl-hint is-bad" id={id} role="status">
+        Check your email. Did you mean <b>{fix}</b>?{' '}
+        <button type="button" className="fl-link" onClick={() => onUse(fix)}>Use it</button>
+        {onKeep && (
+          <>
+            {' '}·{' '}
+            <button type="button" className="fl-link" onClick={onKeep}>Mine is correct</button>
+          </>
+        )}
+      </p>
+    );
+  return null;
+};
+/** True when the email box should be outlined in red */
+const emailLooksBad = (value: string, show: boolean, kept?: boolean) =>
+  Boolean(value.trim() && ((show && emailProblem(value)) || (suggestEmail(value) && !kept)));
 const NOT_CONFIRMED_RE = /activat|confirm|verif|not enabled|inactive/i;
 /** Nigerian mobile numbers: 080..., 070..., 090..., 081..., 091... or the same with 234 / +234 */
 const phoneOk = (v: string) => {
@@ -259,7 +269,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const [welcomeUser, setWelcomeUser] = useState<User | null>(null);
   // Shown inside the form as well as in the toast, so the message stays next to the fields
   const [formError, setFormError] = useState('');
-  const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean }>({});
+  const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean; login?: boolean; recover?: boolean; fix?: boolean }>({});
+  // An address the person says is right even though it looks like a slip ("mail.com" users)
+  const [keptEmail, setKeptEmail] = useState('');
+  const isKept = (v: string) => keptEmail !== '' && keptEmail === v.trim().toLowerCase();
+  /** Stops a form with a bad email: says what is wrong under the box and puts the cursor there */
+  const emailBlocks = (value: string, fieldId: string, key: 'email' | 'login' | 'recover' | 'fix', askAboutSlips: boolean) => {
+    const problem = emailProblem(value);
+    const fix = askAboutSlips && !isKept(value) ? suggestEmail(value) : null;
+    if (!problem && !fix) return false;
+    setTouched(t => ({ ...t, [key]: true }));
+    setFormError(problem || `Check your email. Did you mean ${fix}?`);
+    document.getElementById(fieldId)?.focus();
+    return true;
+  };
   // After a vendor or artisan registers: a full "check your email" screen
   const [checkEmail, setCheckEmail] = useState(false);
 
@@ -278,6 +301,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
+    if (emailBlocks(email, 'fl-login-email', 'login', false)) return;
     setLoading(true);
     try {
       setFormError('');
@@ -300,6 +325,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (emailBlocks(email, 'fl-reg-email', 'email', true)) return;
     if (isProviderRole) {
       if (businessName.trim().length < 2) {
         setFormError(role === 'ARTISAN' ? 'Type your name or work name.' : 'Type your shop name.');
@@ -410,6 +436,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
   const handleRecover = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (!tokenReceived && emailBlocks(recoverEmail, 'fl-rec-email', 'recover', false)) return;
     setLoading(true);
     try {
       if (!tokenReceived) {
@@ -480,11 +507,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
       document.getElementById('fl-fix-password')?.focus();
       return;
     }
-    if (!EMAIL_RE.test(newEmail)) {
-      setFormError("That email doesn't look complete, e.g. yourname@gmail.com");
-      document.getElementById('fl-fix-email')?.focus();
-      return;
-    }
+    if (emailBlocks(newEmail, 'fl-fix-email', 'fix', true)) return;
     setLoading(true);
     try {
       const res = await request<{ message?: string; email?: string; role?: string }>('/auth/correct-email', 'POST', {
@@ -813,7 +836,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
                 <div className="fl-field">
                   <label className="fl-label" htmlFor="fl-login-email">Email address</label>
-                  <div className="fl-input">
+                  <div className={`fl-input${emailLooksBad(email, !!touched.login, true) ? ' is-bad' : ''}`}>
                     <Mail size={18} aria-hidden="true" />
                     <input
                       id="fl-login-email"
@@ -824,8 +847,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       placeholder="yourname@gmail.com"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
+                      onBlur={() => setTouched(t => ({ ...t, login: true }))}
                     />
                   </div>
+                  <EmailHint id="fl-login-email-hint" value={email} show={!!touched.login} onUse={setEmail} />
                 </div>
 
                 <div className="fl-field">
@@ -1057,7 +1082,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
                 <div className="fl-field">
                   <label className="fl-label" htmlFor="fl-reg-email">Email address</label>
-                  <div className={`fl-input${touched.email && email && !EMAIL_RE.test(email.trim()) ? ' is-bad' : ''}`}>
+                  <div className={`fl-input${emailLooksBad(email, !!touched.email, isKept(email)) ? ' is-bad' : ''}`}>
                     <Mail size={18} aria-hidden="true" />
                     <input
                       id="fl-reg-email"
@@ -1071,16 +1096,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       onBlur={() => setTouched(t => ({ ...t, email: true }))}
                     />
                   </div>
-                  {touched.email && email && !EMAIL_RE.test(email.trim()) ? (
-                    <p className="fl-hint is-bad">That email doesn't look complete, e.g. yourname@gmail.com</p>
-                  ) : suggestEmail(email) ? (
-                    <p className="fl-hint is-bad" role="status">
-                      Did you mean <b>{suggestEmail(email)}</b>?{' '}
-                      <button type="button" className="fl-link" onClick={() => setEmail(suggestEmail(email) || email)}>
-                        Use it
-                      </button>
-                    </p>
-                  ) : null}
+                  <EmailHint
+                    id="fl-reg-email-hint"
+                    value={email}
+                    show={!!touched.email}
+                    onUse={setEmail}
+                    kept={isKept(email)}
+                    onKeep={() => setKeptEmail(email.trim().toLowerCase())}
+                  />
                 </div>
 
                 <div className="fl-field">
@@ -1100,7 +1123,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                   <label className="fl-label" htmlFor="fl-reg-ref">
                     Referral code <span className="fl-label-note">Optional</span>
                   </label>
-                  <div className="fl-input">
+                  <div className={`fl-input${emailLooksBad(recoverEmail, !!touched.recover, true) ? ' is-bad' : ''}`}>
                     <Gift size={18} aria-hidden="true" />
                     <input
                       id="fl-reg-ref"
@@ -1197,8 +1220,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       placeholder="yourname@gmail.com"
                       value={recoverEmail}
                       onChange={e => setRecoverEmail(e.target.value)}
+                      onBlur={() => setTouched(t => ({ ...t, recover: true }))}
                     />
                   </div>
+                  {!tokenReceived && <EmailHint id="fl-rec-email-hint" value={recoverEmail} show={!!touched.recover} onUse={setRecoverEmail} />}
                 </div>
 
                 {tokenReceived && (
@@ -1325,7 +1350,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
 
                 <div className="fl-field">
                   <label className="fl-label" htmlFor="fl-fix-email">Correct email address</label>
-                  <div className="fl-input">
+                  <div className={`fl-input${emailLooksBad(fixEmail, !!touched.fix, isKept(fixEmail)) ? ' is-bad' : ''}`}>
                     <Mail size={18} aria-hidden="true" />
                     <input
                       id="fl-fix-email"
@@ -1336,16 +1361,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, onToast }) => {
                       placeholder="yourname@gmail.com"
                       value={fixEmail}
                       onChange={e => setFixEmail(e.target.value)}
+                      onBlur={() => setTouched(t => ({ ...t, fix: true }))}
                     />
                   </div>
-                  {suggestEmail(fixEmail) && (
-                    <p className="fl-hint is-bad" role="status">
-                      Did you mean <b>{suggestEmail(fixEmail)}</b>?{' '}
-                      <button type="button" className="fl-link" onClick={() => setFixEmail(suggestEmail(fixEmail) || fixEmail)}>
-                        Use it
-                      </button>
-                    </p>
-                  )}
+                  <EmailHint
+                    id="fl-fix-email-hint"
+                    value={fixEmail}
+                    show={!!touched.fix}
+                    onUse={setFixEmail}
+                    kept={isKept(fixEmail)}
+                    onKeep={() => setKeptEmail(fixEmail.trim().toLowerCase())}
+                  />
                 </div>
 
                 {formError && (
