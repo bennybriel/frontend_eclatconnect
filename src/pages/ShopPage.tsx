@@ -1,3 +1,4 @@
+import { registrationLabel, splitRegistration } from '../utils/registration';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
 import { request } from '../api/client';
@@ -169,8 +170,8 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
                 </li>
               )}
               {shop.cac_verified && shop.cac_number && (
-                <li className="sp-cac" title={`CAC ${shop.cac_number}`}>
-                  <ShieldCheck size={15} aria-hidden="true" /> CAC registered
+                <li className="sp-cac" title={registrationLabel(shop.cac_number)}>
+                  <ShieldCheck size={15} aria-hidden="true" /> {splitRegistration(shop.cac_number).type === 'SMEDAN' ? 'SMEDAN registered' : 'CAC registered'}
                 </li>
               )}
               {avg && (

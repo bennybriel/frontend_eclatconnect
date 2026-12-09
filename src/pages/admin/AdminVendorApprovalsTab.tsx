@@ -1,3 +1,4 @@
+import { registrationLabel, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
 import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
 import { Provider } from '../../types';
@@ -118,7 +119,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     setBusyId(provider.id);
     try {
       await request(`/admin/providers/${provider.id}/cac`, 'PATCH', { verified: !provider.cac_verified });
-      onToast(provider.cac_verified ? 'CAC mark removed.' : `${provider.name} now shows "CAC registered".`, 'success');
+      onToast(provider.cac_verified ? 'CAC mark removed.' : `${provider.name}'s number is marked checked. You can now give the Verified badge.`, 'success');
       onRefresh();
     } catch (err: any) {
       onToast(err?.message || 'Could not update the CAC check.', 'error');
@@ -305,6 +306,15 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     ? 'Approved shops that customers cannot see (inactive) show here.'
                     : 'Try another filter.'}
           </p>
+          {/* Every admin sees the same shops; an empty list here is usually just the type filter */}
+          {typeFilter !== 'ALL' && onTypeFilter && (
+            <p>
+              This list only shows {typeFilter === 'PROFESSIONAL' ? 'skilled professionals (artisans)' : 'businesses'}.{' '}
+              <button type="button" className="vd-btn vd-btn-outline" onClick={() => onTypeFilter('ALL')}>
+                Show businesses and professionals
+              </button>
+            </p>
+          )}
         </section>
       ) : (
         <ul className="adm-cards">
@@ -421,12 +431,12 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   )}
                   {p.cac_number && (
                     <a
-                      href="https://search.cac.gov.ng/home"
+                      href={splitRegistration(p.cac_number).type === 'CAC' ? 'https://search.cac.gov.ng/home' : 'https://smedan.gov.ng'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title="Check this number on the CAC public search"
+                      title="Check this number before marking it checked"
                     >
-                      <BadgeCheck size={14} aria-hidden="true" /> CAC {p.cac_number}
+                      <BadgeCheck size={14} aria-hidden="true" /> {registrationLabel(p.cac_number)}
                       {p.cac_verified ? ' (checked)' : ' (check it)'}
                     </a>
                   )}
@@ -462,11 +472,18 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     </button>
                   )}
                   {p.cac_number && (
-                    <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={() => handleCac(p)} title="Check the number on search.cac.gov.ng first">
-                      <BadgeCheck size={16} aria-hidden="true" /> {p.cac_verified ? 'Undo CAC check' : 'CAC number checked'}
+                    <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={() => handleCac(p)} title="Check the number and the certificate photo first">
+                      <BadgeCheck size={16} aria-hidden="true" /> {p.cac_verified ? 'Undo number check' : `${splitRegistration(p.cac_number).type} number checked`}
                     </button>
                   )}
-                  <button type="button" className="vd-btn vd-btn-outline adm-push" disabled={busy} onClick={() => setConfirmAction({ provider: p, kind: p.verified ? 'VERIFY_OFF' : 'VERIFY_ON' })}>
+                  {/* The Verified badge needs a CAC or SMEDAN number our team has checked (approval does not) */}
+                  <button
+                    type="button"
+                    className="vd-btn vd-btn-outline adm-push"
+                    disabled={busy || (!p.verified && !(p.cac_number && p.cac_verified))}
+                    title={!p.verified && !(p.cac_number && p.cac_verified) ? 'Needs a CAC or SMEDAN number that you have checked' : undefined}
+                    onClick={() => setConfirmAction({ provider: p, kind: p.verified ? 'VERIFY_OFF' : 'VERIFY_ON' })}
+                  >
                     <BadgeCheck size={16} aria-hidden="true" /> {p.verified ? 'Remove Verified badge' : 'Give Verified badge'}
                   </button>
                 </div>

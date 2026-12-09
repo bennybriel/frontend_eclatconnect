@@ -161,7 +161,7 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
               </span>
             ) : null}
           </p>
-          {p.value_note && <p className="rw-value-note">{p.value_note}</p>}
+          {/* What a point is worth in naira is kept private on purpose (owner's decision, 9 Dec) */}
         </div>
 
         <Streak me={p} onToast={onToast} onDone={refresh} />

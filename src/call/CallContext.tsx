@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { StartChat } from '../chat/types';
 import { onRealtime } from '../chat/realtime';
-import { Call, CallPerson, callApi, FALLBACK_ICE } from './api';
+import { Call, CallPerson, callApi, FALLBACK_ICE, safeIceServers } from './api';
 import { Ringer } from './ringer';
 import './call.css';
 
@@ -42,6 +42,21 @@ const IDLE_POLL_MS = 3000;
 const CALL_POLL_MS = 1500;
 const RING_TIMEOUT_MS = 45000;
 
+/**
+ * Why this browser cannot call, in plain words, or '' when it can. Safari, Firefox, Chrome, Edge
+ * and Samsung Internet all can. The usual blockers are the browsers built into Instagram,
+ * Facebook or TikTok, which hide the microphone from websites.
+ */
+export function callBlockedReason(): string {
+  const ua = navigator.userAgent || '';
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat|Twitter|Line\//i.test(ua);
+  const ok = typeof window.RTCPeerConnection === 'function' && !!navigator.mediaDevices?.getUserMedia;
+  if (ok) return '';
+  if (inApp) return 'Calls do not work inside this app\'s built-in browser. Open ECLAT CONNECT in your phone\'s browser (Safari or Chrome) to call.';
+  if (!window.isSecureContext) return 'Calls only work on the secure ECLAT CONNECT site (https). Open it from eclatconnect.com.';
+  return 'This browser cannot make calls. Update it, or send a voice note instead.';
+}
+
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const initial = (name?: string) => (name || '?').trim().charAt(0).toUpperCase();
 
@@ -55,6 +70,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [elapsed, setElapsed] = useState(0);
   const [endedText, setEndedText] = useState('');
   const [toast, setToast] = useState('');
+  /** The browser blocked the other person's voice until a tap */
+  const [needTap, setNeedTap] = useState(false);
 
   const phaseRef = useRef<Phase>('idle');
   const callRef = useRef<Call | null>(null);
@@ -100,6 +117,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     gotRemote.current = false;
     lastSeq.current = 0;
     setMuted(false);
+    setNeedTap(false);
   }, []);
 
   const finish = useCallback(
@@ -136,34 +154,71 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // ---------------------------------------------------------------- WebRTC
+  /** The microphone. Some browsers refuse the extra sound settings, so ask again with none. */
+  const getMic = async () => {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (err: any) {
+      if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw err;
+      return navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+  };
+
+  /** Plays the other person's voice; if the browser blocks it, the screen shows "Tap to hear them" */
+  const playRemote = () => {
+    const el = remoteAudio.current;
+    if (!el || !el.srcObject) return;
+    el.play().then(
+      () => setNeedTap(false),
+      () => setNeedTap(true)
+    );
+  };
+
   const makePeer = async (c: Call) => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const stream = await getMic();
     local.current = stream;
-    const peer = new RTCPeerConnection({ iceServers: c.ice_servers?.length ? c.ice_servers : FALLBACK_ICE });
+    let peer: RTCPeerConnection;
+    try {
+      peer = new RTCPeerConnection({ iceServers: safeIceServers(c.ice_servers) });
+    } catch {
+      // A server list this browser still refuses: the free public one at least connects on Wi-Fi
+      peer = new RTCPeerConnection({ iceServers: FALLBACK_ICE });
+    }
     pc.current = peer;
     stream.getTracks().forEach(t => peer.addTrack(t, stream));
     peer.ontrack = e => {
       if (remoteAudio.current) {
-        remoteAudio.current.srcObject = e.streams[0];
-        remoteAudio.current.play().catch(() => {});
+        // Safari can send a track with no stream attached
+        remoteAudio.current.srcObject = e.streams[0] || new MediaStream([e.track]);
+        playRemote();
       }
     };
     peer.onicecandidate = e => {
       if (e.candidate) callApi.signal(c.id, 'ice', e.candidate.toJSON()).catch(() => {});
     };
+    const goLive = () => {
+      if (phaseRef.current === 'live' || phaseRef.current === 'ended' || phaseRef.current === 'idle') return;
+      ringer.current.stop();
+      liveSince.current = Date.now();
+      setElapsed(0);
+      setP('live');
+      playRemote();
+      timers.current.push(window.setInterval(() => setElapsed(Math.floor((Date.now() - liveSince.current) / 1000)), 1000));
+    };
+    const fail = () => {
+      if (phaseRef.current === 'ended' || phaseRef.current === 'idle') return;
+      callApi.end(c.id, 'FAILED').catch(() => {});
+      finish('Call could not connect. Check your internet and try again.');
+    };
+    // connectionState is missing in older Safari and Firefox: the ICE state says the same thing
     peer.onconnectionstatechange = () => {
-      const st = peer.connectionState;
-      if (st === 'connected' && phaseRef.current !== 'live') {
-        ringer.current.stop();
-        liveSince.current = Date.now();
-        setElapsed(0);
-        setP('live');
-        timers.current.push(window.setInterval(() => setElapsed(Math.floor((Date.now() - liveSince.current) / 1000)), 1000));
-      }
-      if (st === 'failed') {
-        callApi.end(c.id, 'FAILED').catch(() => {});
-        finish('Call could not connect. Check your internet and try again.');
-      }
+      if (peer.connectionState === 'connected') goLive();
+      if (peer.connectionState === 'failed') fail();
+    };
+    peer.oniceconnectionstatechange = () => {
+      const st = peer.iceConnectionState;
+      if (st === 'connected' || st === 'completed') goLive();
+      if (st === 'failed' && !('connectionState' in peer)) fail();
     };
     return peer;
   };
@@ -243,10 +298,13 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
         say('You are already on a call.');
         return;
       }
-      if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
-        say('Calls need a newer browser. Try Chrome or Safari.');
+      const blocked = callBlockedReason();
+      if (blocked) {
+        say(blocked);
         return;
       }
+      // Straight from the tap, before any network wait: Safari and Firefox only allow sound a tap started
+      ringer.current.unlock();
       let c: Call;
       try {
         c = await callApi.start(conversationId);
@@ -269,7 +327,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ringer.current.ringback();
       try {
         const peer = await makePeer(c);
-        const offer = await peer.createOffer({ offerToReceiveAudio: true });
+        // The microphone track already asks for two-way sound; the old offerToReceiveAudio option is not needed
+        const offer = await peer.createOffer();
         await peer.setLocalDescription(offer);
         await callApi.signal(c.id, 'offer', { type: offer.type, sdp: offer.sdp });
       } catch (err: any) {
@@ -311,6 +370,13 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const c = callRef.current;
     if (!c) return;
     ringer.current.stop();
+    const blocked = callBlockedReason();
+    if (blocked) {
+      callApi.decline(c.id).catch(() => {});
+      finish(blocked);
+      return;
+    }
+    ringer.current.unlock();
     setP('connecting');
     try {
       await callApi.answer(c.id);
@@ -474,6 +540,12 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
             <p className="cl-status" aria-live="polite">
               {statusText}
             </p>
+            {needTap && (phase === 'live' || phase === 'connecting') && (
+              <button type="button" className="cl-hear" onClick={playRemote}>
+                <Volume2 size={18} />
+                Tap to hear them
+              </button>
+            )}
           </div>
 
           {phase === 'incoming' ? (

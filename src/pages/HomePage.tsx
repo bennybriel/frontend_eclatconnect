@@ -35,6 +35,7 @@ import { request } from '../api/client';
 import { DirectoryCardsSkeleton } from '../components/SkeletonLoader';
 import { HomeHero, HeroStats, SearchScope, SearchSuggestion } from '../components/HomeHero';
 import { isFillerDescription } from '../utils/profileQuality';
+import { mixAcross, mixByShop, seededRandom, shopCount, shuffle } from '../utils/mixShops';
 import './HomePage.css';
 
 interface HomePageProps {
@@ -524,7 +525,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     onNavigate('Businesses');
   };
 
-  // Group live items into category sections, largest first
+  // A new mix of shops on every visit, kept while the page is open
+  const [mixSeed] = useState(() => Math.random());
+
+  // Group live items into category sections
   const categorySections = React.useMemo(() => {
     const groupMap = new Map<string, { id: string; name: string; target_type?: string; items: any[] }>();
 
@@ -555,10 +559,22 @@ export const HomePage: React.FC<HomePageProps> = ({
       matchedGroup.items.push(item);
     });
 
-    return Array.from(groupMap.values())
-      .filter(g => g.items.length > 0)
-      .sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
-  }, [categories, uploadedItems]);
+    // Each category deals its cards one shop at a time, in a new order on every visit, and the
+    // categories with the most different shops come first (not the one shop with the most photos)
+    const rand = seededRandom(mixSeed);
+    return shuffle(
+      Array.from(groupMap.values()).filter(g => g.items.length > 0),
+      rand
+    )
+      .map(g => ({ ...g, items: mixByShop(g.items, rand), shops: shopCount(g.items) }))
+      .sort((a, b) => b.shops - a.shops);
+  }, [categories, uploadedItems, mixSeed]);
+
+  // "Something for everyone": one card per category in turn, each from a different shop
+  const mixedPicks = React.useMemo(
+    () => (categorySections.length > 1 ? mixAcross(categorySections.map(s => s.items), 8) : []),
+    [categorySections]
+  );
 
   // One entry per area name (the location list can contain the same area twice)
   const hubs = React.useMemo(() => {
@@ -955,6 +971,30 @@ export const HomePage: React.FC<HomePageProps> = ({
               );
             })}
           </nav>
+        )}
+
+        {/* A mixed row first: a shoe, then food, then a service... from different shops */}
+        {!loadingListings && mixedPicks.length > 2 && (
+          <div className="hx-rail-block hx-picks" style={{ '--n4': 4, '--n3': 3 } as React.CSSProperties}>
+            <div className="hx-rail-head">
+              <h3 className="hx-h3">
+                <span className="hx-h3-icon"><Sparkles size={18} aria-hidden="true" /></span>
+                <span className="hx-rail-name">Something for everyone</span>
+              </h3>
+            </div>
+            <div className="hx-rail">
+              {mixedPicks.map(item => (
+                <ListingCard
+                  key={`pick-${item.id}`}
+                  item={item}
+                  icon={categoryIconFor(item.category_name || '')}
+                  isFavorite={!!favorites[item.id]}
+                  onOpen={onSelectItem}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Categories share rows: each takes as many columns as it has cards (up to a full row),

@@ -113,6 +113,22 @@
   color: #baf80f;
 }
 
+.cl-hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #baf80f;
+  color: #1e1d1b;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .cl-actions {
   display: flex;
   justify-content: center;

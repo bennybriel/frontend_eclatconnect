@@ -1,3 +1,4 @@
+import { hasRegistration } from '../../utils/registration';
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -213,6 +214,8 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { done: Boolean(provider.location_area || provider.location || provider.location_id), label: 'Your area', go: () => onTab('settings') },
     { done: Boolean(provider.landmark), label: 'A landmark customers know', go: () => onTab('settings') },
     { done: Boolean(provider.image_url), label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop or logo', go: () => onTab('settings') },
+    // Not needed for approval, but needed for 100% and the Verified badge
+    { done: hasRegistration(provider), label: 'CAC or SMEDAN registration number', go: () => onTab('settings') },
     { done: firstItemCount > 0, label: isArtisan ? 'Your first service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT'), afterApproval: true },
     isArtisan
       ? { done: projects.length > 0, label: 'Past work in your portfolio', go: () => onAdd('PROJECT'), afterApproval: true }

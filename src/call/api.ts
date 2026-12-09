@@ -58,3 +58,27 @@ export const callApi = {
 
 /** Free public STUN, used only if the backend sends no servers (calls on mobile data usually also need TURN) */
 export const FALLBACK_ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+
+/**
+ * Makes the backend's STUN/TURN list acceptable to every browser. Chrome forgives small mistakes
+ * that Firefox and Safari refuse outright (the call then fails before it starts):
+ * - "stun:host?transport=udp": Firefox throws, so the "?..." is removed from STUN addresses;
+ * - a TURN server without username or credential: Firefox and Safari throw, so it is dropped;
+ * - the old "url" field instead of "urls", or a single string: both are turned into a list.
+ */
+export function safeIceServers(list: unknown): RTCIceServer[] {
+  if (!Array.isArray(list)) return FALLBACK_ICE;
+  const out: RTCIceServer[] = [];
+  for (const raw of list as any[]) {
+    if (!raw || typeof raw !== 'object') continue;
+    const given = raw.urls ?? raw.url;
+    const urls = (Array.isArray(given) ? given : [given])
+      .filter((u: unknown): u is string => typeof u === 'string' && /^(stuns?|turns?):/i.test(u.trim()))
+      .map((u: string) => (/^stuns?:/i.test(u.trim()) ? u.trim().split('?')[0] : u.trim()));
+    const stun = urls.filter((u: string) => /^stuns?:/i.test(u));
+    const turn = urls.filter((u: string) => /^turns?:/i.test(u));
+    if (stun.length) out.push({ urls: stun });
+    if (turn.length && raw.username && raw.credential) out.push({ urls: turn, username: String(raw.username), credential: String(raw.credential) });
+  }
+  return out.length ? out : FALLBACK_ICE;
+}

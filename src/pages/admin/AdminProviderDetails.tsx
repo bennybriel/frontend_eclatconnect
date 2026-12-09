@@ -1,3 +1,4 @@
+import { registrationLabel, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -219,22 +220,22 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
           </section>
 
           <section className="adm-pd-sec">
-            <h3>Business registration (CAC)</h3>
+            <h3>Business registration (CAC or SMEDAN)</h3>
             <dl className="adm-pd-list">
-              <Row icon={FileText} label="CAC number">
+              <Row icon={FileText} label="Registration number">
                 {p.cac_number ? (
                   <>
-                    <b>{p.cac_number}</b>{' '}
+                    <b>{registrationLabel(p.cac_number)}</b>{' '}
                     <span className={`adm-pd-cac${p.cac_verified ? ' is-ok' : ''}`}>{p.cac_verified ? 'Checked' : 'Not checked yet'}</span>
                   </>
                 ) : (
-                  <Missing text="No CAC number (optional)" />
+                  <Missing text="No CAC or SMEDAN number yet (needed for the Verified badge, not for approval)" />
                 )}
               </Row>
             </dl>
             {cacDoc ? (
               <button type="button" className="adm-pd-doc" onClick={() => setBigPhoto(cacDoc)}>
-                <img src={cacDoc} alt="CAC certificate uploaded by the applicant" />
+                <img src={cacDoc} alt="Registration certificate uploaded by the applicant" />
                 <span>Open the certificate photo</span>
               </button>
             ) : (
@@ -242,11 +243,13 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
             )}
             {p.cac_number && (
               <div className="adm-pd-cac-actions">
-                <a className="vd-btn vd-btn-outline" href="https://search.cac.gov.ng/home" target="_blank" rel="noopener noreferrer">
-                  <ExternalLink size={15} aria-hidden="true" /> Check on CAC search
-                </a>
+                {splitRegistration(p.cac_number).type === 'CAC' && (
+                  <a className="vd-btn vd-btn-outline" href="https://search.cac.gov.ng/home" target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={15} aria-hidden="true" /> Check on CAC search
+                  </a>
+                )}
                 <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={onCac}>
-                  <BadgeCheck size={15} aria-hidden="true" /> {p.cac_verified ? 'Undo CAC check' : 'CAC number checked'}
+                  <BadgeCheck size={15} aria-hidden="true" /> {p.cac_verified ? 'Undo number check' : `${splitRegistration(p.cac_number).type} number checked`}
                 </button>
               </div>
             )}
