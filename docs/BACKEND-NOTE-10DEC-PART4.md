@@ -29,6 +29,7 @@ Thank you for your time on these.
 | 17 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
 | 18 | `activation_token` is sent in `GET /me` and `GET /admin/users` | Urgent | 13.1 |
 | 19 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts | Urgent | 13.2 |
+| 20 | Changing a role updates the `roles` list but not `role`; `roles` comes as a raw database value; `GET /admin/users/{id}` fails | Urgent | 13.4 |
 
 ## Part 2. Permanent redirects for the other domains
 
@@ -182,4 +183,21 @@ The owner signed in as an admin so the frontend could read the live server. Only
 - `GET /points/me`, `/points/rewards`, `/points/ways` and `/push/preferences` answer as the app expects.
 - Rewards: the server marks a reward `available: false` both when points are short ("Need 795 more CP") and when a higher level is needed ("Requires Explorer level"). The app now tells these apart by the reason text. A separate field (for example `locked_by: "POINTS" | "LEVEL"`) would be safer.
 - Artisans: there are no ARTISAN accounts at all yet (17 vendors, 2 customers, 3 admins), so the fix in part 2, item 1 has no live cases today, but new artisans still need to be saved as `ARTISAN`.
+
+### 13.4 Changing a person's role saves only half (urgent)
+
+On 10 December at 23:33 an admin changed Odewumi Edward from Customer to Artisan. `PATCH /admin/users/{id}/roles` with `{"roles": ["ARTISAN"]}` answered OK. Reading him back:
+
+- The `roles` list says ARTISAN, but the `role` field still says CUSTOMER. Anything on the server that reads `role` (sign-in, permissions, which dashboard he gets) still treats him as a customer.
+- In `GET /admin/users`, `roles` arrives as a raw database value, not a list: `{"null": false, "type": "json", "value": "[{\"id\": \"dbf7…\", \"name\": \"ARTISAN\"}]"}`. The same goes for every user in the list. `GET /me` sends a proper list (`["ADMIN"]`), so this only affects the admin list.
+- `GET /admin/users/{id}` (one person) answers 500.
+
+The app now reads the raw value too and shows the change, so the admin sees Artisan with a "the two disagree" warning.
+
+**Needed.**
+
+1. When roles change, update `role` to match (the main role: ADMIN, then ARTISAN, then VENDOR, then CUSTOMER).
+2. Send `roles` as a real JSON list in `GET /admin/users`, the same as `GET /me`.
+3. Fix `GET /admin/users/{id}`.
+4. Put Edward right: set his `role` to ARTISAN.
 

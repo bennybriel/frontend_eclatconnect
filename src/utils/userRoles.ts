@@ -23,9 +23,25 @@ export const roleLabel = (name?: string | null) => {
 
 const upper = (v: unknown) => String(v || '').trim().toUpperCase();
 
+/** The `roles` list as an array. Since 10 December `GET /admin/users` sends it as a raw database
+ * value: { "type": "json", "null": false, "value": "[{\"id\": \"…\", \"name\": \"ARTISAN\"}]" }
+ * (the list as text inside an object). Read that too, and a plain JSON string, so changes show. */
+export function rolesList(u: any): any[] {
+  let raw = u?.roles;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && 'value' in raw) raw = raw.null ? [] : raw.value;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      raw = raw.split(',');
+    }
+  }
+  return Array.isArray(raw) ? raw : [];
+}
+
 /** Names in the `roles` list, upper case ("ARTISAN"), in the server's order */
 export function listedRoles(u: any): string[] {
-  const list = Array.isArray(u?.roles) ? u.roles : [];
+  const list = rolesList(u);
   return list
     .map((r: any) => upper(typeof r === 'string' ? r : r?.name || r?.role || r?.code))
     .filter(Boolean);
@@ -61,7 +77,7 @@ export function rolesDisagree(u: any): boolean {
 export function holdsRole(u: any, role: { id?: string; name?: string }): boolean {
   const want = upper(role?.name);
   if (want && roleNamesOf(u).includes(want)) return true;
-  const ids = (Array.isArray(u?.roles) ? u.roles : []).map((r: any) => String(r?.id || '')).filter(Boolean);
+  const ids = rolesList(u).map((r: any) => String(r?.id || '')).filter(Boolean);
   if (role?.id && (ids.includes(String(role.id)) || String(u?.role_id || '') === String(role.id))) return true;
   return false;
 }
