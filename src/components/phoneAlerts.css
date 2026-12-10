@@ -1,0 +1,14 @@
+.pa-card { border: 1px solid #e4d6ec; background: #fbf7fd; border-radius: 18px; padding: 16px; margin: 0 0 16px; display: grid; gap: 12px; }
+.pa-card.is-on { border-color: #d8f0a0; background: #F3FED6; }
+.pa-head { display: flex; gap: 12px; align-items: flex-start; }
+.pa-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #4C016A; color: #BAF80F; }
+.pa-card.is-on .pa-icon { background: #1E1D1B; }
+.pa-head h2 { margin: 0 0 4px; font-size: 16px; color: #1E1D1B; }
+.pa-head p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #4a4946; }
+.pa-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; }
+.pa-steps svg { vertical-align: -2px; }
+.pa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pa-actions:empty { display: none; }
+.pa-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cfc6d6; background: #fff; color: #4C016A; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pa-btn.is-primary { background: #4C016A; border-color: #4C016A; color: #fff; }
+.pa-btn:disabled { opacity: 0.6; cursor: wait; }

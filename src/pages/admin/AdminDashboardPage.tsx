@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useChat } from '../../chat/ChatContext';
+import { adminPointsApi } from '../../points/api';
 import {
   BadgeCheck,
   BarChart3,
@@ -199,6 +201,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onToast,
 }) => {
   const { user, logout } = useAuth();
+  const { unread: chatUnread } = useChat();
   const [tab, setTab] = useState<AdminTab>(() => readUrlTab().tab);
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'BUSINESS' | 'PROFESSIONAL'>(() => readUrlTab().type);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -264,6 +267,23 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     const inProviders = providers.some(p => `${p.name} ${p.category_name || ''} ${p.location_area || ''}`.toLowerCase().includes(q));
     goTab(inProviders ? 'approvals' : 'users', { type: 'ALL' });
   };
+
+  // Connect Points work waiting for an admin: deals to check, rewards to hand over, shop rewards to review
+  const [pointsWaiting, setPointsWaiting] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const n = (p: Promise<unknown[]>) => p.then(r => r.length).catch(() => 0);
+    const load = () =>
+      Promise.all([n(adminPointsApi.dealChecks('REVIEW')), n(adminPointsApi.redemptions('PENDING')), n(adminPointsApi.sponsored('PENDING'))]).then(
+        ([a, b, c]) => live && setPointsWaiting(a + b + c)
+      );
+    load();
+    const t = window.setInterval(load, 120000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
+  }, [tab]);
 
   const NavBtn: React.FC<{ t?: AdminTab; page?: string; type?: 'ALL' | 'BUSINESS' | 'PROFESSIONAL'; icon: React.ReactNode; label: string; count?: number; alert?: boolean; soon?: boolean }> = ({
     t,
@@ -331,6 +351,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Overview">
           <NavBtn t="overview" icon={<LayoutDashboard size={19} />} label="Overview" />
           <NavBtn t="analytics" icon={<BarChart3 size={19} />} label="Active users" />
+          <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="My messages" count={chatUnread} />
         </nav>
 
         <p className="vd-side-label">Providers</p>
@@ -348,7 +369,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide content" />
           <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Reported chats" />
           <NavBtn t="ambassadors" icon={<Crown size={19} />} label="Ambassadors" />
-          <NavBtn t="points" icon={<Sparkles size={19} />} label="Connect Points" />
+          <NavBtn t="points" icon={<Sparkles size={19} />} label="Connect Points" count={pointsWaiting} />
         </nav>
 
         <p className="vd-side-label">Marketplace</p>
@@ -411,6 +432,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             />
           </label>
           <div className="vd-top-right">
+            <button type="button" className="vd-icon-btn" onClick={() => onNavigate('Messages')} aria-label={`Messages${chatUnread ? `, ${chatUnread} unread` : ''}`} title="Messages">
+              <MessagesSquare size={20} />
+              {chatUnread > 0 && <span className="vd-dot">{chatUnread > 9 ? '9+' : chatUnread}</span>}
+            </button>
             <button type="button" className="vd-icon-btn" onClick={() => onNavigate('Notifications')} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
               <Bell size={20} />
               {unreadCount > 0 && <span className="vd-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>}

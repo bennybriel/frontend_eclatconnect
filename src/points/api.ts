@@ -191,6 +191,28 @@ export interface DealCheck {
   reasons?: string[];
   status: 'REVIEW' | 'APPROVED' | 'REJECTED';
   created_at?: string;
+  /** What the server found (each field optional; the admin screen shows what is sent) */
+  evidence?: DealEvidence;
+}
+
+export interface DealEvidence {
+  /** Both confirmations came from the same phone or browser (device_id) */
+  same_device?: boolean;
+  /** Both people use the same internet address most of the time */
+  same_ip?: boolean;
+  /** One invited the other (referral code) */
+  referred_each_other?: boolean;
+  /** Deals these same two people confirmed together in the last 90 days */
+  pair_deals_90d?: number;
+  /** The listing's price and how long it was up before the deal */
+  listing_price?: number | null;
+  listing_age_hours?: number | null;
+  /** Oldest proof photo, in minutes before it was sent */
+  oldest_photo_minutes?: number | null;
+  /** A proof photo matches an earlier deal or a listing photo */
+  photo_reused?: boolean;
+  /** Both phone numbers confirmed by SMS or WhatsApp code */
+  phones_verified?: boolean;
 }
 
 export interface PointsSummary {
@@ -213,7 +235,7 @@ export const adminPointsApi = {
   reject: (id: string, note: string) => request(`/admin/points/redemptions/${id}/reject`, 'POST', { note }),
   adjust: (body: { email: string; points: number; reason: string }) => request('/admin/points/adjust', 'POST', body),
   dealChecks: async (status: string) => list<DealCheck>(await request(`/admin/points/deal-checks?status=${status}`)),
-  approveDeal: (id: string) => request(`/admin/points/deal-checks/${id}/approve`, 'POST', {}),
+  approveDeal: (id: string, checks: { phoned_both?: boolean } = {}) => request(`/admin/points/deal-checks/${id}/approve`, 'POST', Object.keys(checks).length ? { checks } : {}),
   rejectDeal: (id: string, body: { note: string; strike: boolean }) => request(`/admin/points/deal-checks/${id}/reject`, 'POST', body),
   settings: () => request<PointsSettings>('/admin/points/settings'),
   saveSettings: (body: PointsSettings) => request<PointsSettings>('/admin/points/settings', 'PUT', body),

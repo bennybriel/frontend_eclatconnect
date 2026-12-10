@@ -3,7 +3,7 @@ import { Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { StartChat } from '../chat/types';
-import { onRealtime } from '../chat/realtime';
+import { onRealtime, setRealtimeKeepAlive } from '../chat/realtime';
 import { Call, CallPerson, callApi, FALLBACK_ICE, safeIceServers } from './api';
 import { Ringer } from './ringer';
 import './call.css';
@@ -99,6 +99,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (p === 'connecting' && phaseRef.current !== 'connecting') connectingSince.current = Date.now();
     phaseRef.current = p;
     setPhase(p);
+    // Keep the live connection while ringing or on a call, even with the app in the background
+    setRealtimeKeepAlive(p !== 'idle' && p !== 'ended');
   };
   const say = (t: string) => {
     setToast(t);

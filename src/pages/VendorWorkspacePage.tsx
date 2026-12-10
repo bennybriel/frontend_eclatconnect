@@ -879,6 +879,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
               {isArtisan ? 'Artisan dashboard' : 'Vendor dashboard'}
             </span>
+            <button type="button" className="vd-icon-btn" onClick={() => onNavigate('Messages')} aria-label={`Messages${chatUnread ? `, ${chatUnread} unread` : ''}`} title="Messages">
+              <MessagesSquare size={20} />
+              {chatUnread > 0 && <span className="vd-dot">{chatUnread > 9 ? '9+' : chatUnread}</span>}
+            </button>
             <button type="button" className="vd-icon-btn" onClick={() => onNavigate('Notifications')} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
               <Bell size={20} />
               {unreadCount > 0 && <span className="vd-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>}

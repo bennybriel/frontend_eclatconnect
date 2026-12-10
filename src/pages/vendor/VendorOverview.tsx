@@ -287,7 +287,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { label: 'Find skilled professionals', icon: <Wrench size={22} />, run: () => onNavigate('Artisans') },
     { label: 'Buy pre-owned item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
     { label: 'Sell pre-owned item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
-    ...(isArtisan ? [{ label: 'View messages', icon: <MessageSquareQuote size={22} />, run: () => onTab('messages'), soon: true }] : []),
+    { label: 'Messages', icon: <MessageSquareQuote size={22} />, run: () => onNavigate('Messages') },
     { label: isArtisan ? 'Enquiries & bookings' : 'View enquiries', icon: <Bell size={22} />, run: () => onTab('enquiries'), soon: true },
   ];
 
