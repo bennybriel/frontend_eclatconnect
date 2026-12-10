@@ -1,12 +1,14 @@
 import { mapLink, placeOf } from '../utils/areas';
 import { registrationLabel, splitRegistration } from '../utils/registration';
+import { QrButton } from '../components/QrCode';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Navigation, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ChatCta } from '../chat/ChatCta';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
-import { listingPath, routeId } from '../routing';
+import { listingPath, routeId, shopPath } from '../routing';
+import { SITE_ORIGIN, absoluteUrl, breadcrumbs, cleanText, postalAddress, setSeo } from '../seo/seo';
 import { copyText, listingUrl, shareListing, whatsappShareUrl } from '../utils/share';
 import { naira, timeAgo } from '../utils/time';
 import { firstPhoto, listOf, monthYear, Stars } from './shopShared';
@@ -67,22 +69,55 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
     };
   }, [id]);
 
-  // The tab and search-result title name the shop, e.g. "Gadget Corner · Adenike · ECLAT CONNECT"
-  useEffect(() => {
-    if (!shop) return;
-    const area = placeOf(shop).area;
-    document.title = `${shop.name}${area ? ` · ${area}` : ''} · ECLAT CONNECT`;
-    const meta = document.querySelector('meta[name="description"]');
-    const text = (shop.description || `${shop.name} on ECLAT CONNECT, the LAUTECH and Ogbomoso marketplace.`).slice(0, 155);
-    meta?.setAttribute('content', text);
-  }, [shop]);
-
   const avg = useMemo(() => {
     const r = reviews.filter(x => Number(x.rating) > 0);
     if (r.length) return { value: r.reduce((a, x) => a + Number(x.rating), 0) / r.length, count: r.length };
     const listed = Number(shop?.avg_rating || 0);
     return listed > 0 ? { value: listed, count: Number(shop?.review_count || 0) } : null;
   }, [reviews, shop]);
+
+  // The tab and search-result title name the shop, e.g. "Gadget Corner · Adenike · ECLAT CONNECT",
+  // and structured data tells Google it is a local business in Ogbomoso
+  useEffect(() => {
+    if (state === 'missing') {
+      setSeo({ title: 'Shop not found · ECLAT CONNECT', path: shopPath(id), noindex: true });
+      return;
+    }
+    if (!shop) return;
+    const place = placeOf(shop);
+    const area = place.area;
+    const isArtisan = shop.type === 'PROFESSIONAL' || shop.type === 'ARTISAN';
+    const what = shop.category || shop.category_name || shop.custom_category || (isArtisan ? 'Artisan' : 'Business');
+    const description =
+      cleanText(shop.description || '', 130) ||
+      `${shop.name}: ${String(what).toLowerCase()}${area ? ` in ${area}` : ''}, Ogbomoso. See prices${isArtisan ? ' and past work' : ''}, chat in the app and call.`;
+    const image = shop.image_url ? absoluteUrl(shop.image_url) : undefined;
+    setSeo({
+      title: `${shop.name}${area ? ` · ${area}` : ''}, Ogbomoso · ECLAT CONNECT`,
+      description,
+      path: shopPath(shop.id),
+      image,
+      type: 'profile',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'LocalBusiness',
+          name: shop.name,
+          description,
+          url: `${SITE_ORIGIN}${shopPath(shop.id)}`,
+          ...(image ? { image } : {}),
+          address: postalAddress(place.line || shop.location),
+          areaServed: 'Ogbomoso',
+          ...(avg && avg.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.value.toFixed(1), reviewCount: avg.count, bestRating: 5, worstRating: 1 } } : {}),
+        },
+        breadcrumbs([
+          { name: 'Home', path: '/' },
+          { name: isArtisan ? 'Artisans' : 'Businesses', path: isArtisan ? '/artisans' : '/businesses' },
+          { name: String(shop.name), path: shopPath(shop.id) },
+        ]),
+      ],
+    });
+  }, [shop, avg, state, id]);
 
   const kinds = useMemo(() => (['PRODUCT', 'SERVICE', 'PROJECT'] as const).filter(k => listings.some(l => l.kind === k)), [listings]);
   const shown = kind === 'ALL' ? listings : listings.filter(l => l.kind === kind);
@@ -230,6 +265,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
             <a className="sp-btn sp-btn-ghost" href={whatsappShareUrl(shop)} target="_blank" rel="noopener noreferrer">
               Share on WhatsApp
             </a>
+            <QrButton className="sp-btn sp-btn-ghost" url={listingUrl(shop)} title={shop.name} sub="Customers scan this to open your shop. Print it for your stall or post it on your status." onToast={onToast} />
           </div>
         </div>
       </header>

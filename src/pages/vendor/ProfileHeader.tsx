@@ -1,3 +1,4 @@
+import { QrButton } from '../../components/QrCode';
 import React from 'react';
 import { BadgeCheck, ExternalLink, Hourglass, Mail, MapPin, Phone, ShieldCheck, Store, UserRound, Wrench } from 'lucide-react';
 import { Provider, User } from '../../types';
@@ -43,6 +44,9 @@ export const ProfileHeader: React.FC<Props> = ({ provider, user, isArtisan, name
           <a className="vd-btn vd-btn-outline vd-ph-view" href={shopPath(provider.id)} target="_blank" rel="noopener noreferrer">
             View my page <ExternalLink size={15} aria-hidden="true" />
           </a>
+        )}
+        {isApproved && (
+          <QrButton className="vd-btn vd-btn-outline vd-ph-view" url={`${window.location.origin}${shopPath(provider.id)}`} title={provider.name || 'My shop'} label="Shop QR code" sub="Customers scan this to open your shop. Print it for your stall or post it on your status." />
         )}
       </div>
 

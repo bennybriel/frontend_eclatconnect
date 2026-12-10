@@ -1,4 +1,5 @@
 import { mapLink, placeOf } from '../utils/areas';
+import { QrButton } from '../components/QrCode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Navigation, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { request } from '../api/client';
@@ -9,6 +10,7 @@ import { listingPath, routeId, shopPath } from '../routing';
 import { copyText, listingUrl, shareListing, whatsappShareUrl } from '../utils/share';
 import { naira, timeAgo } from '../utils/time';
 import { firstPhoto, listOf, photosOf } from './shopShared';
+import { SITE_ORIGIN, absoluteUrl, breadcrumbs, cleanText, setSeo } from '../seo/seo';
 import '../styles/shop.css';
 
 /* A listing's own page, /listing/<id>: a product, service or past work, with the seller, chat and
@@ -65,13 +67,59 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
     };
   }, [id]);
 
+  // What Google and link previews read: title, description, photo, and structured product data
   useEffect(() => {
+    if (state === 'missing') {
+      setSeo({ title: 'Listing not found · ECLAT CONNECT', path: listingPath(id), noindex: true });
+      return;
+    }
     if (!item) return;
     const price = Number(item.price);
-    document.title = `${item.name || item.title}${price > 0 ? ` · ${naira(price)}` : ''} · ECLAT CONNECT`;
-    const meta = document.querySelector('meta[name="description"]');
-    meta?.setAttribute('content', (item.description || `${item.name} on ECLAT CONNECT, the LAUTECH and Ogbomoso marketplace.`).slice(0, 155));
-  }, [item]);
+    const name = String(item.name || item.title || 'Listing');
+    const place = placeOf(item);
+    const kindWord = KIND_LABEL[item.kind] || 'Listing';
+    const description =
+      cleanText(item.description || '', 120) ||
+      `${kindWord} from ${item.provider_name || 'a local seller'}${place.area ? ` in ${place.area}` : ''}, Ogbomoso.`;
+    const images = photosOf(item).map(absoluteUrl);
+    const url = `${SITE_ORIGIN}${listingPath(item.id)}`;
+    const seller = item.provider_name ? { '@type': 'LocalBusiness', name: item.provider_name, ...(item.provider_id ? { url: `${SITE_ORIGIN}${shopPath(item.provider_id)}` } : {}) } : undefined;
+    const offer =
+      price > 0
+        ? {
+            '@type': 'Offer',
+            price: price.toFixed(2),
+            priceCurrency: 'NGN',
+            url,
+            availability: /out|sold|unavail/i.test(String(item.availability_status || '')) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+            areaServed: 'Ogbomoso',
+            ...(seller ? { seller } : {}),
+          }
+        : undefined;
+    const main =
+      item.kind === 'PRODUCT'
+        ? { '@context': 'https://schema.org', '@type': 'Product', name, description, url, ...(images.length ? { image: images } : {}), ...(item.category_name ? { category: item.category_name } : {}), ...(offer ? { offers: offer } : {}) }
+        : item.kind === 'SERVICE'
+          ? { '@context': 'https://schema.org', '@type': 'Service', name, description, url, areaServed: 'Ogbomoso', ...(images.length ? { image: images } : {}), ...(seller ? { provider: seller } : {}), ...(offer ? { offers: offer } : {}) }
+          : { '@context': 'https://schema.org', '@type': 'CreativeWork', name, description, url, ...(images.length ? { image: images } : {}), ...(seller ? { creator: seller } : {}) };
+    // Products need a price or reviews for Google's product results; without a price, describe it as a page
+    const data = item.kind === 'PRODUCT' && !offer ? { ...main, '@type': 'WebPage' } : main;
+    setSeo({
+      title: `${name}${price > 0 ? ` · ${naira(price)}` : ''}${place.area ? ` · ${place.area}` : ''} · ECLAT CONNECT`,
+      description: `${price > 0 ? `${naira(price)}. ` : ''}${description}`,
+      path: listingPath(item.id),
+      image: images[0],
+      type: item.kind === 'PRODUCT' ? 'product' : 'website',
+      jsonLd: [
+        data,
+        breadcrumbs([
+          { name: 'Home', path: '/' },
+          ...(item.provider_name && item.provider_id ? [{ name: String(item.provider_name), path: shopPath(item.provider_id) }] : []),
+          { name, path: listingPath(item.id) },
+        ]),
+      ],
+    });
+  }, [item, state, id]);
 
   const photos = useMemo(() => (item ? photosOf(item) : []), [item]);
   const step = (d: number) => setPhoto(p => (p + d + photos.length) % photos.length);
@@ -248,6 +296,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
               <a className="sp-btn sp-btn-ghost" href={whatsappShareUrl(item)} target="_blank" rel="noopener noreferrer">
                 Share on WhatsApp
               </a>
+              <QrButton className="sp-btn sp-btn-ghost" url={`${window.location.origin}${listingPath(item.id)}`} title={String(item.name || item.title || 'Listing')} onToast={onToast} />
             </div>
           </div>
 
