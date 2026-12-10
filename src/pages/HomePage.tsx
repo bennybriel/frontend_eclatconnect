@@ -393,7 +393,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: item.name || item.title,
         kind: item.kind || 'PRODUCT',
         price: item.price ?? null,
-        location: placeOf(item).line,
+        // The saved text as it is: cards work out "area · address" from it once
+        location: item.location || item.location_area || '',
         category_name: item.category_name || item.category || item.custom_category || 'General',
         category_id: item.category_id,
         provider_name: item.provider_name || item.name,
@@ -412,7 +413,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: req.title || req.name,
         kind: req.request_type === 'PREOWNED_SALE' ? 'PREOWNED_SALE' : (req.request_type || 'REQUEST'),
         price: req.budget ?? null,
-        location: placeOf(req).line,
+        // The saved text as it is: cards work out "area · address" from it once
+        location: req.location || req.location_area || '',
         category_name: req.category || req.category_name || req.custom_category || (req.request_type === 'PREOWNED_SALE' ? 'Pre-owned Items' : 'Customer Requests'),
         category_id: req.category_id,
         provider_name: undefined,
@@ -437,7 +439,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         name: prov.name,
         kind: prov.type === 'PROFESSIONAL' ? 'ARTISAN' : 'BUSINESS',
         price: null,
-        location: placeOf(prov).line,
+        // The saved text as it is: cards work out "area · address" from it once
+        location: prov.location || prov.location_area || '',
         category_name: prov.category || prov.category_name || prov.custom_category || (prov.type === 'PROFESSIONAL' ? 'Campus Artisans' : 'Campus Businesses'),
         category_id: prov.category_id,
         provider_name: prov.name,
@@ -573,7 +576,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   // "Something for everyone": one card per category in turn, each from a different shop
   const mixedPicks = React.useMemo(
-    () => (categorySections.length > 1 ? mixAcross(categorySections.map(s => s.items), 8) : []),
+    () => (categorySections.length > 1 ? mixAcross(categorySections.map(s => s.items), 12) : []),
     [categorySections]
   );
 
@@ -977,7 +980,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         {/* A mixed row first: a shoe, then food, then a service... from different shops */}
         {!loadingListings && mixedPicks.length > 2 && (
-          <div className="hx-rail-block hx-picks" style={{ '--n4': 4, '--n3': 3 } as React.CSSProperties}>
+          <div className="hx-rail-block hx-picks" style={{ '--n6': 6, '--n5': 5, '--n4': 4, '--n3': 3 } as React.CSSProperties}>
             <div className="hx-rail-head">
               <h3 className="hx-h3">
                 <span className="hx-h3-icon"><Sparkles size={18} aria-hidden="true" /></span>
@@ -1006,7 +1009,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           {categorySections.map(cat => {
             const Icon = categoryIconFor(cat.name);
             const shown = Math.min(cat.items.length, 8);
-            const span = { '--n4': Math.max(1, Math.min(shown, 4)), '--n3': Math.max(1, Math.min(shown, 3)) } as React.CSSProperties;
+            const fit = (n: number) => Math.max(1, Math.min(shown, n));
+            const span = { '--n6': fit(6), '--n5': fit(5), '--n4': fit(4), '--n3': fit(3) } as React.CSSProperties;
             return (
               <div key={cat.id} id={`hx-cat-${cat.id}`} className="hx-rail-block" style={span}>
                 <div className="hx-rail-head">

@@ -130,7 +130,13 @@ const knownArea = (s: string) => {
  */
 export function placeOf(item: any): { area: string; address: string; line: string } {
   let area = areaName(item?.location_area) || locationName(item?.location_id);
-  const raw = String(item?.location || '').trim();
+  let raw = String(item?.location || '').trim();
+  // Already a display line ("Isale General · behind Jesus house"): keep only the address part
+  if (raw.includes(' · ')) {
+    const parts = raw.split(' · ').map(x => x.trim());
+    if (!area && knownArea(parts[0])) area = areaName(parts[0]);
+    if (areaKey(parts[0]) === areaKey(area)) raw = parts.slice(1).join(' · ');
+  }
   const cleaned = raw
     .replace(/\s*\/\s*LAUTECH\s*,?\s*Ogbomos?h?o\s*$/i, '')
     .replace(/\s*,?\s*Ogbomos?h?o\s*$/i, '')

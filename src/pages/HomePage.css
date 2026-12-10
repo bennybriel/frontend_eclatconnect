@@ -2450,3 +2450,46 @@
     display: inline;
   }
 }
+
+/* Computers: smaller cards, so a row shows more (6 on wide screens, 5 on laptops) with
+   shorter 4:3 photos instead of big squares */
+.hx-card-media {
+  aspect-ratio: 4 / 3;
+}
+@media (min-width: 1400px) {
+  .hx-rails {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hx-rails > .hx-rail-block {
+    grid-column: span var(--n6, 6);
+  }
+  .hx-rail {
+    grid-template-columns: repeat(var(--n6, 6), minmax(0, 1fr));
+  }
+}
+@media (min-width: 1181px) and (max-width: 1399px) {
+  .hx-rails {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .hx-rails > .hx-rail-block {
+    grid-column: span var(--n5, 5);
+  }
+  .hx-rail {
+    grid-template-columns: repeat(var(--n5, 5), minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .hx-rail {
+    gap: 14px;
+  }
+  .hx-card-sub,
+  .hx-card-meta {
+    font-size: 12.5px;
+  }
+  .hx-card-desc {
+    font-size: 13px;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
