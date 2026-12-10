@@ -1,6 +1,6 @@
 # ECLAT CONNECT: Backend work, part 4 (Google search, link previews, and the parts 2 and 3 check)
 
-Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11).
+Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11), and the four endpoints the app started using that evening (Part 12).
 
 The frontend side is done and ready: every public page now has its own title, description, official address and structured data; listing cards are real links Google can follow; `robots.txt` and `sitemap.xml` exist; and the frontend's nginx serves a ready-made page with the right preview tags for every section, shop and listing. All paths are under `/api` unless they start with `/sitemap.xml` or `/listing`.
 
@@ -25,6 +25,8 @@ Thank you for your time on these.
 | 13 | Show suspended and deleted state in `GET /admin/users` | Normal | 11.4 |
 | 14 | Describe request and response bodies in the API docs | Normal | 11.4 |
 | 15 | Confirm the items the docs cannot show | High | 11.5 |
+| 16 | Public requests show customers' phone numbers to anyone | Urgent | 12.1 |
+| 17 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
 
 ## Part 2. Permanent redirects for the other domains
 
@@ -132,4 +134,21 @@ Checked on 10 December at 22:03 against the API docs and the live public data. T
 5. Part 3, item 6: `device_id` and the photo dates from the deal proof are saved and used in the risk score.
 
 The testers will confirm items 2 to 5 on real phones (retests RT-22, RT-23, RT-27 and RT-28 in the 10 December report).
+
+## Part 12. Found while connecting more endpoints (10 December, evening)
+
+### 12.1 Customers' phone numbers are public (urgent)
+
+`GET /public/requests` needs no sign-in, and each request includes `customer_phone`, `phone` and `whatsapp`. Anyone can collect the phone numbers of every customer who posts a request. The app never shows them, and it tells customers their contact details stay private until they choose a provider.
+
+**Needed.** Remove `customer_phone`, `phone` and `whatsapp` from `/public/requests` and `/public/requests/{id}/responses` (keep them in signed-in endpoints for the customer and the provider they chose). Please also check the other `/public/` lists for personal fields.
+
+### 12.2 Endpoints the app now uses: please confirm
+
+The app now uses these four endpoints from the docs. Each is safe if something is different: the app falls back or ignores errors.
+
+1. **`POST /requests/{id}/fulfill`**, for a new "Found it" button in My requests (next to "Close", which still uses `PATCH /requests/{id}/close`). The app shows "Found" when `status` is `FULFILLED`, `FOUND` or `COMPLETED`. Please tell us the value the server sets. If the server answers 404 or 405, the app uses close instead.
+2. **`GET /public/requests/{id}/responses`**, to show "Replied so far" on an open request: the names of the shops that replied, each linking to the shop page. The app shows only `provider_id` and `provider_name`, never prices or messages. Please return only those for this public endpoint (see 12.1).
+3. **`POST /whatsapp/track-click`**, sent when someone taps Chat or Call on a shop or listing. Body: `{ "provider_id", "listing_id" (or null for a shop), "action": "CHAT" | "CALL", "channel": "IN_APP_CHAT" | "IN_APP_CALL", "source": the page path }`. Please confirm the field names the server expects, and that it works for signed-out visitors too. Later the app can show sellers "12 people contacted you this week" if the server returns these counts (for example in `GET /me/provider-profile` or the vendor overview).
+4. **`GET /me/favorites/ids`**, at sign-in instead of the full saved list, for the hearts on cards. The app reads a plain array of ids (or objects with `item_id`). The full list (`GET /me/favorites`) now loads only when the Saved page opens.
 

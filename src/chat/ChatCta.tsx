@@ -5,6 +5,7 @@ import { useChat } from './ChatContext';
 import { useCall } from '../call/CallContext';
 import { chatTargetFor, chatWho, isOwnItem } from './target';
 import { StartChat } from './types';
+import { trackContact } from '../utils/leads';
 import './chatCta.css';
 
 /* The contact action everywhere in the marketplace: "Chat now" opens the in-app chat.
@@ -41,6 +42,7 @@ export const ChatCta: React.FC<ChatCtaProps> = ({ item, target, variant = 'compa
     e.stopPropagation();
     if (busy) return;
     setBusy(true);
+    trackContact(item, 'CHAT');
     try {
       await openChat(target || chatTargetFor(item), { returnTo, onToast });
     } finally {
@@ -50,6 +52,7 @@ export const ChatCta: React.FC<ChatCtaProps> = ({ item, target, variant = 'compa
 
   const call = (e: React.MouseEvent) => {
     e.stopPropagation();
+    trackContact(item, 'CALL');
     callAbout(target || chatTargetFor(item), { returnTo });
   };
 

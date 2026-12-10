@@ -405,6 +405,11 @@
   color: #5d5a63;
 }
 
+.ap-status.is-found {
+  background: #f3fed6;
+  color: #3f6b00;
+}
+
 .ap-when {
   margin-left: auto;
   font-size: 12.5px;
