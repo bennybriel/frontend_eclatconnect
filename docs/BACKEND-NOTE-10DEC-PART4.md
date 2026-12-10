@@ -1,6 +1,6 @@
 # ECLAT CONNECT: Backend work, part 4 (Google search, link previews, and the parts 2 and 3 check)
 
-Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11), and the four endpoints the app started using that evening (Part 12).
+Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11), the four endpoints the app started using that evening (Part 12), and a signed-in admin check of the live server (Part 13).
 
 The frontend side is done and ready: every public page now has its own title, description, official address and structured data; listing cards are real links Google can follow; `robots.txt` and `sitemap.xml` exist; and the frontend's nginx serves a ready-made page with the right preview tags for every section, shop and listing. All paths are under `/api` unless they start with `/sitemap.xml` or `/listing`.
 
@@ -27,6 +27,8 @@ Thank you for your time on these.
 | 15 | Confirm the items the docs cannot show | High | 11.5 |
 | 16 | Public requests show customers' phone numbers to anyone | Urgent | 12.1 |
 | 17 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
+| 18 | `activation_token` is sent in `GET /me` and `GET /admin/users` | Urgent | 13.1 |
+| 19 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts | Urgent | 13.2 |
 
 ## Part 2. Permanent redirects for the other domains
 
@@ -151,4 +153,31 @@ The app now uses these four endpoints from the docs. Each is safe if something i
 2. **`GET /public/requests/{id}/responses`**, to show "Replied so far" on an open request: the names of the shops that replied, each linking to the shop page. The app shows only `provider_id` and `provider_name`, never prices or messages. Please return only those for this public endpoint (see 12.1).
 3. **`POST /whatsapp/track-click`**, sent when someone taps Chat or Call on a shop or listing. Body: `{ "provider_id", "listing_id" (or null for a shop), "action": "CHAT" | "CALL", "channel": "IN_APP_CHAT" | "IN_APP_CALL", "source": the page path }`. Please confirm the field names the server expects, and that it works for signed-out visitors too. Later the app can show sellers "12 people contacted you this week" if the server returns these counts (for example in `GET /me/provider-profile` or the vendor overview).
 4. **`GET /me/favorites/ids`**, at sign-in instead of the full saved list, for the hearts on cards. The app reads a plain array of ids (or objects with `item_id`). The full list (`GET /me/favorites`) now loads only when the Saved page opens.
+
+## Part 13. Signed-in check of the live server (10 December, night)
+
+The owner signed in as an admin so the frontend could read the live server. Only reading was done: nobody was suspended, deleted or changed.
+
+### 13.1 Activation tokens are sent to the browser (urgent)
+
+`GET /me` and `GET /admin/users` include `activation_token`. In the admin list that is every user's token (22 accounts on 10 December). Anyone holding one can activate that account. The app never uses it.
+
+**Needed.** Remove `activation_token` from every API response. It should only ever leave the server inside the activation email link.
+
+### 13.2 Alerts and emails for deals, points and calls (part 3, item 5, not done yet)
+
+`GET /admin/notification-templates` has 28 events and `GET /admin/email-templates` has 9, but none for deals, Connect Points, rewards, deal checks, incoming calls or a suspended or deleted account. Part 3, section 5 lists them. At least these events are needed:
+
+- `DEAL_CONFIRM_REQUESTED` (the other person asks you to confirm a deal), `DEAL_CONFIRMED`, `DEAL_CHECK_STARTED`, `DEAL_CHECK_APPROVED`, `DEAL_CHECK_REJECTED`
+- `POINTS_EARNED` (for deals and invites, not for every check-in), `LEVEL_UP`, `REWARD_REDEEMED`, `REWARD_FULFILLED`, `REWARD_REJECTED`
+- `INCOMING_CALL` (a phone alert that rings when the app is closed, part 3, item 2), `MISSED_CALL`
+- `ACCOUNT_SUSPENDED`, `ACCOUNT_REINSTATED`, `ACCOUNT_DELETED` (email, with the reason the admin chose)
+
+### 13.3 What checked out
+
+- `GET /admin/users` has `suspended`, `deleted`, `deleted_at`, `status` and `account_status`: the app reads them, so suspended and deleted people show correctly.
+- `GET /me/favorites/ids` returns a plain array: matches the app.
+- `GET /points/me`, `/points/rewards`, `/points/ways` and `/push/preferences` answer as the app expects.
+- Rewards: the server marks a reward `available: false` both when points are short ("Need 795 more CP") and when a higher level is needed ("Requires Explorer level"). The app now tells these apart by the reason text. A separate field (for example `locked_by: "POINTS" | "LEVEL"`) would be safer.
+- Artisans: there are no ARTISAN accounts at all yet (17 vendors, 2 customers, 3 admins), so the fix in part 2, item 1 has no live cases today, but new artisans still need to be saved as `ARTISAN`.
 

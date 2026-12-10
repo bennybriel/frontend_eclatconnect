@@ -292,9 +292,15 @@ const NextReward: React.FC<{ balance: number; onOpen: (tab: Tab) => void }> = ({
   }, []);
   if (!rewards || rewards.length === 0) return null;
 
-  const open = rewards.filter(r => r.available !== false && (r.stock == null || r.stock > 0) && r.cost > 0).sort((a, b) => a.cost - b.cost);
+  // The server marks a reward "not available" both when points are short ("Need 795 more CP") and when a
+  // higher level is needed ("Requires Explorer level"). Short on points is exactly the goal to show, so only
+  // level-locked rewards are left out (unless every reward is level-locked)
+  const inStock = rewards.filter(r => (r as any).active !== false && (r.stock == null || r.stock > 0) && r.cost > 0);
+  const levelLocked = (r: Reward) => r.available === false && r.cost <= balance ? true : r.available === false && /level/i.test(r.unavailable_reason || '');
+  const reachable = inStock.filter(r => !levelLocked(r));
+  const open = (reachable.length ? reachable : inStock).sort((a, b) => a.cost - b.cost);
   if (open.length === 0) return null;
-  const affordable = open.filter(r => r.cost <= balance);
+  const affordable = open.filter(r => r.cost <= balance && r.available !== false);
   const now = affordable[affordable.length - 1];
   const next = open.find(r => r.cost > balance);
   const best = [...ways].filter(w => w.points > 0).sort((a, b) => b.points - a.points).slice(0, 3);
@@ -315,7 +321,9 @@ const NextReward: React.FC<{ balance: number; onOpen: (tab: Tab) => void }> = ({
               <span style={{ width: `${pct}%` }} />
             </div>
             <p className="rw-muted">
-              <b>{cp(next.cost - balance)}</b> more to go.{now ? ` You can already get ${now.title}.` : ''}
+              <b>{cp(next.cost - balance)}</b> more to go.
+              {levelLocked(next) && next.unavailable_reason ? ` ${next.unavailable_reason}.` : ''}
+              {now ? ` You can already get ${now.title}.` : ''}
             </p>
           </>
         ) : (
