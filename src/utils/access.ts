@@ -1,3 +1,4 @@
+import { mainRole } from './userRoles';
 import { User } from '../types';
 
 /* Who may open which page. The app checks this on every navigation (including
@@ -18,8 +19,9 @@ export type Access =
 
 export function roleOf(user: User | null | undefined): Role {
   if (!user) return 'VISITOR';
-  const r = String(user.role || '').toUpperCase();
-  if (r === 'ADMIN' || r === 'ADMINISTRATOR') return 'ADMIN';
+  // Both role stores (see utils/userRoles): an admin's change can land only in the `roles` list
+  const r = mainRole(user);
+  if (r === 'ADMIN' || r === 'ADMINISTRATOR' || r === 'SUPER_ADMIN') return 'ADMIN';
   if (r === 'VENDOR') return 'VENDOR';
   if (r === 'ARTISAN') return 'ARTISAN';
   return 'CUSTOMER';
