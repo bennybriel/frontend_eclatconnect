@@ -5,7 +5,7 @@ import { request } from '../../api/client';
 
 /* Suspend, reinstate or delete an account. Each needs a reason; deleting also needs the person's
    email typed in. The server keeps an audit record and tells the person by email.
-   Endpoints (docs/BACKEND-NOTE-10DEC-PART2.md, Part 6):
+   Endpoints (docs/BACKEND-NOTE-10DEC-PART3.md, Part 2):
      POST   /admin/users/{id}/suspend    { reason, note }
      POST   /admin/users/{id}/unsuspend  { note }
      DELETE /admin/users/{id}            { reason, note } */
@@ -82,7 +82,7 @@ export const AccountActionDialog: React.FC<{
       const s = err?.status;
       setError(
         s === 404 || s === 405 || s === 501
-          ? 'The server cannot do this yet. It is in the backend note for the senior developer (Part 6). Nothing was changed.'
+          ? 'The server cannot do this yet. It is in backend note part 3 for the senior developer. Nothing was changed.'
           : s === 403
           ? 'The server refused (403): your admin account is not allowed to do this. Sign out and sign in again; if it still happens, your role needs the permission to manage users.'
           : s === 409
