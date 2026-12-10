@@ -1,3 +1,4 @@
+import { UpdateNotice } from './components/UpdateNotice';
 import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
 import { inArea, tidyLocations } from './utils/areas';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
@@ -567,6 +568,7 @@ export const App: React.FC = () => {
 
       <main className={isPortalPage ? 'main-content is-portal' : 'main-content'}>
         <Toast notice={notice} onClose={() => setNotice(null)} />
+        <UpdateNotice />
 
         <PageErrorBoundary resetKey={shownPage}>
         <Suspense
