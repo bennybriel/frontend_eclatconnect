@@ -176,6 +176,7 @@ The owner signed in as an admin so the frontend could read the live server. Only
 ### 13.3 What checked out
 
 - `GET /admin/users` has `suspended`, `deleted`, `deleted_at`, `status` and `account_status`: the app reads them, so suspended and deleted people show correctly.
+- Suspend and reinstate were tested with the owner's permission on the OEJ account: `suspended`, `enabled` and `status` change both ways and the shop stays approved. The server sends no email either way (13.2), so for now the admin screen tells the admin to let the person know.
 - `GET /me/favorites/ids` returns a plain array: matches the app.
 - `GET /points/me`, `/points/rewards`, `/points/ways` and `/push/preferences` answer as the app expects.
 - Rewards: the server marks a reward `available: false` both when points are short ("Need 795 more CP") and when a higher level is needed ("Requires Explorer level"). The app now tells these apart by the reason text. A separate field (for example `locked_by: "POINTS" | "LEVEL"`) would be safer.
