@@ -1,24 +1,31 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
+  Ban,
   Briefcase,
   CheckCircle2,
   Crown,
   Hourglass,
   KeyRound,
   Mail,
+  MoreHorizontal,
   Phone,
   RefreshCw,
+  RotateCcw,
   Search,
   ShoppingBag,
+  Trash2,
   UserCheck,
+  UserRound,
   Users,
   Wrench,
 } from 'lucide-react';
 import { Provider, User, Role } from '../../types';
 import { AdminPersonDetails, shopsOf } from './AdminPersonDetails';
 import { ManageAccessDialog } from './ManageAccessDialog';
+import { AccountAction, AccountActionDialog, isSuspended } from './AccountActionDialog';
+import { useAuth } from '../../context/AuthContext';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
 import { isAdminRoleName, mainRole, roleLabel, rolesDisagree, listedRoles } from '../../utils/userRoles';
@@ -39,10 +46,10 @@ interface AdminUserRolesTabProps {
   onOpenShop?: (providerId: string) => void;
 }
 
-type Group = 'ALL' | 'CUSTOMER' | 'VENDOR' | 'ARTISAN' | 'ADMIN' | 'INACTIVE';
+type Group = 'ALL' | 'CUSTOMER' | 'VENDOR' | 'ARTISAN' | 'ADMIN' | 'INACTIVE' | 'SUSPENDED';
 type Sort = 'NEWEST' | 'OLDEST' | 'NAME';
 
-const groupOf = (u: User): Exclude<Group, 'ALL' | 'INACTIVE'> => {
+const groupOf = (u: User): Exclude<Group, 'ALL' | 'INACTIVE' | 'SUSPENDED'> => {
   const r = mainRole(u);
   if (isAdminRoleName(r)) return 'ADMIN';
   if (r === 'VENDOR') return 'VENDOR';
@@ -54,10 +61,18 @@ const TILES: { key: Group; label: string; icon: React.ComponentType<any> }[] = [
   { key: 'ALL', label: 'Everyone', icon: Users },
   { key: 'CUSTOMER', label: 'Customers', icon: ShoppingBag },
   { key: 'VENDOR', label: 'Businesses', icon: Briefcase },
-  { key: 'ARTISAN', label: 'Professionals', icon: Wrench },
+  { key: 'ARTISAN', label: 'Artisans', icon: Wrench },
   { key: 'ADMIN', label: 'Admins', icon: Crown },
   { key: 'INACTIVE', label: 'Not activated', icon: Hourglass },
+  { key: 'SUSPENDED', label: 'Suspended', icon: Ban },
 ];
+
+/** 2349132435369 -> 0913 243 5369 (Nigerian numbers read the way people say them) */
+const nicePhone = (raw: string) => {
+  const d = raw.replace(/\D/g, '');
+  const local = d.startsWith('234') && d.length === 13 ? `0${d.slice(3)}` : d.length === 11 && d.startsWith('0') ? d : '';
+  return local ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : raw;
+};
 
 const time = (u: User) => (u.created_at ? new Date(u.created_at).getTime() || 0 : 0);
 
@@ -74,6 +89,24 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   const [limit, setLimit] = useState(50);
   // Activating by hand: only after the admin has phoned the person and confirmed they signed up
   const [toActivate, setToActivate] = useState<User | null>(null);
+  // Suspend, reinstate or delete; admins (and yourself) are protected
+  const [acting, setActing] = useState<{ user: User; action: AccountAction } | null>(null);
+  const { user: me } = useAuth();
+  // The row's "more" menu: one open at a time, closed by a tap elsewhere or Escape
+  const [menuId, setMenuId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!menuId) return;
+    const close = () => setMenuId(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuId]);
+  const protectedReason = (u: User) =>
+    u.id === me?.id ? 'This is your own account' : isAdminRoleName(mainRole(u)) ? 'Admins cannot be suspended or deleted here. Change their role first.' : '';
 
   const handleActivate = async (u: User) => {
     try {
@@ -87,10 +120,11 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   };
 
   const counts = useMemo(() => {
-    const c: Record<Group, number> = { ALL: users.length, CUSTOMER: 0, VENDOR: 0, ARTISAN: 0, ADMIN: 0, INACTIVE: 0 };
+    const c: Record<Group, number> = { ALL: users.length, CUSTOMER: 0, VENDOR: 0, ARTISAN: 0, ADMIN: 0, INACTIVE: 0, SUSPENDED: 0 };
     users.forEach(u => {
       c[groupOf(u)] += 1;
       if (u.activated === false) c.INACTIVE += 1;
+      if (isSuspended(u)) c.SUSPENDED += 1;
     });
     return c;
   }, [users]);
@@ -101,7 +135,8 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
     const q = searchTerm.trim().toLowerCase();
     const list = users.filter(u => {
       if (group === 'INACTIVE' && u.activated !== false) return false;
-      if (group !== 'ALL' && group !== 'INACTIVE' && groupOf(u) !== group) return false;
+      if (group === 'SUSPENDED' && !isSuspended(u)) return false;
+      if (group !== 'ALL' && group !== 'INACTIVE' && group !== 'SUSPENDED' && groupOf(u) !== group) return false;
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -173,86 +208,139 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
           <p>{searchTerm ? `Nobody matches “${searchTerm}”.` : 'No accounts of this kind yet.'}</p>
         </section>
       ) : (
-        <div className="vd-card adm-table-card">
-          <table className="adm-table adm-ur-table">
-            <thead>
-              <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Role</th>
-                <th scope="col">Account</th>
-                <th scope="col">
-                  <span className="vd-sr">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.slice(0, limit).map(u => {
-                const r = mainRole(u);
-                const pages = shopsOf(u, providers).length;
-                const split = rolesDisagree(u);
-                return (
-                  <tr key={u.id}>
-                    <td data-label="Person">
-                      <button type="button" className="adm-person adm-person-open" onClick={() => setPersonId(u.id)} aria-label={`Open ${u.name || u.email}'s full details`}>
-                        <span className="adm-person-avatar" aria-hidden="true">
-                          {(u.name || u.email || '?').trim().charAt(0).toUpperCase()}
-                        </span>
-                        <div>
-                          <strong>{u.name || u.email}</strong>
-                          <span>
-                            {u.created_at ? `Joined ${shortDate(u.created_at)}` : `ID ${u.id.slice(0, 8)}`}
-                            {pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}
-                          </span>
-                          <span className="adm-person-more">See full details</span>
-                        </div>
+        <div className="vd-card adm-ul">
+          <div className="adm-ul-head" aria-hidden="true">
+            <span>Person</span>
+            <span>Role</span>
+            <span>Account</span>
+            <span>Joined</span>
+            <span />
+          </div>
+          <ul className="adm-ul-list">
+            {shown.slice(0, limit).map(u => {
+              const r = mainRole(u);
+              const pages = shopsOf(u, providers).length;
+              const split = rolesDisagree(u);
+              const suspended = isSuspended(u);
+              const why = protectedReason(u);
+              const isMe = u.id === me?.id;
+              const tone = suspended ? 'suspended' : groupOf(u).toLowerCase();
+              return (
+                <li key={u.id} className={`adm-ul-row${suspended ? ' is-suspended' : ''}`}>
+                  <div className="adm-ul-person">
+                    <span className={`adm-ul-avatar is-${tone}`} aria-hidden="true">
+                      {(u.name || u.email || '?').trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="adm-ul-who">
+                      <button type="button" className="adm-ul-name" onClick={() => setPersonId(u.id)} aria-label={`Open ${u.name || u.email}'s full details`}>
+                        {u.name || u.email}
+                        {isMe && <span className="adm-ul-me">You</span>}
                       </button>
-                      <div className="adm-ur-contacts">
-                      <a href={`mailto:${u.email}`} className="adm-contact">
-                        <Mail size={13} aria-hidden="true" /> {u.email}
-                      </a>
-                      {u.phone && (
-                        <a href={`tel:${u.phone}`} className="adm-contact">
-                          <Phone size={13} aria-hidden="true" /> {u.phone}
+                      <div className="adm-ul-contacts">
+                        <a href={`mailto:${u.email}`}>
+                          <Mail size={12} aria-hidden="true" /> {u.email}
                         </a>
-                      )}
+                        {u.phone && (
+                          <a href={`tel:${u.phone}`}>
+                            <Phone size={12} aria-hidden="true" /> {nicePhone(u.phone)}
+                          </a>
+                        )}
                       </div>
-                    </td>
-                    <td data-label="Role">
-                      <span className={`adm-role is-${r.toLowerCase()}`}>{roleLabel(r)}</span>
-                      {split && (
-                        <span className="adm-ur-split" title={`Old role field: ${roleLabel(u.role)}. Role list: ${listedRoles(u).map(roleLabel).join(', ')}.`}>
-                          <AlertTriangle size={12} aria-hidden="true" /> Two roles saved
-                        </span>
-                      )}
-                    </td>
-                    <td data-label="Account">
-                      {u.activated === false ? (
-                        <span className="adm-pill is-pending">
-                          <Hourglass size={12} aria-hidden="true" /> Not activated
-                        </span>
-                      ) : (
-                        <span className="adm-pill is-approved">
-                          <CheckCircle2 size={12} aria-hidden="true" /> Active
-                        </span>
-                      )}
-                    </td>
-                    <td data-label="Actions" className="adm-ur-actions">
-                      <button type="button" className="vd-btn vd-btn-royal adm-ur-manage" onClick={() => setManageId(u.id)}>
-                        <KeyRound size={15} aria-hidden="true" /> Manage
+                    </div>
+                  </div>
+
+                  <div className="adm-ul-role">
+                    <span className={`adm-role is-${r.toLowerCase()}`}>{roleLabel(r)}</span>
+                    {split && (
+                      <span className="adm-ur-split" title={`Old role field: ${roleLabel(u.role)}. Role list: ${listedRoles(u).map(roleLabel).join(', ')}.`}>
+                        <AlertTriangle size={12} aria-hidden="true" /> Two roles saved
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="adm-ul-status">
+                    {suspended ? (
+                      <span className="adm-ul-state is-suspended">
+                        <Ban size={13} aria-hidden="true" /> Suspended
+                      </span>
+                    ) : u.activated === false ? (
+                      <span className="adm-ul-state is-pending">
+                        <Hourglass size={13} aria-hidden="true" /> Not activated
+                      </span>
+                    ) : (
+                      <span className="adm-ul-state is-active">
+                        <span className="adm-ul-dot" aria-hidden="true" /> Active
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="adm-ul-joined">
+                    <span>{u.created_at ? shortDate(u.created_at) : '-'}</span>
+                    {pages > 0 && (
+                      <small>
+                        {pages} {pages === 1 ? 'page' : 'pages'}
+                      </small>
+                    )}
+                  </div>
+
+                  <div className="adm-ul-actions">
+                    {u.activated === false && !suspended && (
+                      <button type="button" className="adm-ul-btn is-lime" onClick={() => setToActivate(u)}>
+                        <UserCheck size={14} aria-hidden="true" /> Activate
                       </button>
-                      {u.activated === false && (
-                        <button type="button" className="vd-btn vd-btn-outline adm-activate-btn" onClick={() => setToActivate(u)}>
-                          <UserCheck size={14} aria-hidden="true" /> Activate
-                        </button>
+                    )}
+                    <button type="button" className="adm-ul-btn is-royal" onClick={() => setManageId(u.id)}>
+                      <KeyRound size={14} aria-hidden="true" /> Manage
+                    </button>
+                    <div className="adm-ul-more">
+                      <button
+                        type="button"
+                        className="adm-ul-btn is-icon"
+                        aria-haspopup="menu"
+                        aria-expanded={menuId === u.id}
+                        aria-label={`More for ${u.name || u.email}`}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setMenuId(id => (id === u.id ? null : u.id));
+                        }}
+                      >
+                        <MoreHorizontal size={18} aria-hidden="true" />
+                      </button>
+                      {menuId === u.id && (
+                        <div className="adm-ul-menu" role="menu" onClick={e => e.stopPropagation()}>
+                          <button type="button" role="menuitem" onClick={() => { setMenuId(null); setPersonId(u.id); }}>
+                            <UserRound size={15} aria-hidden="true" /> Full details
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={Boolean(why)}
+                            title={why || undefined}
+                            onClick={() => { setMenuId(null); setActing({ user: u, action: suspended ? 'unsuspend' : 'suspend' }); }}
+                          >
+                            {suspended ? <RotateCcw size={15} aria-hidden="true" /> : <Ban size={15} aria-hidden="true" />} {suspended ? 'Reinstate account' : 'Suspend account'}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="is-danger"
+                            disabled={Boolean(why)}
+                            title={why || undefined}
+                            onClick={() => { setMenuId(null); setActing({ user: u, action: 'delete' }); }}
+                          >
+                            <Trash2 size={15} aria-hidden="true" /> Delete account
+                          </button>
+                          {why && <p className="adm-ul-menu-note">{why}</p>}
+                        </div>
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           {shown.length > limit && (
-            <div style={{ padding: '10px 6px 6px' }}>
+            <div className="adm-ul-more-rows">
               <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={() => setLimit(l => l + 50)}>
                 Show more ({shown.length - limit} left)
               </button>
@@ -269,6 +357,19 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
           tone="royal"
           onConfirm={() => handleActivate(toActivate)}
           onCancel={() => setToActivate(null)}
+        />
+      )}
+
+      {acting && (
+        <AccountActionDialog
+          user={acting.user}
+          action={acting.action}
+          onClose={() => setActing(null)}
+          onDone={msg => {
+            setActing(null);
+            onToast(msg, 'success');
+            onRefresh();
+          }}
         />
       )}
 

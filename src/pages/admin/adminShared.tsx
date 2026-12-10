@@ -23,7 +23,7 @@ export const StatusPill: React.FC<{ status?: string }> = ({ status }) => {
   return <span className={`adm-pill is-${s.toLowerCase().replace(/_/g, '-')}`}>{STATUS_LABEL[s] || s || 'Unknown'}</span>;
 };
 
-export const typeLabel = (t?: string) => (String(t).toUpperCase() === 'PROFESSIONAL' ? 'Skilled professional' : 'Business');
+export const typeLabel = (t?: string) => (String(t).toUpperCase() === 'PROFESSIONAL' ? 'Artisan' : 'Business');
 
 export const shortDate = (raw?: string) => {
   const t = raw ? new Date(raw) : null;

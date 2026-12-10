@@ -1,3 +1,4 @@
+import { deviceId } from '../utils/deviceId';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Clock, Handshake, Hourglass, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { request } from '../api/client';
@@ -172,7 +173,20 @@ const ProofForm: React.FC<{ conv: Conversation; onClose: () => void; onDone: (d:
     try {
       const uploaded = [];
       for (const p of photos) uploaded.push((await chatApi.upload(p.file)).url);
-      const body: DealProof = { amount: n, method, proof_urls: uploaded, note: note.trim() || undefined, agreed: true };
+      const now = Date.now();
+      const body: DealProof = {
+        amount: n,
+        method,
+        proof_urls: uploaded,
+        note: note.trim() || undefined,
+        agreed: true,
+        device_id: deviceId() || undefined,
+        // An old gallery photo is a warning sign; a photo taken minutes ago is not
+        proof_meta: photos.map(p => {
+          const t = p.file.lastModified;
+          return t ? { taken_at: new Date(t).toISOString(), minutes_old: Math.max(0, Math.round((now - t) / 60000)) } : { taken_at: null, minutes_old: null };
+        }),
+      };
       const r = await request<{ deal?: DealState }>(`/conversations/${encodeURIComponent(conv.id)}/deal/confirm`, 'POST', body);
       onDone(r?.deal || { ...(conv.deal as DealState), status: conv.deal?.status === 'THEY_CONFIRMED' ? 'CONFIRMED' : 'I_CONFIRMED' });
     } catch (err: any) {

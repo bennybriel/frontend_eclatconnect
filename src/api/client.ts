@@ -49,7 +49,32 @@ export function request<T = any>(
   return p;
 }
 
-async function send<T>(path: string, method: string, body: any, isMultipart: boolean): Promise<T> {
+/* Provider types. The server calls a skilled professional's page type "ARTISAN" (see the API
+   description: "Provider type filter: BUSINESS or ARTISAN"); the app's code says "PROFESSIONAL".
+   Until 10 December the app sent "PROFESSIONAL", which the server does not know, so artisans
+   were saved as businesses. Translate here, in one place: ARTISAN on the way out, PROFESSIONAL
+   on the way in, for provider requests only. */
+const PROVIDER_PATH = /\/providers(\/|\?|$)/;
+
+function typeOut(path: string, body: any): { path: string; body: any } {
+  if (!PROVIDER_PATH.test(path)) return { path, body };
+  const outPath = path.replace(/([?&]type=)PROFESSIONAL\b/g, '$1ARTISAN');
+  if (body && typeof body === 'object' && !Array.isArray(body) && !(body instanceof FormData) && body.type === 'PROFESSIONAL') {
+    return { path: outPath, body: { ...body, type: 'ARTISAN' } };
+  }
+  return { path: outPath, body };
+}
+
+const fixType = (x: any) => (x && typeof x === 'object' && x.type === 'ARTISAN' ? { ...x, type: 'PROFESSIONAL' } : x);
+function typeIn(path: string, json: any): any {
+  if (!PROVIDER_PATH.test(path) || !json || typeof json !== 'object') return json;
+  if (Array.isArray(json)) return json.map(fixType);
+  if (Array.isArray(json.content)) return { ...json, content: json.content.map(fixType) };
+  return fixType(json);
+}
+
+async function send<T>(rawPath: string, method: string, rawBody: any, isMultipart: boolean): Promise<T> {
+  const { path, body } = isMultipart ? { path: rawPath, body: rawBody } : typeOut(rawPath, rawBody);
   const token = localStorage.getItem('token');
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -99,7 +124,7 @@ async function send<T>(path: string, method: string, body: any, isMultipart: boo
     throw new ApiError(errorMsg, res.status, json);
   }
 
-  return json as T;
+  return typeIn(path, json) as T;
 }
 
 export function cleanPhone(phone?: string): string {

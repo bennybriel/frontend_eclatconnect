@@ -41,7 +41,7 @@ interface Props {
 const ABOUT: Record<string, { icon: React.ComponentType<any>; text: string }> = {
   CUSTOMER: { icon: ShoppingBag, text: 'Browses, posts requests, chats with sellers and leaves reviews.' },
   VENDOR: { icon: Briefcase, text: 'Sells products: gets a shop page and the business dashboard.' },
-  ARTISAN: { icon: Wrench, text: 'Offers a skill or service: gets a professional page and the dashboard.' },
+  ARTISAN: { icon: Wrench, text: 'Offers a skill or service: gets an artisan page and the artisan dashboard: skills and past work, not products.' },
   ADMIN: { icon: Crown, text: 'Runs this console: approves shops, manages people, reads reports.' },
   ADMINISTRATOR: { icon: Crown, text: 'Runs this console: approves shops, manages people, reads reports.' },
   SUPER_ADMIN: { icon: Crown, text: 'Everything an admin can do, plus roles and permissions.' },
@@ -59,8 +59,9 @@ const upper = (s?: string) => String(s || '').trim().toUpperCase();
 async function changeRole(user: User, role: Role): Promise<{ ok: boolean; tried: string[]; refused: boolean }> {
   const id = encodeURIComponent(user.id);
   const attempts: { label: string; method: 'PATCH' | 'POST'; path: string; body: any }[] = [];
+  // The API description's own example: { "roles": ["VENDOR"] } (role names)
+  attempts.push({ label: 'PATCH /admin/users/{id}/roles with the role name', method: 'PATCH', path: `/admin/users/${id}/roles`, body: { roles: [String(role.name).toUpperCase()] } });
   if (role.id) attempts.push({ label: 'PATCH /admin/users/{id}/roles with the role id', method: 'PATCH', path: `/admin/users/${id}/roles`, body: { roles: [role.id], role_id: role.id } });
-  attempts.push({ label: 'PATCH /admin/users/{id}/roles with the role name', method: 'PATCH', path: `/admin/users/${id}/roles`, body: { roles: [role.name], role: role.name } });
   attempts.push({ label: 'POST /admin/roles/assign', method: 'POST', path: '/admin/roles/assign', body: { user_id: user.id, role_id: role.id || undefined, role: role.name } });
 
   const tried: string[] = [];

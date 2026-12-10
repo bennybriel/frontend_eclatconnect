@@ -217,7 +217,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { done: Boolean(provider.image_url), label: isArtisan ? 'A photo of you or your work' : 'A photo of your shop or logo', go: () => onTab('settings') },
     // Not needed for approval, but needed for 100% and the Verified badge
     { done: hasRegistration(provider), label: 'CAC or SMEDAN registration number', go: () => onTab('settings') },
-    { done: firstItemCount > 0, label: isArtisan ? 'Your first service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT'), afterApproval: true },
+    { done: firstItemCount > 0, label: isArtisan ? 'Your first skill or service' : 'Your first product', go: () => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT'), afterApproval: true },
     isArtisan
       ? { done: projects.length > 0, label: 'Past work in your portfolio', go: () => onAdd('PROJECT'), afterApproval: true }
       : { done: products.length >= 3, label: 'At least three products listed', go: () => onAdd('PRODUCT'), afterApproval: true },
@@ -277,16 +277,17 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   const ACTIONS: { label: string; icon: React.ReactNode; run: () => void; locked?: boolean; primary?: boolean; soon?: boolean }[] = [
     ...(isArtisan
       ? [
-          { label: 'Add service', icon: <Wrench size={22} />, run: () => onAdd('SERVICE'), locked: !isApproved, primary: true },
-          { label: 'Upload portfolio', icon: <Camera size={22} />, run: () => onAdd('PROJECT'), locked: !isApproved },
+          { label: 'Add a skill', icon: <Wrench size={22} />, run: () => onAdd('SERVICE'), locked: !isApproved, primary: true },
+          { label: 'Add past work', icon: <Camera size={22} />, run: () => onAdd('PROJECT'), locked: !isApproved },
+          { label: 'Customer requests', icon: <Search size={22} />, run: () => onTab('leads') },
         ]
       : [{ label: 'Add product', icon: <Plus size={22} />, run: () => onAdd('PRODUCT'), locked: !isApproved, primary: true }]),
     { label: 'Post what I need', icon: <Send size={22} />, run: () => onNavigate('Post What I Need') },
-    { label: 'Find products', icon: <Search size={22} />, run: () => onNavigate('Products') },
+    ...(isArtisan ? [] : [{ label: 'Find products', icon: <Search size={22} />, run: () => onNavigate('Products') }]),
     { label: 'Find skilled professionals', icon: <Wrench size={22} />, run: () => onNavigate('Artisans') },
     { label: 'Buy pre-owned item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
     { label: 'Sell pre-owned item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
-    ...(isArtisan ? [{ label: 'View messages', icon: <MessageSquareQuote size={22} />, run: () => onTab('messages'), soon: true }] : []),
+    { label: 'Messages', icon: <MessageSquareQuote size={22} />, run: () => onNavigate('Messages') },
     { label: isArtisan ? 'Enquiries & bookings' : 'View enquiries', icon: <Bell size={22} />, run: () => onTab('enquiries'), soon: true },
   ];
 

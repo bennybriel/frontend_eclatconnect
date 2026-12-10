@@ -27,6 +27,7 @@ import { daysLeft, needsCompletion, requiredItems } from '../utils/providerProgr
 import { ApEmpty, ApHead, ApTabs } from '../components/AccountShell';
 import { dayGroup, timeAgo } from '../utils/time';
 import { FlowBrand } from '../components/FlowBrand';
+import { PhoneAlertsCard } from '../components/PhoneAlertsCard';
 import '../styles/flows.css';
 
 interface NotificationsPageProps {
@@ -257,6 +258,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           </>
         }
       />
+
+      <PhoneAlertsCard onToast={onToast} />
 
       {notifications.length > 0 && (
         <div className="ap-toolbar">

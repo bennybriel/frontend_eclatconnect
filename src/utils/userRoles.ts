@@ -10,7 +10,7 @@
 export const ROLE_LABEL: Record<string, string> = {
   CUSTOMER: 'Customer',
   VENDOR: 'Business',
-  ARTISAN: 'Professional',
+  ARTISAN: 'Artisan',
   ADMIN: 'Admin',
   ADMINISTRATOR: 'Admin',
   SUPER_ADMIN: 'Super admin',

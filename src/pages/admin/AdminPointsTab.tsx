@@ -13,6 +13,7 @@ import {
   cp,
 } from '../../points/api';
 import { ReasonDialog, shortDate } from './adminShared';
+import { DealEvidencePanel } from './DealEvidence';
 
 /* Admin console: Connect Points.
    - Overview: points given and redeemed this month, and a manual adjustment (with a reason).
@@ -239,6 +240,8 @@ const DealChecks: React.FC<Props> = ({ onToast }) => {
   const { rows, setRows, missing } = useRows(() => adminPointsApi.dealChecks('REVIEW'));
   const [rejecting, setRejecting] = useState<DealCheck | null>(null);
   const [strike, setStrike] = useState(true);
+  // A risky deal (40+) is approved only after the admin phoned both people
+  const [phoned, setPhoned] = useState<Record<string, boolean>>({});
 
   if (!rows) return <Loading />;
   if (missing) return <NotReady what="Deal checks" />;
@@ -246,7 +249,7 @@ const DealChecks: React.FC<Props> = ({ onToast }) => {
 
   const approve = async (d: DealCheck) => {
     try {
-      await adminPointsApi.approveDeal(d.id);
+      await adminPointsApi.approveDeal(d.id, phoned[d.id] ? { phoned_both: true } : {});
       drop(d.id);
       onToast(`Approved. Points for “${d.about_title}” are released.`, 'success');
     } catch (err: any) {
@@ -297,8 +300,21 @@ const DealChecks: React.FC<Props> = ({ onToast }) => {
                   <Party role="Buyer" p={d.buyer} />
                   <Party role="Seller" p={d.seller} />
                 </div>
+                <DealEvidencePanel deal={d} />
+                {risk >= 40 && (
+                  <label className="adm-dev-phoned">
+                    <input type="checkbox" checked={Boolean(phoned[d.id])} onChange={e => setPhoned(p => ({ ...p, [d.id]: e.target.checked }))} />
+                    <span>I phoned both people separately and their stories match (item, price, place).</span>
+                  </label>
+                )}
                 <div className="adm-amb-actions">
-                  <button type="button" className="vd-btn vd-btn-lime" onClick={() => approve(d)}>
+                  <button
+                    type="button"
+                    className="vd-btn vd-btn-lime"
+                    onClick={() => approve(d)}
+                    disabled={risk >= 40 && !phoned[d.id]}
+                    title={risk >= 40 && !phoned[d.id] ? 'Risky deal: phone both people first, then tick the box' : undefined}
+                  >
                     <Check size={15} aria-hidden="true" /> Real deal: release points
                   </button>
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => { setStrike(false); setRejecting(d); }}>

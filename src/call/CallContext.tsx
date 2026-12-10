@@ -3,7 +3,7 @@ import { Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { StartChat } from '../chat/types';
-import { onRealtime } from '../chat/realtime';
+import { onRealtime, setRealtimeKeepAlive } from '../chat/realtime';
 import { Call, CallPerson, callApi, FALLBACK_ICE, safeIceServers } from './api';
 import { Ringer } from './ringer';
 import './call.css';
@@ -41,6 +41,11 @@ const CallContext = createContext<CallContextValue>({
 const IDLE_POLL_MS = 3000;
 const CALL_POLL_MS = 1500;
 const RING_TIMEOUT_MS = 45000;
+/* After Answer, the two phones must find a path to each other. If they have not in this time, the
+   network is blocking the call (often mobile data without a relay server): say so, do not hang. */
+const CONNECT_TIMEOUT_MS = 25000;
+/* A live call whose connection dropped (a network blip, Wi-Fi to data) gets this long to come back */
+const RECOVER_MS = 12000;
 
 /**
  * Why this browser cannot call, in plain words, or '' when it can. Safari, Firefox, Chrome, Edge
@@ -87,9 +92,15 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const unavailableUntil = useRef(0);
   const ignored = useRef(new Set<string>());
 
+  const connectingSince = useRef(0);
+  const droppedSince = useRef(0);
+  const [weak, setWeak] = useState(false);
   const setP = (p: Phase) => {
+    if (p === 'connecting' && phaseRef.current !== 'connecting') connectingSince.current = Date.now();
     phaseRef.current = p;
     setPhase(p);
+    // Keep the live connection while ringing or on a call, even with the app in the background
+    setRealtimeKeepAlive(p !== 'idle' && p !== 'ended');
   };
   const say = (t: string) => {
     setToast(t);
@@ -118,6 +129,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     lastSeq.current = 0;
     setMuted(false);
     setNeedTap(false);
+    droppedSince.current = 0;
+    connectingSince.current = 0;
+    setWeak(false);
   }, []);
 
   const finish = useCallback(
@@ -211,13 +225,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       finish('Call could not connect. Check your internet and try again.');
     };
     // connectionState is missing in older Safari and Firefox: the ICE state says the same thing
+    const back = () => {
+      droppedSince.current = 0;
+      setWeak(false);
+      goLive();
+    };
+    const dropped = () => {
+      if (phaseRef.current !== 'live' || droppedSince.current) return;
+      droppedSince.current = Date.now();
+      setWeak(true);
+    };
     peer.onconnectionstatechange = () => {
-      if (peer.connectionState === 'connected') goLive();
+      if (peer.connectionState === 'connected') back();
+      if (peer.connectionState === 'disconnected') dropped();
       if (peer.connectionState === 'failed') fail();
     };
     peer.oniceconnectionstatechange = () => {
       const st = peer.iceConnectionState;
-      if (st === 'connected' || st === 'completed') goLive();
+      if (st === 'connected' || st === 'completed') back();
+      if (st === 'disconnected') dropped();
       if (st === 'failed' && !('connectionState' in peer)) fail();
     };
     return peer;
@@ -264,6 +290,17 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     timers.current.push(
       window.setInterval(async () => {
         if (!callRef.current || callRef.current.id !== c.id) return;
+        // Answered but the phones never found each other, or a live call that did not come back
+        if (phaseRef.current === 'connecting' && connectingSince.current && Date.now() - connectingSince.current > CONNECT_TIMEOUT_MS) {
+          callApi.end(c.id, 'FAILED').catch(() => {});
+          finish('Could not connect. Your network may be blocking calls. Try Wi-Fi, or send a voice note.');
+          return;
+        }
+        if (phaseRef.current === 'live' && droppedSince.current && Date.now() - droppedSince.current > RECOVER_MS) {
+          callApi.end(c.id, 'FAILED').catch(() => {});
+          finish('Call dropped. Check your connection and call again.');
+          return;
+        }
         if (phaseRef.current !== 'live') await applySignals(c);
         let fresh: Call | null = null;
         try {
@@ -514,7 +551,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : phase === 'connecting'
       ? 'Connecting…'
       : phase === 'live'
-      ? clock(elapsed)
+      ? weak
+        ? 'Reconnecting…'
+        : clock(elapsed)
       : endedText;
 
   return (

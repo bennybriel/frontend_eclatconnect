@@ -114,7 +114,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
 
   const reportGroups = [
     { key: 'listing', label: 'Reported listings', note: 'Products, services and items flagged by users', count: openReports.filter(r => String(r.target_type).toLowerCase() === 'listing').length },
-    { key: 'provider', label: 'Reported providers', note: 'Businesses and professionals flagged by users', count: openReports.filter(r => String(r.target_type).toLowerCase() === 'provider').length },
+    { key: 'provider', label: 'Reported providers', note: 'Businesses and artisans flagged by users', count: openReports.filter(r => String(r.target_type).toLowerCase() === 'provider').length },
     {
       key: 'other',
       label: 'Other reports',
@@ -310,7 +310,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
           <div>
             <h2>Approval is not the same as Verified</h2>
             <p>
-              Approval lets a business or professional list and appear on ECLAT CONNECT. The <strong>Verified</strong> badge is an extra trust mark you give only after
+              Approval lets a business or artisan list and appear on ECLAT CONNECT. The <strong>Verified</strong> badge is an extra trust mark you give only after
               further checks. Grant it from Provider approvals.
             </p>
           </div>

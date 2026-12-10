@@ -96,6 +96,10 @@ export interface DealProof {
   proof_urls: string[];
   note?: string;
   agreed: true;
+  /** This phone's id (utils/deviceId): the server flags a deal confirmed by both sides from one phone */
+  device_id?: string;
+  /** When each proof photo was taken (the file's date) and whether it came straight from the camera */
+  proof_meta?: { taken_at: string | null; minutes_old: number | null }[];
 }
 
 export type InboxTab = 'all' | 'unread' | 'buying' | 'selling' | 'archived';

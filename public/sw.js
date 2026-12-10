@@ -5,7 +5,7 @@
    It does not cache the app's code, so every deploy reaches people at once; when there is no
    connection, a page change shows a small "You are offline" screen instead of the browser's error. */
 
-const VERSION = 'eclat-sw-1';
+const VERSION = 'eclat-sw-2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
@@ -21,7 +21,9 @@ self.addEventListener('fetch', event => {
 });
 
 /* A push from the server. Expected JSON:
-   { "title": "...", "body": "...", "url": "/messages?chat=ID", "tag": "chat-ID", "image": "https://...", "kind": "message" | "promo" | "update" } */
+   { "title": "...", "body": "...", "url": "/messages?chat=ID", "tag": "chat-ID", "image": "https://...", "kind": "message" | "call" | "promo" | "update" }
+   "call" is an incoming voice call: it stays on screen until tapped, vibrates like a phone call,
+   and opens the chat, where the app shows the Answer screen. */
 self.addEventListener('push', event => {
   let data = {};
   try {
@@ -40,17 +42,19 @@ self.addEventListener('message', event => {
 function show(data) {
   const title = data.title || 'ECLAT CONNECT';
   const isMessage = data.kind === 'message';
+  const isCall = data.kind === 'call';
   return self.registration.showNotification(title, {
-    body: data.body || '',
+    body: data.body || (isCall ? 'Incoming voice call. Tap to answer.' : ''),
     icon: '/icon-192.png',
     badge: '/badge-96.png',
     image: data.image || undefined,
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
-    vibrate: isMessage ? [120, 60, 120] : [80],
+    requireInteraction: isCall || undefined,
+    vibrate: isCall ? [600, 300, 600, 300, 600, 300, 600] : isMessage ? [120, 60, 120] : [80],
     timestamp: Date.now(),
     data: { url: data.url || '/' },
-    actions: isMessage ? [{ action: 'open', title: 'Reply' }] : data.url ? [{ action: 'open', title: 'View' }] : [],
+    actions: isCall ? [{ action: 'open', title: 'Answer' }] : isMessage ? [{ action: 'open', title: 'Reply' }] : data.url ? [{ action: 'open', title: 'View' }] : [],
   });
 }
 
