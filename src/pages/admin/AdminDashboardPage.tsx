@@ -23,7 +23,9 @@ import {
   Menu,
   MessageCircle,
   MessagesSquare,
+  RefreshCw,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Star,
   Store,
@@ -37,6 +39,7 @@ import { Provider, User, Role, Permission, ActivityLog, WhatsAppLog, Category, L
 import { useAuth } from '../../context/AuthContext';
 import { EclatLogo } from '../../components/EclatLogo';
 import { collapseCopies } from '../../utils/primaryProvider';
+import { roleLabel, roleNamesOf } from '../../utils/userRoles';
 import { AdminVendorApprovalsTab } from './AdminVendorApprovalsTab';
 import { AdminUserRolesTab } from './AdminUserRolesTab';
 import { AdminRolesPermissionsTab } from './AdminRolesPermissionsTab';
@@ -66,6 +69,8 @@ interface AdminDashboardPageProps {
   activityLogs: ActivityLog[];
   whatsappLogs: WhatsAppLog[];
   reports: any[];
+  /** The server answered 403 to this sign-in's admin requests */
+  accessRefused?: boolean;
   categories: Category[];
   locations: Location[];
   unreadCount?: number;
@@ -97,7 +102,7 @@ export type AdminTab =
 const TITLE: Record<AdminTab, string> = {
   overview: 'Admin overview',
   approvals: 'Provider approvals',
-  users: 'Users',
+  users: 'Users and access',
   roles: 'Roles & permissions',
   reports: 'Reports',
   activity: 'Audit log',
@@ -116,7 +121,7 @@ const TITLE: Record<AdminTab, string> = {
 
 const SUB: Partial<Record<AdminTab, string>> = {
   approvals: 'Approve, question or reject businesses and skilled professionals, and manage the Verified badge.',
-  users: 'Everyone with an account, their role and whether they activated their email.',
+  users: 'Everyone with an account. Tap Manage to change a role or activate an account; every change is checked.',
   roles: 'What each role is allowed to do.',
   reports: 'Listings and providers that people flagged.',
   messages: 'Conversations flagged by users. Viewing a chat is recorded in the audit log.',
@@ -184,6 +189,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   activityLogs,
   whatsappLogs,
   reports,
+  accessRefused = false,
   categories,
   locations,
   unreadCount = 0,
@@ -336,7 +342,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
         <p className="vd-side-label">People & safety</p>
         <nav aria-label="People and safety">
-          <NavBtn t="users" icon={<Users size={19} />} label="Users" count={users.length} />
+          <NavBtn t="users" icon={<Users size={19} />} label="Users and access" count={users.length} />
           <NavBtn t="roles" icon={<KeyRound size={19} />} label="Roles & permissions" />
           <NavBtn t="reports" icon={<Flag size={19} />} label="Reports" count={openReports} alert />
           <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide content" />
@@ -440,7 +446,45 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {SUB[tab] && <p className="adm-page-sub">{SUB[tab]}</p>}
               </div>
 
-              {loading && providers.length === 0 && users.length === 0 && !['messages', 'roles', 'taxonomy', 'notifications', 'broadcasts'].includes(tab) ? (
+              {accessRefused && !loading ? (
+                <section className="vd-card adm-refused" role="alert">
+                  <span className="adm-refused-icon" aria-hidden="true">
+                    <ShieldAlert size={26} />
+                  </span>
+                  <h2>Your admin access is not switched on yet</h2>
+                  <p>
+                    The server turned down this sign-in's admin requests (error 403). This usually happens when admin access was
+                    given after you signed in: your sign-in still carries your old role.
+                  </p>
+                  <ol className="adm-refused-steps">
+                    <li>
+                      <strong>Sign out and sign in again.</strong> Your new access starts with the new sign-in.
+                    </li>
+                    <li>
+                      <strong>Still refused?</strong> Ask the admin who added you to open <em>Users and access</em>, find {user?.email || 'your account'} and check it shows
+                      Admin. In <em>Roles and permissions</em>, the Admin role must have its permissions ticked.
+                    </li>
+                  </ol>
+                  <p className="adm-refused-who">
+                    Signed in as <strong>{user?.email}</strong> · role on this sign-in: <strong>{roleNamesOf(user).map(roleLabel).join(', ') || 'none'}</strong>
+                  </p>
+                  <div className="adm-refused-actions">
+                    <button
+                      type="button"
+                      className="vd-btn vd-btn-royal"
+                      onClick={() => {
+                        logout();
+                        onNavigate('Auth');
+                      }}
+                    >
+                      <LogOut size={16} aria-hidden="true" /> Sign out and sign in again
+                    </button>
+                    <button type="button" className="vd-btn vd-btn-outline" onClick={() => onRefresh()}>
+                      <RefreshCw size={16} aria-hidden="true" /> Try again
+                    </button>
+                  </div>
+                </section>
+              ) : loading && providers.length === 0 && users.length === 0 && !['messages', 'roles', 'taxonomy', 'notifications', 'broadcasts'].includes(tab) ? (
                 <section className="vd-card adm-soon" role="status">
                   <p>Loading admin data…</p>
                 </section>

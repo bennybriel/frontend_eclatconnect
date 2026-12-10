@@ -97,6 +97,8 @@ export const App: React.FC = () => {
   const [adminActivityLogs, setAdminActivityLogs] = useState<any[]>([]);
   const [adminWhatsappLogs, setAdminWhatsappLogs] = useState<any[]>([]);
   const [adminReports, setAdminReports] = useState<any[]>([]);
+  // The server refused this sign-in's admin requests (403)
+  const [adminRefused, setAdminRefused] = useState(false);
 
   // Search and filter state
   // Search filters start from the address too, e.g. /artisans?q=tailor&area=...&category=...
@@ -300,10 +302,17 @@ export const App: React.FC = () => {
         setMyListings(lists);
         setItems(openReqs);
       } else if (page === 'Admin' && isAdmin) {
+        // A 403 on the core admin lists means this sign-in has no admin access on the server
+        // (usually a role given after they signed in): say so instead of empty screens.
+        let refused = 0;
+        const noteRefused = (fallback: any) => (e: any) => {
+          if (e?.status === 403 || e?.status === 401) refused += 1;
+          return fallback;
+        };
         const [overview, provs, us, rls, perms, acts, wa, reps] = await Promise.all([
-          request('/admin/overview').catch(() => null),
-          request('/admin/providers').catch(() => []),
-          request('/admin/users').catch(() => []),
+          request('/admin/overview').catch(noteRefused(null)),
+          request('/admin/providers').catch(noteRefused([])),
+          request('/admin/users').catch(noteRefused([])),
           request('/admin/roles').catch(() => []),
           request('/admin/permissions').catch(() => []),
           request('/admin/activity-logs').catch(() => []),
@@ -318,6 +327,7 @@ export const App: React.FC = () => {
         setAdminActivityLogs(acts);
         setAdminWhatsappLogs(wa);
         setAdminReports(reps);
+        setAdminRefused(refused >= 2);
       }
     } catch (err: any) {
       showToast(err.message, 'error');
@@ -825,6 +835,7 @@ export const App: React.FC = () => {
             activityLogs={adminActivityLogs}
             whatsappLogs={adminWhatsappLogs}
             reports={adminReports}
+            accessRefused={adminRefused}
             categories={categories}
             locations={locations}
             unreadCount={unreadCount}

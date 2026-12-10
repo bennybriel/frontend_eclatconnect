@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
 import { request } from '../api/client';
+import { roleNamesOf } from '../utils/userRoles';
 
 interface RegisterResult {
   user: User;
@@ -76,7 +77,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const isAdmin = user ? ['ADMIN', 'ADMINISTRATOR'].includes(user.role) : false;
+  // Admin by either role store (old `role` field or the newer `roles` list); Super admin counts too
+  const isAdmin = user ? roleNamesOf(user).some(r => ['ADMIN', 'ADMINISTRATOR', 'SUPER_ADMIN'].includes(r)) : false;
   const isVendor = user ? ['VENDOR', 'ARTISAN'].includes(user.role) : false;
   const isArtisan = user ? user.role === 'ARTISAN' : false;
   const isCustomer = user ? user.role === 'CUSTOMER' : false;
