@@ -59,7 +59,7 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Already allowed: make sure the server has this phone's push address
+  // Already allowed (and not switched off): make sure the server has this phone's push address
   useEffect(() => {
     if (user && notificationPermission() === 'granted') subscribePush();
   }, [user]);
@@ -96,7 +96,7 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
     const result = await askNotificationPermission();
     setShow(null);
     if (result === 'granted') onToast?.('Alerts are on. New messages will show on your phone.', 'success');
-    else if (result === 'denied') onToast?.('Alerts are blocked. You can allow them in your browser settings for this site.', 'info');
+    else if (result === 'denied') onToast?.('Alerts are blocked. To allow them later, go to Account, Alerts on this device.', 'info');
     else if (result === 'unsupported')
       onToast?.(isIos() ? 'On iPhone, add ECLAT CONNECT to your home screen first, then turn on alerts.' : 'This browser cannot show alerts.', 'info');
   };

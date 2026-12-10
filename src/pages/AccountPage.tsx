@@ -1,3 +1,4 @@
+import { PhoneAlertsCard } from '../components/PhoneAlertsCard';
 import React, { useState } from 'react';
 import {
   ArrowRight,
@@ -294,6 +295,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
       {/* Settings and help */}
       <h2 className="ac-section-title">Help and settings</h2>
+      <PhoneAlertsCard onToast={onToast} />
       <AccountSettings onToast={onToast} />
       <ul className="ac-card ac-list">
         <li>

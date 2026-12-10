@@ -9,6 +9,83 @@ import { request } from '../api/client';
      see docs/PUSH-BACKEND.md. */
 
 const ASKED_KEY = 'eclat_notify_asked';
+const OFF_KEY = 'eclat_alerts_off';
+
+/** The person turned alerts off on this device with the switch (the browser may still allow them) */
+export const alertsTurnedOff = (): boolean => {
+  try {
+    return localStorage.getItem(OFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const setTurnedOff = (off: boolean) => {
+  try {
+    if (off) localStorage.setItem(OFF_KEY, '1');
+    else localStorage.removeItem(OFF_KEY);
+  } catch {
+    // private browsing
+  }
+};
+
+/** The switch: off stops this device's alerts (server pushes and in-app ones); on brings them back */
+export const turnAlertsOff = async () => {
+  setTurnedOff(true);
+  await unsubscribePush();
+};
+
+export const turnAlertsOn = async (): Promise<NotificationPermission | 'unsupported'> => {
+  setTurnedOff(false);
+  const perm = notificationPermission();
+  if (perm === 'granted') {
+    await subscribePush();
+    return perm;
+  }
+  if (perm === 'default') return askNotificationPermission();
+  return perm;
+};
+
+export type BrowserKind = 'iphone-app' | 'iphone-safari' | 'android-app' | 'android-chrome' | 'samsung' | 'firefox' | 'safari-mac' | 'edge' | 'chrome';
+
+export const browserKind = (): BrowserKind => {
+  const ua = navigator.userAgent;
+  if (isIos()) return isInstalledApp() ? 'iphone-app' : 'iphone-safari';
+  if (/android/i.test(ua)) {
+    if (isInstalledApp()) return 'android-app';
+    if (/SamsungBrowser/i.test(ua)) return 'samsung';
+    if (/firefox/i.test(ua)) return 'firefox';
+    return 'android-chrome';
+  }
+  if (/firefox/i.test(ua)) return 'firefox';
+  if (/edg\//i.test(ua)) return 'edge';
+  if (/safari/i.test(ua) && !/chrome|chromium/i.test(ua)) return 'safari-mac';
+  return 'chrome';
+};
+
+/** Calls back when the person changes the browser's permission (e.g. un-blocks alerts) */
+export const watchPermission = (cb: () => void): (() => void) => {
+  let status: PermissionStatus | null = null;
+  const onFocus = () => cb();
+  window.addEventListener('focus', onFocus);
+  document.addEventListener('visibilitychange', onFocus);
+  try {
+    navigator.permissions
+      ?.query({ name: 'notifications' as PermissionName })
+      .then(s => {
+        status = s;
+        s.onchange = cb;
+      })
+      .catch(() => undefined);
+  } catch {
+    // older browsers
+  }
+  return () => {
+    window.removeEventListener('focus', onFocus);
+    document.removeEventListener('visibilitychange', onFocus);
+    if (status) status.onchange = null;
+  };
+};
 
 export const notificationsSupported = (): boolean =>
   typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
@@ -42,6 +119,7 @@ export const askNotificationPermission = async (): Promise<NotificationPermissio
   } catch {
     // private browsing
   }
+  setTurnedOff(false);
   const result = await Notification.requestPermission();
   if (result === 'granted') await subscribePush();
   return result;
@@ -73,7 +151,7 @@ const base64ToBytes = (b64: string): Uint8Array => {
 
 /** Sends this phone's push address to the server, if the server supports Web Push yet */
 export const subscribePush = async (): Promise<boolean> => {
-  if (!notificationsSupported() || Notification.permission !== 'granted' || !localStorage.getItem('token')) return false;
+  if (!notificationsSupported() || Notification.permission !== 'granted' || !localStorage.getItem('token') || alertsTurnedOff()) return false;
   const reg = await registerAppWorker();
   if (!reg || !('pushManager' in reg)) return false;
   let key: string | undefined;
@@ -118,7 +196,7 @@ export interface LocalNotice {
 
 /** Shows a phone notification now, if allowed (used while the app is in the background) */
 export const showLocalNotification = async (notice: LocalNotice): Promise<boolean> => {
-  if (notificationPermission() !== 'granted') return false;
+  if (notificationPermission() !== 'granted' || alertsTurnedOff()) return false;
   const reg = await registerAppWorker();
   if (!reg) return false;
   try {
