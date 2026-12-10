@@ -1,0 +1,13 @@
+# ECLAT CONNECT: LAUTECH and Ogbomoso local marketplace
+User-agent: *
+Allow: /
+# Personal and staff pages (they also carry "noindex")
+Disallow: /account
+Disallow: /admin
+Disallow: /messages
+Disallow: /notifications
+Disallow: /saved
+Disallow: /workspace
+Disallow: /api/
+
+Sitemap: https://frontend.eclatconnect.com/sitemap.xml

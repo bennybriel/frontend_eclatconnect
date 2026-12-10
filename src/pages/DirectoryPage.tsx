@@ -1,6 +1,7 @@
 import { placeOf } from '../utils/areas';
 import { useAuth } from '../context/AuthContext';
 import { providerCta, roleOf } from '../utils/access';
+import { handleLinkClick, itemHref } from '../routing';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -208,7 +209,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
     <li className={`dx-card${isSold ? ' is-sold' : ''}`} style={{ '--dx-i': Math.min(index, 11) } as React.CSSProperties}>
       <div className="dx-card-media">
         {image ? (
-          <img src={image} alt="" loading="lazy" decoding="async" />
+          <img src={image} alt={name || ''} loading="lazy" decoding="async" />
         ) : (
           /* No photo: the first letter on a brand tile, so every card has a face */
           <span className="dx-card-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
@@ -253,9 +254,9 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
 
         <h3 className="dx-card-title">
           {/* The title's button covers the whole card, so a tap anywhere opens the details */}
-          <button type="button" className="dx-card-open" onClick={() => onOpen(item)}>
+          <a className="dx-card-open" href={itemHref(item)} onClick={e => handleLinkClick(e, () => onOpen(item))}>
             {name}
-          </button>
+          </a>
         </h3>
 
         {item.description && <p className="dx-card-desc">{item.description}</p>}

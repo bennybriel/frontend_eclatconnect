@@ -31,52 +31,57 @@ interface RouteDef {
   aliases?: string[];
   /** Browser tab title; the home page uses the full site title */
   title: string;
+  /** Search engines: the title and description Google shows for public pages */
+  seoTitle?: string;
+  description?: string;
+  /** Private or personal pages that search engines should not list */
+  noindex?: boolean;
 }
 
 const ROUTES: RouteDef[] = [
   { page: 'Home', path: '/', title: '' },
 
   // Marketplace sections
-  { page: 'Businesses', path: '/businesses', title: 'Businesses' },
-  { page: 'Products', path: '/products', title: 'Products' },
-  { page: 'Artisans', path: '/artisans', aliases: ['/professionals'], title: 'Artisans' },
-  { page: 'Services', path: '/services', title: 'Services' },
-  { page: 'Pre-owned', path: '/pre-owned', title: 'Pre-owned items' },
-  { page: 'Requests', path: '/requests', title: 'Requests' },
+  { page: 'Businesses', path: '/businesses', title: 'Businesses', seoTitle: 'Businesses and shops in Ogbomoso and LAUTECH', description: 'Find shops and businesses near LAUTECH and across Ogbomoso: phones, fashion, food, printing and more. See prices, chat in the app and call sellers.' },
+  { page: 'Products', path: '/products', title: 'Products', seoTitle: 'Buy products in Ogbomoso and LAUTECH', description: 'Products from local shops around LAUTECH and Ogbomoso, with prices and areas. Chat with the seller in the app before you buy.' },
+  { page: 'Artisans', path: '/artisans', aliases: ['/professionals'], title: 'Artisans', seoTitle: 'Artisans in Ogbomoso and LAUTECH: tailors, plumbers, repairers', description: 'Hire skilled artisans near LAUTECH and in Ogbomoso: tailors, hair stylists, plumbers, electricians, phone and laptop repairers. See past work and chat in the app.' },
+  { page: 'Services', path: '/services', title: 'Services', seoTitle: 'Everyday services in Ogbomoso and LAUTECH', description: 'Laundry, repairs, printing, cleaning, beauty and more near LAUTECH and in Ogbomoso. Compare providers and chat in the app.' },
+  { page: 'Pre-owned', path: '/pre-owned', title: 'Pre-owned items', seoTitle: 'Used items for sale in Ogbomoso and LAUTECH', description: 'Pre-owned phones, laptops, furniture and more from students and residents around LAUTECH and Ogbomoso. Chat with the seller in the app.' },
+  { page: 'Requests', path: '/requests', title: 'Requests', seoTitle: 'What people need in Ogbomoso and LAUTECH', description: 'Open requests from customers around LAUTECH and Ogbomoso. Businesses and artisans reply with quotes.' },
 
   // Posting and selling
-  { page: 'Post What I Need', path: '/post', title: 'Post what I need' },
-  { page: 'Post Product Request', path: '/post/product', title: 'Request a product' },
-  { page: 'Post Service Request', path: '/post/service', title: 'Request a service' },
-  { page: 'Post Pre-owned Request', path: '/post/pre-owned', title: 'Request a used item' },
-  { page: 'Sell Pre-owned Item', path: '/sell', title: 'Sell a pre-owned item' },
+  { page: 'Post What I Need', path: '/post', title: 'Post what I need', description: 'Tell local businesses and artisans in Ogbomoso what you need. They reply with quotes, and you choose.' },
+  { page: 'Post Product Request', path: '/post/product', title: 'Request a product', noindex: true },
+  { page: 'Post Service Request', path: '/post/service', title: 'Request a service', noindex: true },
+  { page: 'Post Pre-owned Request', path: '/post/pre-owned', title: 'Request a used item', noindex: true },
+  { page: 'Sell Pre-owned Item', path: '/sell', title: 'Sell a pre-owned item', noindex: true },
 
   // Account
-  { page: 'Auth', path: '/sign-in', aliases: ['/login', '/signin', '/join', '/sign-up', '/signup'], title: 'Sign in' },
-  { page: 'Account', path: '/account', title: 'My account' },
-  { page: 'My Requests', path: '/account/requests', title: 'My requests' },
-  { page: 'Responses', path: '/account/offers', title: 'Offers on my requests' },
-  { page: 'My Reviews', path: '/account/reviews', title: 'My reviews' },
-  { page: 'Favourites', path: '/saved', aliases: ['/favourites', '/favorites'], title: 'Saved' },
-  { page: 'Notifications', path: '/notifications', title: 'Notifications' },
-  { page: 'Messages', path: '/messages', aliases: ['/inbox', '/chat'], title: 'Messages' },
+  { page: 'Auth', path: '/sign-in', aliases: ['/login', '/signin', '/join', '/sign-up', '/signup'], title: 'Sign in', noindex: true },
+  { page: 'Account', path: '/account', title: 'My account', noindex: true },
+  { page: 'My Requests', path: '/account/requests', title: 'My requests', noindex: true },
+  { page: 'Responses', path: '/account/offers', title: 'Offers on my requests', noindex: true },
+  { page: 'My Reviews', path: '/account/reviews', title: 'My reviews', noindex: true },
+  { page: 'Favourites', path: '/saved', aliases: ['/favourites', '/favorites'], title: 'Saved', noindex: true },
+  { page: 'Notifications', path: '/notifications', title: 'Notifications', noindex: true },
+  { page: 'Messages', path: '/messages', aliases: ['/inbox', '/chat'], title: 'Messages', noindex: true },
 
   // Providers
-  { page: 'Provider Application', path: '/list-your-business', title: 'List your business free' },
-  { page: 'Vendor Workspace', path: '/workspace', aliases: ['/vendor'], title: 'My workspace' },
-  { page: 'New Listing', path: '/workspace/new-listing', title: 'New listing' },
+  { page: 'Provider Application', path: '/list-your-business', title: 'List your business free', seoTitle: 'List your business or skill free in Ogbomoso', description: 'Businesses and artisans around LAUTECH and Ogbomoso: get a free shop page, show your prices and past work, and get customer requests.' },
+  { page: 'Vendor Workspace', path: '/workspace', aliases: ['/vendor'], title: 'My workspace', noindex: true },
+  { page: 'New Listing', path: '/workspace/new-listing', title: 'New listing', noindex: true },
 
-  { page: 'Rewards', path: '/rewards', aliases: ['/points', '/connect-points'], title: 'Connect Points' },
+  { page: 'Rewards', path: '/rewards', aliases: ['/points', '/connect-points'], title: 'Connect Points', noindex: true },
 
   // Ambassador programme (not in the public menus: shared by link, and in the menu for ambassadors)
-  { page: 'Ambassador', path: '/ambassador', aliases: ['/ambassadors'], title: 'Ambassador programme' },
+  { page: 'Ambassador', path: '/ambassador', aliases: ['/ambassadors'], title: 'Ambassador programme', noindex: true },
 
   // Admin
-  { page: 'Admin', path: '/admin', title: 'Admin' },
+  { page: 'Admin', path: '/admin', title: 'Admin', noindex: true },
 
   // Legal
-  { page: 'Privacy Policy', path: '/privacy-policy', aliases: ['/privacy'], title: 'Privacy policy' },
-  { page: 'Terms of Service', path: '/terms-of-service', aliases: ['/terms'], title: 'Terms of service' },
+  { page: 'Privacy Policy', path: '/privacy-policy', aliases: ['/privacy'], title: 'Privacy policy', description: 'How ECLAT CONNECT collects, uses and protects your information.' },
+  { page: 'Terms of Service', path: '/terms-of-service', aliases: ['/terms'], title: 'Terms of service', description: 'The terms for using ECLAT CONNECT, the LAUTECH and Ogbomoso marketplace.' },
 ];
 
 /** Page names that are other names for a page above */
@@ -147,6 +152,19 @@ export const titleFor = (page: string): string => {
   return route && route.title ? `${route.title} · ECLAT CONNECT` : SITE_TITLE;
 };
 
+/** What search engines should know about a page (title, description, whether to list it) */
+export const seoFor = (page: string): { title: string; description?: string; noindex: boolean; path: string } => {
+  if (page === NOT_FOUND) return { title: titleFor(page), noindex: true, path: window.location.pathname };
+  const route = routeForPage(page);
+  if (!route) return { title: SITE_TITLE, noindex: false, path: '/' };
+  const title = route.seoTitle ? `${route.seoTitle} · ECLAT CONNECT` : titleFor(page);
+  return { title, description: route.description, noindex: Boolean(route.noindex), path: route.path };
+};
+
+/** Public pages for the sitemap and the ready-made pages (scripts/seo-build.mjs reads the same list) */
+export const publicRoutes = (): { path: string; title: string; description?: string }[] =>
+  ROUTES.filter(r => !r.noindex).map(r => ({ path: r.path, title: r.seoTitle || r.title || SITE_TITLE, description: r.description }));
+
 /** Pages whose search filters live in the address, e.g. /artisans?q=tailor&area=...&category=... */
 export const FILTER_PAGES = ['Businesses', 'Products', 'Artisans', 'Professionals', 'Services', 'Pre-owned', 'Requests'];
 
@@ -184,6 +202,18 @@ export const sectionPageFor = (item: any): string => {
   if (item.type === 'BUSINESS') return 'Businesses';
   if (item.kind === 'SERVICE') return 'Services';
   return 'Products';
+};
+
+/**
+ * The address a card links to, so search engines can follow it: a shop or artisan has its own page
+ * (/shop/<id>), a product, service or past work too (/listing/<id>); requests and pre-owned posts
+ * open in their section (/requests?open=<id>). A normal click still opens the card in place.
+ */
+export const itemHref = (item: any): string => {
+  if (!item?.id) return pathFor(sectionPageFor(item));
+  if (item.request_type) return buildUrl(pathFor(sectionPageFor(item)), { open: String(item.id) });
+  const isProfile = item.kind === 'BUSINESS' || item.kind === 'ARTISAN' || ((item.type === 'BUSINESS' || item.type === 'PROFESSIONAL') && !item.provider_id);
+  return isProfile ? shopPath(item.id) : listingPath(item.id);
 };
 
 /**
