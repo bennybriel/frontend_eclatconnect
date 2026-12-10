@@ -28,7 +28,9 @@ import { PostRequestPage, RETURN_TO_KEY } from './pages/PostRequestPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SignInGate } from './components/SignInGate';
 import { Access, WORKSPACE_TAB_KEY, accessFor, homeFor, roleOf } from './utils/access';
-import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, isDynamicPage, pageFor, pathFor, sectionPageFor, titleFor } from './routing';
+import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, isDynamicPage, pageFor, pathFor, sectionPageFor, seoFor, titleFor } from './routing';
+import { HOME_JSONLD } from './seo/homeData';
+import { SITE_ORIGIN, breadcrumbs, setSeo } from './seo/seo';
 import { recordRecent } from './utils/recent';
 
 // Modals
@@ -420,7 +422,26 @@ export const App: React.FC = () => {
   useEffect(() => {
     // Shop and listing pages name the tab after the shop or item themselves
     if (isDynamicPage(page)) return;
-    document.title = titleFor(page);
+    const seo = seoFor(page);
+    const isSection = ['Businesses', 'Products', 'Artisans', 'Services', 'Pre-owned', 'Requests'].includes(page);
+    setSeo({
+      title: seo.title,
+      description: seo.description,
+      path: seo.path,
+      noindex: seo.noindex,
+      jsonLd:
+        page === 'Home'
+          ? HOME_JSONLD
+          : isSection
+            ? [
+                { '@context': 'https://schema.org', '@type': 'CollectionPage', name: seo.title, description: seo.description, url: `${SITE_ORIGIN}${seo.path}` },
+                breadcrumbs([
+                  { name: 'Home', path: '/' },
+                  { name: titleFor(page).replace(' · ECLAT CONNECT', ''), path: seo.path },
+                ]),
+              ]
+            : null,
+    });
   }, [page]);
 
   // Keep the address in step with the search filters, without adding history entries per keystroke

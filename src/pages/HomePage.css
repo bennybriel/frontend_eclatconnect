@@ -1441,7 +1441,8 @@
   box-shadow: 0 2px 4px rgba(30, 29, 27, 0.05), 0 14px 32px rgba(76, 1, 106, 0.12);
 }
 
-.hx button.hx-card-open {
+.hx .hx-card-open {
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   /* Buttons centre their content by default; a card reads from the left */
@@ -1457,11 +1458,12 @@
   font-weight: inherit;
 }
 
-.hx button.hx-card-open:hover {
+.hx .hx-card-open:hover {
+  text-decoration: none;
   background: none;
 }
 
-.hx button.hx-card-open:focus-visible {
+.hx .hx-card-open:focus-visible {
   outline: 3px solid var(--brand-royal);
   outline-offset: -3px;
 }

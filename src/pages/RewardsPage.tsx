@@ -1,3 +1,4 @@
+import { QrButton } from '../components/QrCode';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -515,6 +516,7 @@ const Earn: React.FC<{ me: PointsMe; onNavigate: Props['onNavigate']; onToast: P
               <button type="button" className="rw-btn rw-btn-ghost" onClick={copy}>
                 {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} {copied ? 'Copied' : 'Copy'}
               </button>
+              <QrButton className="rw-btn rw-btn-ghost" url={link} title="Join me on ECLAT CONNECT" sub="Friends scan this to sign up with your invite." />
             </div>
           </div>
         </section>

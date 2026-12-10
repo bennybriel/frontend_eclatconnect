@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-NG">
   <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -19,15 +19,15 @@
     <meta property="og:image:alt" content="ECLAT CONNECT: buy, sell and hire near you around LAUTECH and Ogbomoso"/>
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:image" content="https://frontend.eclatconnect.com/og-image.jpg"/>
-    <!-- Tells search engines what the site is: a local marketplace for LAUTECH and Ogbomoso -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "ECLAT CONNECT",
-        "description": "Local marketplace for LAUTECH and Ogbomoso: businesses, artisans, services and pre-owned items, with in-app chat and calls.",
-        "inLanguage": "en-NG"
-      }
+    <!-- Search engines: this page's one official address, permission to list it, and what the site is.
+         src/seo/seo.ts swaps these for each page; scripts/seo-build.mjs writes them into ready-made pages. -->
+    <link rel="canonical" href="https://frontend.eclatconnect.com/"/>
+    <meta name="robots" content="index, follow, max-image-preview:large"/>
+    <meta name="twitter:title" content="ECLAT CONNECT — LAUTECH & Ogbomoso Local Marketplace"/>
+    <meta name="twitter:description" content="Buy, sell and hire near you. Chat with local sellers and artisans in the app."/>
+    <script type="application/ld+json" id="seo-page-data">
+      [{"@context":"https://schema.org","@type":"Organization","@id":"https://frontend.eclatconnect.com/#organization","name":"ECLAT CONNECT","url":"https://frontend.eclatconnect.com/","logo":"https://frontend.eclatconnect.com/icon-512.png","email":"support@eclatconnect.com","areaServed":[{"@type":"City","name":"Ogbomoso"},{"@type":"CollegeOrUniversity","name":"Ladoke Akintola University of Technology (LAUTECH)"}]},
+       {"@context":"https://schema.org","@type":"WebSite","@id":"https://frontend.eclatconnect.com/#website","name":"ECLAT CONNECT","alternateName":["ECLAT CONNECT Ogbomoso","ECLAT CONNECT LAUTECH"],"url":"https://frontend.eclatconnect.com/","description":"Find local businesses, artisans, services and pre-owned items around LAUTECH and Ogbomoso. Chat with sellers in the app, or post what you need and get quotes.","inLanguage":"en-NG","publisher":{"@id":"https://frontend.eclatconnect.com/#organization"}}]
     </script>
     <link rel="icon" type="image/png" href="/logo-transparent.png?v=20261123b"/>
     <!-- Installable app: home screen icon, full screen, notifications (public/sw.js) -->
@@ -48,6 +48,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--seo-noscript-->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

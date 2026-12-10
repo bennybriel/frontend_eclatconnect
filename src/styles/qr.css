@@ -1,0 +1,71 @@
+/* Scan-to-open QR codes (src/components/QrCode.tsx) */
+.qr-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  border: 1px solid #ece4f1;
+  border-top: 6px solid #4C016A;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+}
+.qr-title {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1E1D1B;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qr-svg {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.qr-hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a4946;
+}
+.qr-url {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: #77736d;
+}
+.qr-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.qr-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid #cfc6d6;
+  border-radius: 999px;
+  background: #fff;
+  color: #4C016A;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.qr-btn.is-primary {
+  border-color: #4C016A;
+  background: #4C016A;
+  color: #fff;
+}
+.qr-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

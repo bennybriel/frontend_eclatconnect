@@ -594,7 +594,8 @@
 }
 
 /* The title's button stretches over the whole card; contact and save sit above it */
-.dx button.dx-card-open {
+.dx .dx-card-open {
+  text-decoration: none;
   display: -webkit-box;
   height: auto;
   padding: 0;
@@ -610,12 +611,13 @@
   -webkit-box-orient: vertical;
 }
 
-.dx button.dx-card-open:hover {
+.dx .dx-card-open:hover {
+  text-decoration: none;
   background: none;
   color: inherit;
 }
 
-.dx button.dx-card-open:focus-visible {
+.dx .dx-card-open:focus-visible {
   outline: none;
 }
 

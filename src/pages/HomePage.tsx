@@ -2,6 +2,7 @@ import { placeOf } from '../utils/areas';
 import { providerCta, roleOf } from '../utils/access';
 import { dedupePublicShops } from '../utils/primaryProvider';
 import { useAuth } from '../context/AuthContext';
+import { handleLinkClick, itemHref } from '../routing';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
@@ -252,9 +253,9 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
      so cards side by side line up whatever each one has to show */
   return (
     <article className={`hx-card${isProfileCard ? ' is-profile' : ''}`}>
-      <button type="button" className="hx-card-open" onClick={() => onOpen?.(item)} aria-label={`View ${item.name}`}>
+      <a className="hx-card-open" href={itemHref(item)} onClick={e => handleLinkClick(e, () => onOpen?.(item))} aria-label={`View ${item.name}`}>
         <div className="hx-card-media">
-          {image ? <img src={image} alt="" loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
+          {image ? <img src={image} alt={item.name || ''} loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
           <span className={`hx-card-kind${isPreowned ? ' is-green' : ''}`}>{kindLabel}</span>
         </div>
         <div className="hx-card-body">
@@ -305,7 +306,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
             </>
           )}
         </div>
-      </button>
+      </a>
 
       {onToggleFavorite && (
         <button
