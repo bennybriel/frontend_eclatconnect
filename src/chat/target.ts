@@ -21,7 +21,7 @@ export function isOwnItem(item: any, userId?: string | null): boolean {
 
 /** Who is on the other side, for the button label: "Chat with the seller" */
 export function chatWho(item: any): string {
-  if (item?.type === 'PROFESSIONAL') return 'artisan';
+  if (item?.type === 'PROFESSIONAL' || item?.type === 'ARTISAN') return 'artisan';
   if (item?.type === 'BUSINESS') return 'business';
   if (isPreownedSale(item)) return 'seller';
   return 'seller';

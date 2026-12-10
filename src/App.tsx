@@ -89,6 +89,10 @@ export const App: React.FC = () => {
   // Favourites state (persisted across sessions for logged-in users)
   const [favoritesList, setFavoritesList] = useState<Favorite[]>([]);
   const [favoritesMap, setFavoritesMap] = useState<Record<string, boolean>>({});
+  /* On sign-in only the saved ids are loaded (GET /me/favorites/ids, small and fast on mobile data);
+     the full list loads when the Saved page opens or after a change */
+  const [favIdsCount, setFavIdsCount] = useState(0);
+  const [favListLoaded, setFavListLoaded] = useState(false);
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
 
   // Admin Data
@@ -142,6 +146,8 @@ export const App: React.FC = () => {
       setUnreadCount(0);
       setFavoritesList([]);
       setFavoritesMap({});
+      setFavIdsCount(0);
+      setFavListLoaded(false);
       return;
     }
 
@@ -151,7 +157,7 @@ export const App: React.FC = () => {
         request<ServiceRequest[]>('/me/requests').catch(() => []),
         request<NotificationItem[]>('/me/notifications').catch(() => []),
         request<RequestResponse[]>('/me/responses').catch(() => []),
-        request<Favorite[]>('/me/favorites').catch(() => []),
+        request<any>('/me/favorites/ids').catch(() => null),
       ]);
 
       if (Array.isArray(provs)) {
@@ -162,19 +168,38 @@ export const App: React.FC = () => {
       setNotifications(notes);
       setUnreadCount(notes.filter(n => !n.read_at).length);
       setResponses(resps);
-      setFavoritesList(favs);
-      const map: Record<string, boolean> = {};
-      favs.forEach(f => {
-        if (f.item_id) map[f.item_id] = true;
-        if (f.listing_id) map[f.listing_id] = true;
-      });
-      setFavoritesMap(map);
+      const ids: string[] | null = Array.isArray(favs)
+        ? favs.map((x: any) => (typeof x === 'string' ? x : x?.item_id || x?.listing_id || x?.id)).filter(Boolean)
+        : Array.isArray(favs?.ids)
+        ? favs.ids
+        : null;
+      if (ids) {
+        const map: Record<string, boolean> = {};
+        ids.forEach(id => (map[id] = true));
+        setFavoritesMap(map);
+        setFavIdsCount(ids.length);
+        setFavListLoaded(false);
+      } else loadFavoritesList();
 
       if (provs && provs.length > 0) {
         request<Listing[]>('/me/listings').then(setMyListings).catch(() => []);
       }
     } catch {}
   };
+
+  const loadFavoritesList = () =>
+    request<Favorite[]>('/me/favorites')
+      .then(list => {
+        setFavoritesList(list);
+        setFavListLoaded(true);
+        const map: Record<string, boolean> = {};
+        list.forEach(f => {
+          if (f.item_id) map[f.item_id] = true;
+          if (f.listing_id) map[f.listing_id] = true;
+        });
+        setFavoritesMap(map);
+      })
+      .catch(() => {});
 
   const handleToggleFavorite = async (item: any) => {
     if (!isAuthenticated) {
@@ -206,15 +231,7 @@ export const App: React.FC = () => {
       showToast(res.message, res.is_favorite ? 'success' : 'info');
 
       // Refresh favourites list
-      request<Favorite[]>('/me/favorites').then(favs => {
-        setFavoritesList(favs);
-        const map: Record<string, boolean> = {};
-        favs.forEach(f => {
-          if (f.item_id) map[f.item_id] = true;
-          if (f.listing_id) map[f.listing_id] = true;
-        });
-        setFavoritesMap(map);
-      }).catch(() => {});
+      loadFavoritesList();
     } catch (err: any) {
       setFavoritesMap(prev => ({ ...prev, [itemId]: currentlyFav }));
       showToast(err.message, 'error');
@@ -236,6 +253,11 @@ export const App: React.FC = () => {
   useEffect(() => {
     refreshUserData();
   }, [isAuthenticated, user?.id]);
+
+  // The Saved page needs the full list (names, photos, prices)
+  useEffect(() => {
+    if (page === 'Favourites' && isAuthenticated && !favListLoaded) loadFavoritesList();
+  }, [page, isAuthenticated, favListLoaded]);
 
   // Load catalog items based on current page
   const loadCatalogData = async (override?: { q?: string; location_id?: string; category_id?: string }) => {
@@ -810,7 +832,7 @@ export const App: React.FC = () => {
             myProviders={myProviders}
             myRequestsCount={myRequests.length}
             unreadCount={unreadCount}
-            favoritesCount={favoritesList.length}
+            favoritesCount={favListLoaded ? favoritesList.length : favIdsCount}
             quotesCount={responses.length}
             locations={locations}
             onNavigate={handleNavigate}

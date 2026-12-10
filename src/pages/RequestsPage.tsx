@@ -28,6 +28,8 @@ import { useAuth } from '../context/AuthContext';
 import './DirectoryPage.css';
 import '../styles/requests.css';
 import { lockScroll } from '../utils/scrollLock';
+import { request } from '../api/client';
+import { shopPath } from '../routing';
 
 interface RequestsPageProps {
   requests: ServiceRequest[];
@@ -672,6 +674,8 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
                 )}
               </div>
 
+              {quotes > 0 && <RepliedBy requestId={req.id} />}
+
               <p className="rq-sheet-private">
                 <Lock size={14} aria-hidden="true" /> The exact address is private. Only the area is shown, and contact
                 details are shared once the customer chooses a provider.
@@ -702,3 +706,52 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
     </div>
   );
 };
+
+/* Who has replied to a public request: shop names only (never prices or messages), each a link to the shop.
+   GET /public/requests/{id}/responses */
+const RepliedBy: React.FC<{ requestId: string }> = ({ requestId }) => {
+  const [who, setWho] = useState<{ id?: string; name: string }[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    request<any>(`/public/requests/${encodeURIComponent(requestId)}/responses`)
+      .then(res => {
+        const rows: any[] = Array.isArray(res) ? res : res?.data || res?.content || res?.items || [];
+        const seen = new Set<string>();
+        const list = rows
+          .map(r => ({ id: r.provider_id || r.provider?.id, name: String(r.provider_name || r.provider?.name || r.business_name || '').trim() }))
+          .filter(r => r.name && !seen.has(r.id || r.name) && seen.add(r.id || r.name));
+        if (live) setWho(list);
+      })
+      .catch(() => live && setWho([]));
+    return () => {
+      live = false;
+    };
+  }, [requestId]);
+  if (!who || who.length === 0) return null;
+  const go = (e: React.MouseEvent, id: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    window.history.pushState(null, '', shopPath(id));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+  return (
+    <div className="rq-replied">
+      <span className="rq-money-label">Replied so far</span>
+      <ul>
+        {who.slice(0, 6).map(w => (
+          <li key={w.id || w.name}>
+            {w.id ? (
+              <a href={shopPath(w.id)} onClick={e => go(e, w.id!)}>
+                {w.name}
+              </a>
+            ) : (
+              w.name
+            )}
+          </li>
+        ))}
+        {who.length > 6 && <li>and {who.length - 6} more</li>}
+      </ul>
+    </div>
+  );
+};
+

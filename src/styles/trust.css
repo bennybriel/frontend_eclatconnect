@@ -1,0 +1,90 @@
+/* Trust checks panel (shop and listing pages) */
+.tc {
+  padding: 18px;
+  border: 1px solid #e9e4ee;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.tc h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #1e1d1b;
+}
+
+.tc h2 svg {
+  color: #4c016a;
+}
+
+.tc-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.tc-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.tc-list .is-done .tc-mark {
+  background: #f3fed6;
+  color: #3f6b00;
+}
+
+.tc-list .is-todo .tc-mark {
+  background: #f2f1f4;
+  color: #77727c;
+}
+
+.tc-list strong {
+  display: block;
+  font-size: 14px;
+  color: #1e1d1b;
+}
+
+.tc-list .is-todo strong {
+  color: #55505a;
+}
+
+.tc-list small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #66616b;
+}
+
+.tc-safe {
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f3fed6;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #2e3d00;
+}
+
+.tc .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

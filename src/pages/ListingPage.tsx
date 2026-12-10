@@ -1,5 +1,6 @@
 import { mapLink, placeOf } from '../utils/areas';
 import { QrButton } from '../components/QrCode';
+import { TrustChecks } from '../components/TrustChecks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Navigation, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { request } from '../api/client';
@@ -363,13 +364,18 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
         </div>
 
         <aside className="sp-side">
-          <div className="sp-safe">
-            <ShieldCheck size={20} aria-hidden="true" />
-            <div>
-              <strong>Deal safely</strong>
-              <p>Chat in ECLAT CONNECT, meet in a public place, check the item before you pay, and never pay a deposit to a stranger.</p>
-            </div>
-          </div>
+          {item.provider_id && (
+            <TrustChecks
+              aboutSeller
+              isArtisan={shop?.type === 'ARTISAN' || shop?.type === 'PROFESSIONAL'}
+              facts={{ verified: Boolean(shop?.verified || item.provider_verified), cac_verified: shop?.cac_verified, cac_number: shop?.cac_number, created_at: shop?.created_at }}
+              rating={(() => {
+                const value = Number(shop?.avg_rating ?? item.provider_rating ?? 0);
+                const count = Number(shop?.review_count ?? item.provider_review_count ?? 0);
+                return value > 0 && count > 0 ? { value, count } : null;
+              })()}
+            />
+          )}
           {!isMine && (
             <button type="button" className="sp-report" onClick={() => onReport(item)}>
               <Flag size={15} aria-hidden="true" /> Report this listing

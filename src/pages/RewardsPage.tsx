@@ -168,6 +168,8 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
         <Streak me={p} onToast={onToast} onDone={refresh} />
       </header>
 
+      <NextReward balance={p.balance} onOpen={k => setTab(k)} />
+
       <div className="rw-row">
         {p.level && (
           <section className="rw-card rw-level" aria-labelledby="rw-level-title">
@@ -273,6 +275,77 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
         Points have no cash value outside ECLAT CONNECT and cannot be sold or transferred. Points from deals that are cancelled, reported or found to be fake are taken back. The team may change how many points each action gives.
       </p>
     </div>
+  );
+};
+
+/* The goal that makes points concrete: the nearest reward, how far away it is, and the quickest ways there */
+const NextReward: React.FC<{ balance: number; onOpen: (tab: Tab) => void }> = ({ balance, onOpen }) => {
+  const [rewards, setRewards] = useState<Reward[] | null>(null);
+  const [ways, setWays] = useState<EarnWay[]>([]);
+  useEffect(() => {
+    let live = true;
+    pointsApi.rewards().then(r => live && setRewards(r)).catch(() => live && setRewards([]));
+    pointsApi.ways().then(w => live && setWays(w)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!rewards || rewards.length === 0) return null;
+
+  const open = rewards.filter(r => r.available !== false && (r.stock == null || r.stock > 0) && r.cost > 0).sort((a, b) => a.cost - b.cost);
+  if (open.length === 0) return null;
+  const affordable = open.filter(r => r.cost <= balance);
+  const now = affordable[affordable.length - 1];
+  const next = open.find(r => r.cost > balance);
+  const best = [...ways].filter(w => w.points > 0).sort((a, b) => b.points - a.points).slice(0, 3);
+  const pct = next ? Math.max(3, Math.min(100, (balance / next.cost) * 100)) : 100;
+
+  return (
+    <section className="rw-card rw-next" aria-labelledby="rw-next-title">
+      <div className="rw-next-goal">
+        <h2 id="rw-next-title">
+          <Gift size={18} aria-hidden="true" /> {now && !next ? 'You can get a reward now' : 'Your next reward'}
+        </h2>
+        {next ? (
+          <>
+            <p className="rw-next-name">
+              <b>{next.title}</b> <span>{cp(next.cost)}</span>
+            </p>
+            <div className="rw-bar" role="progressbar" aria-valuemin={0} aria-valuemax={next.cost} aria-valuenow={balance} aria-label={`Points towards ${next.title}`}>
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <p className="rw-muted">
+              <b>{cp(next.cost - balance)}</b> more to go.{now ? ` You can already get ${now.title}.` : ''}
+            </p>
+          </>
+        ) : (
+          <p className="rw-next-name">
+            <b>{now!.title}</b> <span>{cp(now!.cost)}</span>
+          </p>
+        )}
+        {now && (
+          <button type="button" className="rw-btn rw-btn-lime rw-btn-sm" onClick={() => onOpen('rewards')}>
+            See rewards you can get <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {best.length > 0 && (
+        <div className="rw-next-ways">
+          <h3>Quickest ways to earn</h3>
+          <ul>
+            {best.map(w => (
+              <li key={w.key}>
+                <span>{w.title}</span>
+                <b>+{num(w.points)}</b>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="rw-link" onClick={() => onOpen('earn')}>
+            All ways to earn
+          </button>
+        </div>
+      )}
+    </section>
   );
 };
 

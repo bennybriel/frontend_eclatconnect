@@ -1231,3 +1231,78 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Next reward (the goal that makes points concrete) ---------- */
+.rw-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 20px;
+}
+
+.rw-next-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+}
+
+.rw-next-name b {
+  font-size: 18px;
+  color: #1e1d1b;
+}
+
+.rw-next-name span {
+  font-weight: 800;
+  color: #4c016a;
+}
+
+.rw-next-goal .rw-btn {
+  margin-top: 10px;
+}
+
+.rw-next-ways {
+  padding-left: 22px;
+  border-left: 1px solid #ece8f0;
+}
+
+.rw-next-ways h3 {
+  margin: 2px 0 10px;
+  font-size: 14px;
+  color: #55505a;
+}
+
+.rw-next-ways ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rw-next-ways li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.rw-next-ways li b {
+  flex-shrink: 0;
+  color: #3f6b00;
+}
+
+@media (max-width: 760px) {
+  .rw-next {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .rw-next-ways {
+    padding: 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid #ece8f0;
+  }
+}

@@ -1,6 +1,6 @@
 import { placeOf } from '../utils/areas';
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Search, Send, ShoppingBag, Star, Tag, Wrench } from 'lucide-react';
+import { CheckCircle2, Hourglass, PartyPopper, XCircle, Lock, MapPin, MessageSquareQuote, Plus, Search, Send, ShoppingBag, Star, Tag, Wrench } from 'lucide-react';
 import { ServiceRequest, AvailabilityStatus } from '../types';
 import { request } from '../api/client';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
@@ -27,18 +27,36 @@ type Filter = 'all' | 'open' | 'closed';
 export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefresh, onNavigate, onToast }) => {
   const [filter, setFilter] = useState<Filter>('all');
   const [closing, setClosing] = useState<ServiceRequest | null>(null);
+  /** found: "Found it" (POST /requests/{id}/fulfill); close: just close it */
+  const [mode, setMode] = useState<'found' | 'close'>('close');
   const [busy, setBusy] = useState(false);
 
   const handleMarkFulfilled = async (requestId: string) => {
     try {
-      await request(`/requests/${requestId}/close`, 'PATCH');
-      onToast('Request marked as fulfilled! Check your quotes to rate and review the vendor who helped you.', 'success');
+      await request(`/requests/${requestId}/fulfill`, 'POST').catch((err: any) => {
+        // Older servers only know "close"
+        if (err?.status === 404 || err?.status === 405) return request(`/requests/${requestId}/close`, 'PATCH');
+        throw err;
+      });
+      onToast('Great, you found it. Please review the provider who helped you.', 'success');
       onRefresh();
       onNavigate('Responses');
     } catch (err: any) {
       onToast(err.message, 'error');
     }
   };
+
+  const handleClose = async (requestId: string) => {
+    try {
+      await request(`/requests/${requestId}/close`, 'PATCH');
+      onToast('Closed. Providers can no longer send quotes.', 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(err.message, 'error');
+    }
+  };
+
+  const isFound = (r: ServiceRequest) => ['FULFILLED', 'FOUND', 'COMPLETED'].includes(String(r.status || '').toUpperCase());
 
   const handleUpdateAvailability = async (requestId: string, newStatus: AvailabilityStatus) => {
     try {
@@ -62,7 +80,8 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
   const confirmClose = async () => {
     if (!closing) return;
     setBusy(true);
-    await handleMarkFulfilled(closing.id);
+    if (mode === 'found' && closing.request_type !== 'PREOWNED_SALE') await handleMarkFulfilled(closing.id);
+    else await handleClose(closing.id);
     setBusy(false);
     setClosing(null);
   };
@@ -133,7 +152,7 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
                   <span className={`ap-tag${isSale ? ' is-sale' : ''}`}>
                     {type.icon} {type.label}
                   </span>
-                  <span className={`ap-status ${isOpen ? 'is-open' : 'is-closed'}`}>{isOpen ? 'Open' : 'Closed'}</span>
+                  <span className={`ap-status ${isOpen ? 'is-open' : isFound(req) ? 'is-found' : 'is-closed'}`}>{isOpen ? 'Open' : isFound(req) ? 'Found' : 'Closed'}</span>
                   {isSale && (
                     <AvailabilityBadge
                       status={req.availability_status || 'AVAILABLE'}
@@ -195,9 +214,20 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
                     </button>
                   )}
                   {isOpen ? (
-                    <button type="button" className="ap-btn ap-btn-outline" onClick={() => setClosing(req)}>
-                      <CheckCircle2 size={16} aria-hidden="true" /> {isSale ? 'Close listing' : 'Mark as done'}
-                    </button>
+                    isSale ? (
+                      <button type="button" className="ap-btn ap-btn-outline" onClick={() => { setMode('close'); setClosing(req); }}>
+                        <CheckCircle2 size={16} aria-hidden="true" /> Close listing
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="ap-btn ap-btn-royal" onClick={() => { setMode('found'); setClosing(req); }}>
+                          <PartyPopper size={16} aria-hidden="true" /> Found it
+                        </button>
+                        <button type="button" className="ap-btn ap-btn-outline" onClick={() => { setMode('close'); setClosing(req); }}>
+                          <XCircle size={16} aria-hidden="true" /> Close
+                        </button>
+                      </>
+                    )
                   ) : (
                     !isSale && (
                       <button type="button" className="ap-btn ap-btn-outline" onClick={() => onNavigate('Responses')}>
@@ -214,13 +244,15 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({ requests, onRefr
 
       {closing && (
         <ApConfirm
-          title={closing.request_type === 'PREOWNED_SALE' ? 'Close this listing?' : 'Mark this request as done?'}
+          title={closing.request_type === 'PREOWNED_SALE' ? 'Close this listing?' : mode === 'found' ? 'Did you find what you needed?' : 'Close this request?'}
           text={
             closing.request_type === 'PREOWNED_SALE'
               ? `"${closing.title}" will close and buyers will no longer see it.`
-              : `"${closing.title}" will close and providers can no longer send quotes. You can then review the provider who helped you.`
+              : mode === 'found'
+              ? `"${closing.title}" will be marked as found and closed. You can then review the provider who helped you.`
+              : `"${closing.title}" will close and providers can no longer send quotes. Use this if you no longer need it or found it elsewhere.`
           }
-          confirmLabel={closing.request_type === 'PREOWNED_SALE' ? 'Close listing' : 'Yes, mark as done'}
+          confirmLabel={closing.request_type === 'PREOWNED_SALE' ? 'Close listing' : mode === 'found' ? 'Yes, I found it' : 'Close request'}
           busy={busy}
           onConfirm={confirmClose}
           onCancel={() => setClosing(null)}
