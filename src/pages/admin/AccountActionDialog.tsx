@@ -15,7 +15,13 @@ export type AccountAction = 'suspend' | 'unsuspend' | 'delete';
 /** Suspended by either field the server may send */
 export const isSuspended = (u: User): boolean => {
   const x = u as any;
-  return x.suspended === true || String(x.status || x.account_status || '').toUpperCase() === 'SUSPENDED';
+  return x.suspended === true || x.is_suspended === true || Boolean(x.suspended_at) || String(x.status || x.account_status || '').toUpperCase() === 'SUSPENDED';
+};
+
+/* Delete is a soft delete on the server: the account may still come back in GET /admin/users */
+export const isDeleted = (u: User): boolean => {
+  const x = u as any;
+  return x.deleted === true || x.is_deleted === true || Boolean(x.deleted_at) || String(x.status || x.account_status || '').toUpperCase() === 'DELETED';
 };
 
 const REASONS: Record<'suspend' | 'delete', string[]> = {

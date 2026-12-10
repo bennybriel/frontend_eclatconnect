@@ -1,6 +1,7 @@
 import { mapLink, placeOf } from '../utils/areas';
 import { registrationLabel, splitRegistration } from '../utils/registration';
 import { QrButton } from '../components/QrCode';
+import { TrustChecks } from '../components/TrustChecks';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Navigation, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
 import { request } from '../api/client';
@@ -157,7 +158,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
     );
   }
 
-  const isArtisan = shop.type === 'PROFESSIONAL';
+  const isArtisan = shop.type === 'PROFESSIONAL' || shop.type === 'ARTISAN';
   // Phones: a short label, so the chat button keeps room beside Call
   const narrow = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches;
   const isMine = !!user && (shop.owner_id === user.id || shop.user_id === user.id);
@@ -364,13 +365,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
         </div>
 
         <aside className="sp-side">
-          <div className="sp-safe">
-            <ShieldCheck size={20} aria-hidden="true" />
-            <div>
-              <strong>Deal safely</strong>
-              <p>Keep the whole deal in your ECLAT CONNECT chat, meet in a public place, and never pay a deposit before you see the item or the work.</p>
-            </div>
-          </div>
+          <TrustChecks facts={shop} rating={avg} isArtisan={isArtisan} />
           {!isMine && (
             <button type="button" className="sp-report" onClick={() => onReport(shop)}>
               <Flag size={15} aria-hidden="true" /> Report this {isArtisan ? 'artisan' : 'shop'}

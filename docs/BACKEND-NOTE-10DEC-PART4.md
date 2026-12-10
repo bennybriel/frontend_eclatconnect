@@ -1,6 +1,6 @@
-# ECLAT CONNECT: Backend work, part 4 (Google search and link previews)
+# ECLAT CONNECT: Backend work, part 4 (Google search, link previews, and the parts 2 and 3 check)
 
-Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3 and holds only new items about search engines (SEO). Nothing here repeats them.
+Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11).
 
 The frontend side is done and ready: every public page now has its own title, description, official address and structured data; listing cards are real links Google can follow; `robots.txt` and `sitemap.xml` exist; and the frontend's nginx serves a ready-made page with the right preview tags for every section, shop and listing. All paths are under `/api` unless they start with `/sitemap.xml` or `/listing`.
 
@@ -18,6 +18,13 @@ Thank you for your time on these.
 | 6 | `updated_at` on public listings and providers | Normal | 7 |
 | 7 | Smaller photos for cards and previews | Normal | 8 |
 | 8 | Decide the main domain | Team decision | 9 |
+| 9 | Artisans are still saved as businesses (part 2, item 1) | Urgent | 11.2 |
+| 10 | Invite list for normal users (part 2, item 5) | High | 11.2 |
+| 11 | Let admins read the chat of a deal under review (part 3, item 6) | Urgent | 11.3 |
+| 12 | Answer 404, not 500, for addresses that do not exist | Normal | 11.4 |
+| 13 | Show suspended and deleted state in `GET /admin/users` | Normal | 11.4 |
+| 14 | Describe request and response bodies in the API docs | Normal | 11.4 |
+| 15 | Confirm the items the docs cannot show | High | 11.5 |
 
 ## Part 2. Permanent redirects for the other domains
 
@@ -89,3 +96,40 @@ Until a decision is made, nothing changes.
 - Listing cards are links (`/shop/{id}`, `/listing/{id}`), so Google can find every shop and listing.
 - `robots.txt`, `sitemap.xml`, and a ready-made page per section, shop and listing, refreshed on every release.
 - nginx: the security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) now reach every page; before, nginx dropped them wherever a cache rule was set. This covers part of backend note part 3, item 4.
+
+## Part 11. Parts 2 and 3: what the API shows now
+
+Checked on 10 December at 22:03 against the API docs and the live public data. Thank you for the work on these.
+
+### 11.1 Done and connected
+
+- **Suspend, reinstate and delete** (part 3, item 1): `POST /admin/users/{id}/suspend`, `POST /admin/users/{id}/unsuspend` and `DELETE /admin/users/{id}` are in the docs. The app already sends `{ reason, note }` to exactly these, so the admin buttons now work with no app change.
+- **Alerts for offers and news** (`GET` and `PATCH /push/preferences`) and **renewed alert subscriptions** (`POST /push/resubscribe`): the app already uses both.
+- **Skill categories for artisans** (part 2, item 7): `/public/categories` has 7 with `target_type: ARTISAN`.
+- **Site security headers** (part 3, item 4): now sent by the frontend's nginx on every page (live since 10 December, 14:45).
+
+### 11.2 Still open from part 2
+
+- **Item 1, artisans saved as businesses.** `GET /public/providers?type=ARTISAN` returns 0; all 9 public pages are `BUSINESS`. Please run the one-off fix in part 2, section 2.1.
+- **Item 5, invite list for normal users.** No endpoint for it in the docs (`/ambassador/referrals` is for ambassadors only). Needed: `GET /points/referrals` (or `/me/referrals`) returning the same privacy-masked list (first name and initial, date joined, points earned) for any signed-in user.
+
+### 11.3 Still open from part 3
+
+- **Item 6, chat reading for deal checks.** `GET /admin/conversations/{id}/messages` answers only for **reported** chats (403 otherwise). A deal check is not a report, so the "Read the chat and check" button cannot show the chat. Please also allow it when the conversation has a deal check in `REVIEW` (keep the audit log entry).
+
+### 11.4 New small items
+
+- **404, not 500.** Addresses that do not exist answer 500 "An unexpected server error occurred", for example `GET /public/zz-does-not-exist` and `GET /public/listings/{id}`. They should answer 404, so the app can say "not found" instead of "server error".
+- **Suspended and deleted state in `GET /admin/users`.** The docs do not say which field shows it. The app reads `suspended`, `is_suspended`, `suspended_at` or `status: "SUSPENDED"`, and hides `deleted_at`, `is_deleted` or `status: "DELETED"`. Please tell us which one the server uses.
+- **Bodies in the API docs.** Almost every request and response body is described as a plain `object`, so the docs cannot show what a call expects. Please add the fields for at least: `PATCH /admin/users/{id}/roles`, `POST` and `PUT /providers`, `POST /conversations/{id}/deal/confirm`, `POST /calls` and `GET /calls/{id}`, the suspend and delete calls, and `GET /points/me`. The docs now need a sign-in (a download without one saves only the 401 error), so please send the JSON file to the frontend after each change.
+
+### 11.5 Please confirm (the docs cannot show these)
+
+1. Part 2, items 2 to 4: unknown provider `type` now refused with 400; `type` accepted on `PUT /providers/{id}`; the role-change body `{ "roles": ["ARTISAN"] }` and the provider type switching with the role.
+2. Part 3, item 2: a phone alert that rings for an incoming call when the app is closed.
+3. Part 3, item 3: the calls section mentions "TURN credentials". The app reads `ice_servers` from the call (`POST /calls` and `GET /calls/{id}`). Please confirm they are returned there and include a `turn:` server with a username and credential.
+4. Part 3, item 5: phone alerts and emails for deals, Connect Points and deal checks.
+5. Part 3, item 6: `device_id` and the photo dates from the deal proof are saved and used in the risk score.
+
+The testers will confirm items 2 to 5 on real phones (retests RT-22, RT-23, RT-27 and RT-28 in the 10 December report).
+

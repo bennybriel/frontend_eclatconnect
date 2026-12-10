@@ -24,7 +24,7 @@ import {
 import { Provider, User, Role } from '../../types';
 import { AdminPersonDetails, shopsOf } from './AdminPersonDetails';
 import { ManageAccessDialog } from './ManageAccessDialog';
-import { AccountAction, AccountActionDialog, isSuspended } from './AccountActionDialog';
+import { AccountAction, AccountActionDialog, isDeleted, isSuspended } from './AccountActionDialog';
 import { useAuth } from '../../context/AuthContext';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
@@ -76,7 +76,9 @@ const nicePhone = (raw: string) => {
 
 const time = (u: User) => (u.created_at ? new Date(u.created_at).getTime() || 0 : 0);
 
-export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
+export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: allUsers, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
+  // Deleted accounts (soft delete on the server) are left out of the list
+  const users = useMemo(() => allUsers.filter(u => !isDeleted(u)), [allUsers]);
   const [personId, setPersonId] = useState<string | null>(null);
   const [manageId, setManageId] = useState<string | null>(null);
   const person = personId ? users.find(u => u.id === personId) || null : null;
