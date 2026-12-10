@@ -49,16 +49,7 @@ html {
 }
 
 /* --- Tab bar --- */
-/* iPhone: frosted, see-through bar like the system apps */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .plat-ios .mobile-bottom-nav {
-    background: rgba(255, 255, 255, 0.82);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-    border-top: 0.5px solid rgba(30, 29, 27, 0.16);
-    box-shadow: none;
-  }
-}
+/* Both phones keep the app's own solid white bar (a see-through bar let the purple pages tint it) */
 /* Android: the active tab gets a Material pill behind its icon */
 .plat-android .mobile-bottom-nav button.bottom-nav-item:not(.center-post-btn) > svg {
   border-radius: 999px;
@@ -68,6 +59,29 @@ html {
 }
 .plat-android .mobile-bottom-nav button.bottom-nav-item.active:not(.center-post-btn) > svg {
   background: rgba(76, 1, 106, 0.12);
+}
+
+/* --- Room for the phone's status bar (clock, signal, battery) ---
+   An app opened from the iPhone home screen can be drawn under the status bar. Every top bar and
+   side menu moves down by exactly the status bar's height. On computers, Android and Safari tabs
+   that height is 0, so nothing changes there. */
+html .nv {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html .vd-top {
+  height: calc(72px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@media (max-width: 900px) {
+  html .vd-top {
+    height: calc(64px + env(safe-area-inset-top, 0px));
+  }
+}
+html .vd-side {
+  padding-top: calc(22px + env(safe-area-inset-top, 0px));
+}
+html .mobile-drawer-header {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
 }
 
 /* --- Pull to refresh (installed app) --- */
