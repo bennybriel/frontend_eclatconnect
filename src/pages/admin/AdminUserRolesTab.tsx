@@ -1,9 +1,30 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Hourglass, Mail, Phone, RefreshCw, Search, UserCheck, Users } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownUp,
+  Briefcase,
+  CheckCircle2,
+  Crown,
+  Hourglass,
+  KeyRound,
+  Mail,
+  Phone,
+  RefreshCw,
+  Search,
+  ShoppingBag,
+  UserCheck,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { Provider, User, Role } from '../../types';
 import { AdminPersonDetails, shopsOf } from './AdminPersonDetails';
+import { ManageAccessDialog } from './ManageAccessDialog';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
+import { isAdminRoleName, mainRole, roleLabel, rolesDisagree, listedRoles } from '../../utils/userRoles';
+
+/* Users and access: everyone with an account. Tiles count each kind of account and filter the
+   list; each person opens "Manage access" (role, activation, contact) or their full record. */
 
 interface AdminUserRolesTabProps {
   users: User[];
@@ -18,27 +39,38 @@ interface AdminUserRolesTabProps {
   onOpenShop?: (providerId: string) => void;
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  CUSTOMER: 'Customer',
-  VENDOR: 'Vendor',
-  ARTISAN: 'Professional',
-  ADMIN: 'Admin',
-  ADMINISTRATOR: 'Admin',
-  SUPER_ADMIN: 'Super admin',
+type Group = 'ALL' | 'CUSTOMER' | 'VENDOR' | 'ARTISAN' | 'ADMIN' | 'INACTIVE';
+type Sort = 'NEWEST' | 'OLDEST' | 'NAME';
+
+const groupOf = (u: User): Exclude<Group, 'ALL' | 'INACTIVE'> => {
+  const r = mainRole(u);
+  if (isAdminRoleName(r)) return 'ADMIN';
+  if (r === 'VENDOR') return 'VENDOR';
+  if (r === 'ARTISAN') return 'ARTISAN';
+  return 'CUSTOMER';
 };
 
-const roleOf = (u: User) => String(u.role || ((u as any).roles && (u as any).roles[0]?.name) || 'CUSTOMER').toUpperCase();
+const TILES: { key: Group; label: string; icon: React.ComponentType<any> }[] = [
+  { key: 'ALL', label: 'Everyone', icon: Users },
+  { key: 'CUSTOMER', label: 'Customers', icon: ShoppingBag },
+  { key: 'VENDOR', label: 'Businesses', icon: Briefcase },
+  { key: 'ARTISAN', label: 'Professionals', icon: Wrench },
+  { key: 'ADMIN', label: 'Admins', icon: Crown },
+  { key: 'INACTIVE', label: 'Not activated', icon: Hourglass },
+];
+
+const time = (u: User) => (u.created_at ? new Date(u.created_at).getTime() || 0 : 0);
 
 export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
-  // Clicking a person opens their full record
   const [personId, setPersonId] = useState<string | null>(null);
+  const [manageId, setManageId] = useState<string | null>(null);
   const person = personId ? users.find(u => u.id === personId) || null : null;
+  const managed = manageId ? users.find(u => u.id === manageId) || null : null;
   const [localSearch, setLocalSearch] = useState('');
   const searchTerm = query ?? localSearch;
   const setSearch = onQuery ?? setLocalSearch;
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [assigningUserId, setAssigningUserId] = useState<string | null>(null);
-  const [pendingRole, setPendingRole] = useState<{ user: User; role: Role } | null>(null);
+  const [group, setGroup] = useState<Group>('ALL');
+  const [sort, setSort] = useState<Sort>('NEWEST');
   const [limit, setLimit] = useState(50);
   // Activating by hand: only after the admin has phoned the person and confirmed they signed up
   const [toActivate, setToActivate] = useState<User | null>(null);
@@ -54,113 +86,127 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
     }
   };
 
-  const handleRoleChange = async (userId: string, newRoleId: string) => {
-    if (!newRoleId) return;
-    setAssigningUserId(userId);
-    try {
-      await request(`/admin/users/${userId}/roles`, 'PATCH', {
-        roles: [newRoleId],
-        role_id: newRoleId,
-      });
-      onToast('User role updated successfully', 'success');
-      onRefresh();
-    } catch (err: any) {
-      onToast(err.message || 'Failed to update role', 'error');
-    } finally {
-      setAssigningUserId(null);
-    }
-  };
+  const counts = useMemo(() => {
+    const c: Record<Group, number> = { ALL: users.length, CUSTOMER: 0, VENDOR: 0, ARTISAN: 0, ADMIN: 0, INACTIVE: 0 };
+    users.forEach(u => {
+      c[groupOf(u)] += 1;
+      if (u.activated === false) c.INACTIVE += 1;
+    });
+    return c;
+  }, [users]);
 
-  const q = searchTerm.toLowerCase();
-  const filteredUsers = users.filter(u => {
-    const r = roleOf(u);
-    if (roleFilter !== 'ALL' && (ROLE_LABEL[r] || r) !== roleFilter) return false;
-    return (
-      (u.name || '').toLowerCase().includes(q) ||
-      (u.email || '').toLowerCase().includes(q) ||
-      (u.phone && u.phone.includes(searchTerm)) ||
-      r.toLowerCase().includes(q)
+  const mismatched = useMemo(() => users.filter(u => rolesDisagree(u)).length, [users]);
+
+  const shown = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const list = users.filter(u => {
+      if (group === 'INACTIVE' && u.activated !== false) return false;
+      if (group !== 'ALL' && group !== 'INACTIVE' && groupOf(u) !== group) return false;
+      if (!q) return true;
+      return (
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')) ||
+        roleLabel(mainRole(u)).toLowerCase().includes(q)
+      );
+    });
+    return list.sort((a, b) =>
+      sort === 'NAME' ? (a.name || a.email || '').localeCompare(b.name || b.email || '') : sort === 'OLDEST' ? time(a) - time(b) : time(b) - time(a)
     );
-  });
-
-  const roleCounts = users.reduce<Record<string, number>>((acc, u) => {
-    const l = ROLE_LABEL[roleOf(u)] || roleOf(u);
-    acc[l] = (acc[l] || 0) + 1;
-    return acc;
-  }, {});
-  const awaiting = users.filter(u => u.activated === false).length;
+  }, [users, group, sort, searchTerm]);
 
   return (
     <div className="adm-stack">
-      <div className="adm-toolbar">
-        <div className="vd-seg" role="tablist" aria-label="Role">
-          <button type="button" role="tab" aria-selected={roleFilter === 'ALL'} className={roleFilter === 'ALL' ? 'is-on' : ''} onClick={() => { setRoleFilter('ALL'); setLimit(50); }}>
-            All <span>{users.length}</span>
+      <div className="adm-ur-tiles" role="tablist" aria-label="Kind of account">
+        {TILES.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={group === key}
+            className={`adm-ur-tile is-${key.toLowerCase()}${group === key ? ' is-on' : ''}`}
+            onClick={() => {
+              setGroup(key);
+              setLimit(50);
+            }}
+          >
+            <span className="adm-ur-tile-icon" aria-hidden="true">
+              <Icon size={17} />
+            </span>
+            <strong>{counts[key]}</strong>
+            <span>{label}</span>
           </button>
-          {Object.entries(roleCounts).map(([l, n]) => (
-            <button key={l} type="button" role="tab" aria-selected={roleFilter === l} className={roleFilter === l ? 'is-on' : ''} onClick={() => { setRoleFilter(l); setLimit(50); }}>
-              {l} <span>{n}</span>
-            </button>
-          ))}
-        </div>
+        ))}
+      </div>
+
+      <div className="adm-toolbar">
+        <AdmSearch value={searchTerm} onChange={setSearch} placeholder="Search name, email, phone or role" icon={<Search size={16} aria-hidden="true" />} />
         <div className="adm-toolbar-right">
-          <AdmSearch value={searchTerm} onChange={setSearch} placeholder="Search name, email, phone or role" icon={<Search size={16} aria-hidden="true" />} />
+          <label className="adm-ur-sort">
+            <ArrowDownUp size={15} aria-hidden="true" />
+            <span className="vd-sr">Sort</span>
+            <select value={sort} onChange={e => setSort(e.target.value as Sort)}>
+              <option value="NEWEST">Newest first</option>
+              <option value="OLDEST">Oldest first</option>
+              <option value="NAME">Name A to Z</option>
+            </select>
+          </label>
           <button type="button" className="vd-btn vd-btn-outline" onClick={onRefresh}>
             <RefreshCw size={15} aria-hidden="true" /> Refresh
           </button>
         </div>
       </div>
 
-      {awaiting > 0 && (
-        <p className="adm-note">
-          <Hourglass size={15} aria-hidden="true" /> {awaiting} {awaiting === 1 ? 'person has' : 'people have'} not activated their email yet.
+      {mismatched > 0 && (
+        <p className="adm-note adm-ur-warn">
+          <AlertTriangle size={15} aria-hidden="true" /> {mismatched} {mismatched === 1 ? 'account shows' : 'accounts show'} two different roles on the server.
+          They are marked below; tap Manage to set one role.
         </p>
       )}
 
-      {filteredUsers.length === 0 ? (
+      {shown.length === 0 ? (
         <section className="vd-card adm-soon">
           <span className="vd-empty-icon" aria-hidden="true">
             <Users size={28} />
           </span>
-          <h2>No users found</h2>
-          <p>{searchTerm ? `Nobody matches “${searchTerm}”.` : 'Try another filter.'}</p>
+          <h2>No one here</h2>
+          <p>{searchTerm ? `Nobody matches “${searchTerm}”.` : 'No accounts of this kind yet.'}</p>
         </section>
       ) : (
         <div className="vd-card adm-table-card">
-          <table className="adm-table">
+          <table className="adm-table adm-ur-table">
             <thead>
               <tr>
                 <th scope="col">Person</th>
-                <th scope="col">Contact</th>
                 <th scope="col">Role</th>
-                <th scope="col">Email activation</th>
-                <th scope="col">Change role</th>
+                <th scope="col">Account</th>
+                <th scope="col">
+                  <span className="vd-sr">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.slice(0, limit).map(u => {
-                const r = roleOf(u);
+              {shown.slice(0, limit).map(u => {
+                const r = mainRole(u);
+                const pages = shopsOf(u, providers).length;
+                const split = rolesDisagree(u);
                 return (
                   <tr key={u.id}>
                     <td data-label="Person">
                       <button type="button" className="adm-person adm-person-open" onClick={() => setPersonId(u.id)} aria-label={`Open ${u.name || u.email}'s full details`}>
                         <span className="adm-person-avatar" aria-hidden="true">
-                          {(u.name || '?').trim().charAt(0).toUpperCase()}
+                          {(u.name || u.email || '?').trim().charAt(0).toUpperCase()}
                         </span>
                         <div>
-                          <strong>{u.name}</strong>
+                          <strong>{u.name || u.email}</strong>
                           <span>
                             {u.created_at ? `Joined ${shortDate(u.created_at)}` : `ID ${u.id.slice(0, 8)}`}
-                            {(() => {
-                              const n = shopsOf(u, providers).length;
-                              return n ? ` · ${n} ${n === 1 ? 'page' : 'pages'}` : '';
-                            })()}
+                            {pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}
                           </span>
                           <span className="adm-person-more">See full details</span>
                         </div>
                       </button>
-                    </td>
-                    <td data-label="Contact">
+                      <div className="adm-ur-contacts">
                       <a href={`mailto:${u.email}`} className="adm-contact">
                         <Mail size={13} aria-hidden="true" /> {u.email}
                       </a>
@@ -169,57 +215,46 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                           <Phone size={13} aria-hidden="true" /> {u.phone}
                         </a>
                       )}
+                      </div>
                     </td>
                     <td data-label="Role">
-                      <span className={`adm-role is-${r.toLowerCase()}`}>{ROLE_LABEL[r] || r}</span>
-                    </td>
-                    <td data-label="Email activation">
-                      {u.activated === false ? (
-                        <div className="adm-activate">
-                          <span className="adm-pill is-pending">
-                            <Hourglass size={12} aria-hidden="true" /> Not activated
-                          </span>
-                          <button type="button" className="vd-btn vd-btn-outline adm-activate-btn" onClick={() => setToActivate(u)}>
-                            <UserCheck size={14} aria-hidden="true" /> Activate
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="adm-pill is-approved">
-                          <CheckCircle2 size={12} aria-hidden="true" /> Activated
+                      <span className={`adm-role is-${r.toLowerCase()}`}>{roleLabel(r)}</span>
+                      {split && (
+                        <span className="adm-ur-split" title={`Old role field: ${roleLabel(u.role)}. Role list: ${listedRoles(u).map(roleLabel).join(', ')}.`}>
+                          <AlertTriangle size={12} aria-hidden="true" /> Two roles saved
                         </span>
                       )}
                     </td>
-                    <td data-label="Change role">
-                      <select
-                        className="adm-select"
-                        disabled={assigningUserId === u.id}
-                        defaultValue=""
-                        aria-label={`Change role for ${u.name}`}
-                        onChange={e => {
-                          const role = roles.find(item => item.id === e.target.value);
-                          if (role) {
-                            setPendingRole({ user: u, role });
-                          }
-                          e.target.value = '';
-                        }}
-                      >
-                        <option value="">{assigningUserId === u.id ? 'Saving…' : `Current: ${ROLE_LABEL[r] || r} — change…`}</option>
-                        {roles.map(role => (
-                          <option key={role.id} value={role.id}>
-                            {role.name} {role.user_category ? `(${role.user_category})` : ''}
-                          </option>
-                        ))}
-                      </select>
+                    <td data-label="Account">
+                      {u.activated === false ? (
+                        <span className="adm-pill is-pending">
+                          <Hourglass size={12} aria-hidden="true" /> Not activated
+                        </span>
+                      ) : (
+                        <span className="adm-pill is-approved">
+                          <CheckCircle2 size={12} aria-hidden="true" /> Active
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Actions" className="adm-ur-actions">
+                      <button type="button" className="vd-btn vd-btn-royal adm-ur-manage" onClick={() => setManageId(u.id)}>
+                        <KeyRound size={15} aria-hidden="true" /> Manage
+                      </button>
+                      {u.activated === false && (
+                        <button type="button" className="vd-btn vd-btn-outline adm-activate-btn" onClick={() => setToActivate(u)}>
+                          <UserCheck size={14} aria-hidden="true" /> Activate
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {filteredUsers.length > limit && (
+          {shown.length > limit && (
             <div style={{ padding: '10px 6px 6px' }}>
               <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={() => setLimit(l => l + 50)}>
-                Show more ({filteredUsers.length - limit} left)
+                Show more ({shown.length - limit} left)
               </button>
             </div>
           )}
@@ -237,27 +272,28 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
         />
       )}
 
-      {pendingRole && (
-        <ConfirmDialog
-          title={`Change ${pendingRole.user.name}'s role?`}
-          text={
-            /ADMIN/i.test(`${pendingRole.role.name} ${pendingRole.role.user_category || ''}`)
-              ? `You are about to grant "${pendingRole.role.name}" (${pendingRole.role.user_category || 'Admin'}) privileges to ${pendingRole.user.email}. Administrative roles can approve providers, read reported chats, and manage users.`
-              : `This will change ${pendingRole.user.name}'s role from ${ROLE_LABEL[roleOf(pendingRole.user)] || roleOf(pendingRole.user)} to ${pendingRole.role.name}.`
-          }
-          confirmLabel={`Assign ${pendingRole.role.name}`}
-          tone={/ADMIN/i.test(`${pendingRole.role.name} ${pendingRole.role.user_category || ''}`) ? 'danger' : 'royal'}
-          onConfirm={async () => {
-            await handleRoleChange(pendingRole.user.id, pendingRole.role.id);
-            setPendingRole(null);
+      {managed && (
+        <ManageAccessDialog
+          user={managed}
+          roles={roles}
+          pages={shopsOf(managed, providers).length}
+          onClose={() => setManageId(null)}
+          onChanged={onRefresh}
+          onActivate={() => {
+            setManageId(null);
+            setToActivate(managed);
           }}
-          onCancel={() => setPendingRole(null)}
+          onOpenDetails={() => {
+            setManageId(null);
+            setPersonId(managed.id);
+          }}
         />
       )}
+
       {person && (
         <AdminPersonDetails
           user={person}
-          roleLabel={ROLE_LABEL[roleOf(person)] || roleOf(person)}
+          roleLabel={roleLabel(mainRole(person))}
           providers={providers}
           onClose={() => setPersonId(null)}
           onOpenShop={
