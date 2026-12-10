@@ -79,9 +79,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Admin by either role store (old `role` field or the newer `roles` list); Super admin counts too
   const isAdmin = user ? roleNamesOf(user).some(r => ['ADMIN', 'ADMINISTRATOR', 'SUPER_ADMIN'].includes(r)) : false;
-  const isVendor = user ? ['VENDOR', 'ARTISAN'].includes(user.role) : false;
-  const isArtisan = user ? user.role === 'ARTISAN' : false;
-  const isCustomer = user ? user.role === 'CUSTOMER' : false;
+  // Business or artisan by either role store, so a role an admin just changed shows the right dashboard
+  const names = user ? roleNamesOf(user) : [];
+  const isArtisan = names.includes('ARTISAN');
+  const isVendor = isArtisan || names.includes('VENDOR');
+  const isCustomer = Boolean(user) && !isAdmin && !isVendor;
 
   return (
     <AuthContext.Provider

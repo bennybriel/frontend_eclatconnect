@@ -1,3 +1,4 @@
+import { roleNamesOf } from '../utils/userRoles';
 import { addressToSave, keptLocationId, placeOf } from '../utils/areas';
 import React, { useState, useEffect } from 'react';
 import {
@@ -183,7 +184,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
   // Primary Provider
   const primaryProvider = myProviders[0] || null;
-  const isArtisan = primaryProvider?.type === 'PROFESSIONAL';
+  // An artisan's dashboard is about skills and services, a vendor's about products. The person's
+  // role decides (an admin may have changed it); the page's own type only when the role does not say.
+  const roleNames = roleNamesOf(user);
+  const isArtisan = roleNames.includes('ARTISAN') ? true : roleNames.includes('VENDOR') ? false : primaryProvider?.type === 'PROFESSIONAL';
   const isApproved = primaryProvider?.status === 'APPROVED' && primaryProvider?.active !== false;
 
   // Plain-language explanation of where the provider's application stands
@@ -229,7 +233,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           title: 'Your profile is being reviewed',
           badge: 'Under review',
           text:
-            user?.role === 'ARTISAN'
+            isArtisan
               ? 'We check every artisan before they go live and will email you when you are approved. Then you can add services and past work, and customers can find you.'
               : 'We check every shop before it goes live and will email you when you are approved. Then you can add products, and customers can find you.',
         };
@@ -267,7 +271,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Profile Settings Form State
-  const [profileName, setProfileName] = useState(primaryProvider?.name || (primaryProvider?.type === 'PROFESSIONAL' || user?.role === 'ARTISAN' ? user?.name || '' : ''));
+  const [profileName, setProfileName] = useState(primaryProvider?.name || (isArtisan ? user?.name || '' : ''));
   const [profileDescription, setProfileDescription] = useState(isFillerDescription(primaryProvider?.description) ? '' : primaryProvider?.description || '');
   const [profilePhone, setProfilePhone] = useState(primaryProvider?.phone || user?.phone || '');
   const [profileWhatsapp, setProfileWhatsapp] = useState(primaryProvider?.whatsapp || primaryProvider?.phone || user?.phone || '');
@@ -326,10 +330,10 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
   // Onboarding: what is still needed before review, and the deadline
   const draft = needsCompletion(primaryProvider, user);
-  const required = primaryProvider ? requiredItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
+  const required = primaryProvider ? requiredItems(primaryProvider, user, isArtisan) : [];
   const missing = required.filter(r => !r.done);
   // The 100% bar also counts the CAC or SMEDAN number (not needed for review)
-  const completion = primaryProvider ? completionItems(primaryProvider, user, primaryProvider.type === 'PROFESSIONAL') : [];
+  const completion = primaryProvider ? completionItems(primaryProvider, user, isArtisan) : [];
   const missingKeys = new Set(missing.map(m => m.key));
   const left = primaryProvider ? daysLeft(primaryProvider) : null;
   const deadline = primaryProvider ? deadlineDate(primaryProvider) : null;
@@ -611,6 +615,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         image_url: profileImageUrl || undefined,
         cac_number: cac || undefined,
         cac_document_url: profileCacDoc || undefined,
+        // Fix a page saved with the wrong type (artisans were saved as businesses before 10 Dec)
+        ...((primaryProvider.type === 'PROFESSIONAL') !== isArtisan ? { type: isArtisan ? 'PROFESSIONAL' : 'BUSINESS' } : {}),
       });
 
       onToast(draft ? 'Saved. Your checklist is updated.' : 'Your profile is updated.', 'success');
@@ -659,7 +665,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     return (
       <QuickShopSetup
         user={user}
-        role={user.role === 'ARTISAN' ? 'ARTISAN' : 'VENDOR'}
+        role={isArtisan ? 'ARTISAN' : 'VENDOR'}
         categories={categories}
         onCreated={onRefresh}
         onNavigate={onNavigate}
@@ -674,7 +680,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       <SuspendedScreen
         provider={primaryProvider}
         userName={user?.name || ''}
-        isArtisan={primaryProvider.type === 'PROFESSIONAL'}
+        isArtisan={isArtisan}
         onSignOut={() => {
           logout();
           onToast('You are signed out', 'info');
@@ -685,11 +691,13 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     );
   }
 
-  const onAdd = (kind: 'PRODUCT' | 'SERVICE' | 'PROJECT') => {
+  const onAdd = (asked: 'PRODUCT' | 'SERVICE' | 'PROJECT') => {
     if (!isApproved) {
-      onToast('Your profile needs to be approved before you can add products, services or past work.', 'error');
+      onToast(isArtisan ? 'Your profile needs to be approved before you can add your skills and past work.' : 'Your profile needs to be approved before you can add products.', 'error');
       return;
     }
+    // Artisans offer skills, not products
+    const kind = isArtisan && asked === 'PRODUCT' ? 'SERVICE' : asked;
     setItemKind(kind);
     setActiveTab('upload');
     setDrawerOpen(false);
@@ -716,9 +724,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   };
   const tabTitle: Record<string, string> = {
     products: 'My products',
-    services: 'My services',
+    services: isArtisan ? 'My skills and services' : 'My services',
     projects: isArtisan ? 'Portfolio and past work' : 'Showcase of my work',
-    upload: itemKind === 'PRODUCT' ? 'Add a product' : itemKind === 'SERVICE' ? 'Add a service' : 'Add past work',
+    upload: itemKind === 'PRODUCT' ? 'Add a product' : itemKind === 'SERVICE' ? (isArtisan ? 'Add a skill or service' : 'Add a service') : 'Add past work',
     leads: 'Customer requests',
     reviews: 'Reviews and ratings',
     settings: isArtisan ? 'My artisan profile' : 'My shop profile',
@@ -779,8 +787,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           <NavBtn tab="settings" icon={<Store size={19} />} label={isArtisan ? 'My artisan profile' : 'My shop profile'} />
           {isArtisan ? (
             <>
-              <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />
-              <NavBtn tab="projects" icon={<Images size={19} />} label="Portfolio" count={projectCount} />
+              <NavBtn tab="services" icon={<Wrench size={19} />} label="My skills" count={serviceCount} />
+              <NavBtn tab="projects" icon={<Images size={19} />} label="Past work" count={projectCount} />
               {productCount > 0 && <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />}
               <NavBtn tab="preowned" icon={<Tag size={19} />} label="Sell pre-owned" count={mySales.length} />
             </>
@@ -971,7 +979,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           const word = activeTab === 'services' ? 'service' : activeTab === 'projects' ? 'past work' : 'product';
           const subTabs = [
             ...(!isArtisan || productCount > 0 ? [{ tab: 'products' as const, label: 'Products', count: productCount, icon: <Box size={16} /> }] : []),
-            ...(isArtisan || serviceCount > 0 ? [{ tab: 'services' as const, label: 'Services', count: serviceCount, icon: <Wrench size={16} /> }] : []),
+            ...(isArtisan || serviceCount > 0 ? [{ tab: 'services' as const, label: isArtisan ? 'Skills' : 'Services', count: serviceCount, icon: <Wrench size={16} /> }] : []),
             ...(isArtisan || projectCount > 0 ? [{ tab: 'projects' as const, label: isArtisan ? 'Past work' : 'Showcase', count: projectCount, icon: <Images size={16} /> }] : []),
           ];
           return (
@@ -1124,7 +1132,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   <span className="vd-label">What are you adding?</span>
                   <div className="vd-kinds is-two" role="radiogroup" aria-label="What are you adding">
                     {([
-                      { k: 'SERVICE', icon: <Wrench size={22} />, t: 'A service', d: 'Repairs, laundry, tailoring, hair, wiring' },
+                      { k: 'SERVICE', icon: <Wrench size={22} />, t: 'A skill or service', d: 'What you do: repairs, tailoring, hair, wiring, tutoring' },
                       { k: 'PROJECT', icon: <Images size={22} />, t: 'Past work', d: 'Photos of jobs you have finished' },
                     ] as const).map(o => (
                       <button
@@ -1145,7 +1153,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
                 <div className="vd-field">
                   <label className="vd-label" htmlFor="vd-item-name">
-                    {itemKind === 'PRODUCT' ? 'Product name' : itemKind === 'SERVICE' ? 'Service name' : 'Title of the job'}
+                    {itemKind === 'PRODUCT' ? 'Product name' : itemKind === 'SERVICE' ? (isArtisan ? 'Your skill or service' : 'Service name') : 'Title of the job'}
                   </label>
                   <input
                     id="vd-item-name"
@@ -1447,7 +1455,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               {needMark('category') && <p className="vd-need-line">{needMark('category')}</p>}
               <CategorySelect
                 categories={categories}
-                listingType={primaryProvider?.type === 'PROFESSIONAL' ? 'ARTISAN' : 'BUSINESS'}
+                listingType={isArtisan ? 'ARTISAN' : 'BUSINESS'}
                 value={profileCategoryId}
                 customCategory={profileCustomCategory}
                 onChange={id => setProfileCategoryId(id)}
@@ -1965,9 +1973,9 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           className={['products', 'services', 'projects'].includes(activeTab) ? 'is-on' : ''}
           onClick={() => goTab(isArtisan ? 'services' : 'products')}
         >
-          {isArtisan ? <Wrench size={21} /> : <Box size={21} />} {isArtisan ? 'Services' : 'Listings'}
+          {isArtisan ? <Wrench size={21} /> : <Box size={21} />} {isArtisan ? 'Skills' : 'Listings'}
         </button>
-        <button type="button" className="vd-tab-plus" onClick={() => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT')} aria-label={isArtisan ? 'Add a service' : 'Add a product'}>
+        <button type="button" className="vd-tab-plus" onClick={() => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT')} aria-label={isArtisan ? 'Add a skill' : 'Add a product'}>
           <span className="vd-plus"><Plus size={26} strokeWidth={2.6} /></span>
         </button>
         <button type="button" className={activeTab === 'leads' ? 'is-on' : ''} onClick={() => goTab('leads')}>
