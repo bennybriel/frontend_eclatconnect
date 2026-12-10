@@ -7,9 +7,12 @@ import { App } from './App';
 import './style.css';
 import './styles/overlays.css';
 import { captureReferral } from './ambassador/referral';
+import { initNativeFeel } from './native/nativeFeel';
 
 // An ambassador's link (?ref=CODE): keep the code for sign-up before the app reads the address
 captureReferral();
+// Phone-app behaviour: platform style, pull to refresh, swipe back (see native/nativeFeel.ts)
+initNativeFeel();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

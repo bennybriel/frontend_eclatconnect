@@ -120,7 +120,7 @@ const TITLE: Record<AdminTab, string> = {
 };
 
 const SUB: Partial<Record<AdminTab, string>> = {
-  approvals: 'Approve, question or reject businesses and skilled professionals, and manage the Verified badge.',
+  approvals: 'Approve, question or reject businesses and artisans, and manage the Verified badge.',
   users: 'Everyone with an account. Tap Manage to change a role or activate an account; every change is checked.',
   roles: 'What each role is allowed to do.',
   reports: 'Listings and providers that people flagged.',
@@ -337,7 +337,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Providers">
           <NavBtn t="approvals" type="ALL" icon={<ShieldCheck size={19} />} label="Provider approvals" count={pendingCount} alert />
           <NavBtn t="approvals" type="BUSINESS" icon={<Store size={19} />} label="Businesses" count={businessCount} />
-          <NavBtn t="approvals" type="PROFESSIONAL" icon={<Wrench size={19} />} label="Professionals" count={proCount} />
+          <NavBtn t="approvals" type="PROFESSIONAL" icon={<Wrench size={19} />} label="Artisans" count={proCount} />
         </nav>
 
         <p className="vd-side-label">People & safety</p>
@@ -404,7 +404,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <span className="vd-sr">Search providers and users</span>
             <input
               type="search"
-              placeholder="Search businesses, professionals and users…"
+              placeholder="Search businesses, artisans and users…"
               value={query}
               onChange={e => setQuery(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && runSearch()}

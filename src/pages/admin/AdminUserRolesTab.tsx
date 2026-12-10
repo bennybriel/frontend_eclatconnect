@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
+  Ban,
   Briefcase,
   CheckCircle2,
   Crown,
@@ -10,8 +11,10 @@ import {
   Mail,
   Phone,
   RefreshCw,
+  RotateCcw,
   Search,
   ShoppingBag,
+  Trash2,
   UserCheck,
   Users,
   Wrench,
@@ -19,6 +22,8 @@ import {
 import { Provider, User, Role } from '../../types';
 import { AdminPersonDetails, shopsOf } from './AdminPersonDetails';
 import { ManageAccessDialog } from './ManageAccessDialog';
+import { AccountAction, AccountActionDialog, isSuspended } from './AccountActionDialog';
+import { useAuth } from '../../context/AuthContext';
 import { request } from '../../api/client';
 import { AdmSearch, ConfirmDialog, shortDate } from './adminShared';
 import { isAdminRoleName, mainRole, roleLabel, rolesDisagree, listedRoles } from '../../utils/userRoles';
@@ -39,10 +44,10 @@ interface AdminUserRolesTabProps {
   onOpenShop?: (providerId: string) => void;
 }
 
-type Group = 'ALL' | 'CUSTOMER' | 'VENDOR' | 'ARTISAN' | 'ADMIN' | 'INACTIVE';
+type Group = 'ALL' | 'CUSTOMER' | 'VENDOR' | 'ARTISAN' | 'ADMIN' | 'INACTIVE' | 'SUSPENDED';
 type Sort = 'NEWEST' | 'OLDEST' | 'NAME';
 
-const groupOf = (u: User): Exclude<Group, 'ALL' | 'INACTIVE'> => {
+const groupOf = (u: User): Exclude<Group, 'ALL' | 'INACTIVE' | 'SUSPENDED'> => {
   const r = mainRole(u);
   if (isAdminRoleName(r)) return 'ADMIN';
   if (r === 'VENDOR') return 'VENDOR';
@@ -54,9 +59,10 @@ const TILES: { key: Group; label: string; icon: React.ComponentType<any> }[] = [
   { key: 'ALL', label: 'Everyone', icon: Users },
   { key: 'CUSTOMER', label: 'Customers', icon: ShoppingBag },
   { key: 'VENDOR', label: 'Businesses', icon: Briefcase },
-  { key: 'ARTISAN', label: 'Professionals', icon: Wrench },
+  { key: 'ARTISAN', label: 'Artisans', icon: Wrench },
   { key: 'ADMIN', label: 'Admins', icon: Crown },
   { key: 'INACTIVE', label: 'Not activated', icon: Hourglass },
+  { key: 'SUSPENDED', label: 'Suspended', icon: Ban },
 ];
 
 const time = (u: User) => (u.created_at ? new Date(u.created_at).getTime() || 0 : 0);
@@ -74,6 +80,11 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   const [limit, setLimit] = useState(50);
   // Activating by hand: only after the admin has phoned the person and confirmed they signed up
   const [toActivate, setToActivate] = useState<User | null>(null);
+  // Suspend, reinstate or delete; admins (and yourself) are protected
+  const [acting, setActing] = useState<{ user: User; action: AccountAction } | null>(null);
+  const { user: me } = useAuth();
+  const protectedReason = (u: User) =>
+    u.id === me?.id ? 'This is your own account' : isAdminRoleName(mainRole(u)) ? 'Admins cannot be suspended or deleted here. Change their role first.' : '';
 
   const handleActivate = async (u: User) => {
     try {
@@ -87,10 +98,11 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
   };
 
   const counts = useMemo(() => {
-    const c: Record<Group, number> = { ALL: users.length, CUSTOMER: 0, VENDOR: 0, ARTISAN: 0, ADMIN: 0, INACTIVE: 0 };
+    const c: Record<Group, number> = { ALL: users.length, CUSTOMER: 0, VENDOR: 0, ARTISAN: 0, ADMIN: 0, INACTIVE: 0, SUSPENDED: 0 };
     users.forEach(u => {
       c[groupOf(u)] += 1;
       if (u.activated === false) c.INACTIVE += 1;
+      if (isSuspended(u)) c.SUSPENDED += 1;
     });
     return c;
   }, [users]);
@@ -101,7 +113,8 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
     const q = searchTerm.trim().toLowerCase();
     const list = users.filter(u => {
       if (group === 'INACTIVE' && u.activated !== false) return false;
-      if (group !== 'ALL' && group !== 'INACTIVE' && groupOf(u) !== group) return false;
+      if (group === 'SUSPENDED' && !isSuspended(u)) return false;
+      if (group !== 'ALL' && group !== 'INACTIVE' && group !== 'SUSPENDED' && groupOf(u) !== group) return false;
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -226,7 +239,11 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                       )}
                     </td>
                     <td data-label="Account">
-                      {u.activated === false ? (
+                      {isSuspended(u) ? (
+                        <span className="adm-pill is-rejected">
+                          <Ban size={12} aria-hidden="true" /> Suspended
+                        </span>
+                      ) : u.activated === false ? (
                         <span className="adm-pill is-pending">
                           <Hourglass size={12} aria-hidden="true" /> Not activated
                         </span>
@@ -245,6 +262,32 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
                           <UserCheck size={14} aria-hidden="true" /> Activate
                         </button>
                       )}
+                      {(() => {
+                        const why = protectedReason(u);
+                        const suspended = isSuspended(u);
+                        return (
+                          <span className="adm-ur-danger-row">
+                            <button
+                              type="button"
+                              className={`vd-btn vd-btn-outline adm-ur-${suspended ? 'reinstate' : 'suspend'}`}
+                              disabled={Boolean(why)}
+                              title={why || undefined}
+                              onClick={() => setActing({ user: u, action: suspended ? 'unsuspend' : 'suspend' })}
+                            >
+                              {suspended ? <RotateCcw size={14} aria-hidden="true" /> : <Ban size={14} aria-hidden="true" />} {suspended ? 'Reinstate' : 'Suspend'}
+                            </button>
+                            <button
+                              type="button"
+                              className="vd-btn vd-btn-outline adm-ur-delete"
+                              disabled={Boolean(why)}
+                              title={why || undefined}
+                              onClick={() => setActing({ user: u, action: 'delete' })}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Delete
+                            </button>
+                          </span>
+                        );
+                      })()}
                     </td>
                   </tr>
                 );
@@ -269,6 +312,19 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users, rol
           tone="royal"
           onConfirm={() => handleActivate(toActivate)}
           onCancel={() => setToActivate(null)}
+        />
+      )}
+
+      {acting && (
+        <AccountActionDialog
+          user={acting.user}
+          action={acting.action}
+          onClose={() => setActing(null)}
+          onDone={msg => {
+            setActing(null);
+            onToast(msg, 'success');
+            onRefresh();
+          }}
         />
       )}
 

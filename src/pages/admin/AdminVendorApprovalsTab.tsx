@@ -214,7 +214,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                 [
                   ['ALL', 'All types'],
                   ['BUSINESS', 'Businesses'],
-                  ['PROFESSIONAL', 'Professionals'],
+                  ['PROFESSIONAL', 'Artisans'],
                 ] as ['ALL' | 'BUSINESS' | 'PROFESSIONAL', string][]
               ).map(([v, l]) => (
                 <button key={v} type="button" className={typeFilter === v ? 'is-on' : ''} aria-pressed={typeFilter === v} onClick={() => onTypeFilter(v)}>
@@ -311,9 +311,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           {/* Every admin sees the same shops; an empty list here is usually just the type filter */}
           {typeFilter !== 'ALL' && onTypeFilter && (
             <p>
-              This list only shows {typeFilter === 'PROFESSIONAL' ? 'skilled professionals (artisans)' : 'businesses'}.{' '}
+              This list only shows {typeFilter === 'PROFESSIONAL' ? 'artisans' : 'businesses'}.{' '}
               <button type="button" className="vd-btn vd-btn-outline" onClick={() => onTypeFilter('ALL')}>
-                Show businesses and professionals
+                Show businesses and artisans
               </button>
             </p>
           )}

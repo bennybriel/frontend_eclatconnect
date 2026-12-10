@@ -41,7 +41,7 @@ interface Props {
 const ABOUT: Record<string, { icon: React.ComponentType<any>; text: string }> = {
   CUSTOMER: { icon: ShoppingBag, text: 'Browses, posts requests, chats with sellers and leaves reviews.' },
   VENDOR: { icon: Briefcase, text: 'Sells products: gets a shop page and the business dashboard.' },
-  ARTISAN: { icon: Wrench, text: 'Offers a skill or service: gets a professional page and the dashboard.' },
+  ARTISAN: { icon: Wrench, text: 'Offers a skill or service: gets an artisan page and the artisan dashboard: skills and past work, not products.' },
   ADMIN: { icon: Crown, text: 'Runs this console: approves shops, manages people, reads reports.' },
   ADMINISTRATOR: { icon: Crown, text: 'Runs this console: approves shops, manages people, reads reports.' },
   SUPER_ADMIN: { icon: Crown, text: 'Everything an admin can do, plus roles and permissions.' },
