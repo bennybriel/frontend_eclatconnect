@@ -1,0 +1,28 @@
+/* Offline strip (components/OfflineBar.tsx) */
+.offline-bar {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  transform: translateX(-50%);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #1e1d1b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 8px 24px rgba(30, 29, 27, 0.25);
+  animation: offline-in 0.25s ease-out;
+}
+.offline-bar svg { flex: none; color: #baf80f; }
+.offline-bar.is-back { background: #4c016a; }
+@keyframes offline-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .offline-bar { animation: none; } }

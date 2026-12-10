@@ -90,11 +90,23 @@ async function send<T>(rawPath: string, method: string, rawBody: any, isMultipar
 
   const endpoint = path.startsWith('/api') ? path : `${BASE_URL}${path}`;
 
-  const res = await fetch(endpoint, {
-    method,
-    headers,
-    body: isMultipart ? body : body ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      method,
+      headers,
+      body: isMultipart ? body : body ? JSON.stringify(body) : undefined,
+    });
+  } catch (err) {
+    // No answer at all: no data or Wi-Fi, or the connection dropped on the way
+    throw new ApiError(
+      navigator.onLine === false
+        ? 'You are offline. Check your data or Wi-Fi, then try again.'
+        : 'Your connection is weak and the request did not go through. Please try again.',
+      0,
+      { network: true, cause: String((err as any)?.message || err) }
+    );
+  }
 
   if (res.status === 204) {
     return {} as T;
@@ -109,6 +121,10 @@ async function send<T>(rawPath: string, method: string, rawBody: any, isMultipar
   }
 
   if (!res.ok) {
+    // The app's offline helper (public/sw.js) answers 503 with its own message when there is no copy kept
+    if (res.status === 503 && json && typeof json.message === 'string' && json.message.startsWith('You are offline')) {
+      throw new ApiError(json.message, 0, { network: true });
+    }
     if (res.status === 502 || res.status === 503 || res.status === 504) {
       throw new ApiError('The server is currently starting up or restarting. Please try again in a few moments.', res.status);
     }

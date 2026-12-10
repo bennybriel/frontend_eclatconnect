@@ -34,13 +34,13 @@ const COPY = {
     title: 'Suspend account',
     lead: 'They cannot sign in, and their shop, listings and requests are hidden. Nothing is deleted: you can reinstate them at any time.',
     button: 'Suspend account',
-    done: 'is suspended. They were told by email.',
+    done: 'is suspended. The server does not email them yet, so let them know why yourself.',
   },
   unsuspend: {
     title: 'Reinstate account',
     lead: 'They can sign in again, and their shop and listings show again.',
     button: 'Reinstate account',
-    done: 'is active again. They were told by email.',
+    done: 'is active again. The server does not email them yet, so let them know yourself.',
   },
   delete: {
     title: 'Delete account',
