@@ -59,6 +59,7 @@ import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
 import { AdminOverview } from './AdminOverview';
+import { isDeleted } from './AccountActionDialog';
 import '../../styles/vendor.css';
 import '../../styles/admin.css';
 
@@ -185,7 +186,7 @@ const writeUrlTab = (t: AdminTab, type: 'ALL' | 'BUSINESS' | 'PROFESSIONAL', rep
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   overviewData,
   providers,
-  users,
+  users: allUsers,
   roles,
   permissions,
   activityLogs,
@@ -236,6 +237,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   // One per shop: the server holds copies of some shops (see collapseCopies)
   const shops = useMemo(() => collapseCopies(providers).map(g => g.provider), [providers]);
+  // Deleted accounts stay on the server (status DELETED) but are left out of every count and list here
+  const users = useMemo(() => allUsers.filter(u => !isDeleted(u)), [allUsers]);
   const pendingCount = shops.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO').length;
   const openReports = reports.filter(r => r.status === 'OPEN').length;
   const businessCount = providers.filter(p => p.type !== 'PROFESSIONAL').length;
