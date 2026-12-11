@@ -3,7 +3,7 @@
 Prepared by the frontend, 10 and 11 December 2026, and sent together in one document. This follows backend notes parts 1 to 3.
 
 **Part 4 (10 December):**
-- New items about search engines (SEO).
+- New items about search engines and link previews (sections 2 to 10).
 - The result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (section 11).
 - The four endpoints the app started using that evening (section 12).
 - A signed-in admin check of the live server (section 13).
@@ -25,7 +25,9 @@ All paths are under `/api` unless they start with `/sitemap.xml` or `/listing`.
 
 Thank you for your time on these.
 
-## Part 1. The to-do list
+## Section 1. The to-do list
+
+("Part 2" and "part 3" below mean the earlier backend notes; "section" means a section of this document.)
 
 In order of importance. Items 1 to 3 protect people's privacy and accounts, so please start there. Item 7 stops calls from working when several people use the app at once. The Detail column points to the section that explains each one.
 
@@ -53,13 +55,13 @@ In order of importance. Items 1 to 3 protect people's privacy and accounts, so p
 | 20 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
 | 21 | Decide the main domain | Team decision | 9 |
 
-## Part 2. Permanent redirects for the other domains
+## Section 2. Permanent redirects for the other domains
 
 **Found on 10 December.** `https://eclatconnect.com/` and `https://www.eclatconnect.com/` answer **302** (temporary) to `https://frontend.eclatconnect.com/`. Google treats a 302 as "the old address may come back", so it does not pass the other domains' ranking to the main one.
 
 **Needed.** In Caddy, change both to **301** (permanent), keeping the path and query: `eclatconnect.com/shop/12?x=1` should go to `https://frontend.eclatconnect.com/shop/12?x=1`. `eclat.benpay.com.ng` did not answer on 10 December; if it is still used, it needs the same redirect.
 
-## Part 3. Google Search Console and Bing Webmaster Tools
+## Section 3. Google Search Console and Bing Webmaster Tools
 
 The site is not yet registered with Google or Bing, so we cannot see searches, submit the sitemap or ask Google to index new pages.
 
@@ -70,13 +72,13 @@ The site is not yet registered with Google or Bing, so we cannot see searches, s
 3. In Bing Webmaster Tools, import the site from Google Search Console (one click after step 1).
 4. Give the ECLAT CONNECT team access to both, so we can follow searches and fix pages Google reports.
 
-## Part 4. One listing by id
+## Section 4. One listing by id
 
 The listing page (`/listing/{id}`) needs one listing. Today it calls `GET /public/listings` and picks one from the whole list, because there is no single-listing endpoint. This gets slower as the catalogue grows and is the slowest part of opening a shared listing link.
 
 **Needed.** `GET /public/listings/{id}`, public, returning the same fields as one item of `GET /public/listings` (including `provider_name`, `provider_id`, `images`, `price`, `availability_status`, `location_area`), and 404 if it does not exist or is not public. The app will switch to it as soon as it exists.
 
-## Part 5. Live previews and sitemap for new listings and shops
+## Section 5. Live previews and sitemap for new listings and shops
 
 **How it works now.** When the frontend is built, it reads `GET /public/listings` and `GET /public/providers` and writes a ready-made page for each listing and shop, plus `sitemap.xml`. WhatsApp, Facebook and X read these pages for link previews (they do not run JavaScript). A listing or shop added after the last release shows the general ECLAT CONNECT preview until the next release, and is missing from the sitemap until then.
 
@@ -92,21 +94,21 @@ The listing page (`/listing/{id}`) needs one listing. Today it calls `GET /publi
 
 3. **Or a rebuild trigger.** Run the frontend's "Deploy Frontend" workflow once a day (for example 03:00) so the ready-made pages and sitemap refresh daily without a code change.
 
-## Part 6. Real "not found" for deleted listings and shops
+## Section 6. Real "not found" for deleted listings and shops
 
-A deleted or hidden listing still answers 200 with the app, which then says "Listing not found". Google calls this a "soft 404" and keeps the dead address longer. The app already marks these pages "noindex"; with item 5.1 in place, nginx can also answer **404** when the endpoint says `"found": false`.
+A deleted or hidden listing still answers 200 with the app, which then says "Listing not found". Google calls this a "soft 404" and keeps the dead address longer. The app already marks these pages "noindex"; with option 1 of section 5 in place, nginx can also answer **404** when the endpoint says `"found": false`.
 
-## Part 7. `updated_at` on public data
+## Section 7. `updated_at` on public data
 
 `sitemap.xml` tells Google when each page last changed (`lastmod`). Public listings and providers have `created_at` but no `updated_at`, so an edited price or description looks unchanged. **Needed:** `updated_at` on both lists (ISO date-time).
 
-## Part 8. Smaller photos
+## Section 8. Smaller photos
 
 `/public/media/{id}` returns the original upload (for example 110 KB JPEG for one card photo) with `Cache-Control: public, max-age=86400, immutable`. Cards show photos at about 300 pixels wide. Page speed is part of Google's ranking (Core Web Vitals), and most visitors are on mobile data.
 
 **Needed.** An optional size, for example `/public/media/{id}?w=400`, returning a resized WebP or JPEG (about 20 to 40 KB), and `max-age=31536000` since each media id never changes. The app will use it on cards and in previews.
 
-## Part 9. The main domain (team decision)
+## Section 9. The main domain (team decision)
 
 The site's official address is `https://frontend.eclatconnect.com` (used in every canonical tag, the sitemap and previews). A plain `https://eclatconnect.com` is shorter, easier to remember and better for the brand in search results. If the team chooses it:
 
@@ -116,7 +118,7 @@ The site's official address is `https://frontend.eclatconnect.com` (used in ever
 
 Until a decision is made, nothing changes.
 
-## Part 10. Done on the frontend (for reference)
+## Section 10. Done on the frontend (for reference)
 
 - Titles and descriptions written for local searches ("Artisans in Ogbomoso and LAUTECH...") on every public page; private pages (account, admin, messages, forms) marked "noindex".
 - Structured data: Organization and WebSite (home), LocalBusiness with rating (shops), Product or Service with price in naira (listings), breadcrumbs.
@@ -124,7 +126,7 @@ Until a decision is made, nothing changes.
 - `robots.txt`, `sitemap.xml`, and a ready-made page per section, shop and listing, refreshed on every release.
 - nginx: the security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) now reach every page; before, nginx dropped them wherever a cache rule was set. This covers part of backend note part 3, item 4.
 
-## Part 11. Parts 2 and 3: what the API shows now
+## Section 11. Parts 2 and 3: what the API shows now
 
 Checked on 10 December at 22:03 against the API docs and the live public data. Thank you for the work on these.
 
@@ -152,15 +154,15 @@ Checked on 10 December at 22:03 against the API docs and the live public data. T
 
 ### 11.5 Please confirm (the docs cannot show these)
 
-1. Part 2, items 2 to 4: unknown provider `type` now refused with 400; `type` accepted on `PUT /providers/{id}`; the role-change body `{ "roles": ["ARTISAN"] }` and the provider type switching with the role.
-2. Part 3, item 2: a phone alert that rings for an incoming call when the app is closed.
-3. Part 3, item 3: the calls section mentions "TURN credentials". The app reads `ice_servers` from the call (`POST /calls` and `GET /calls/{id}`). Please confirm they are returned there and include a `turn:` server with a username and credential.
-4. Part 3, item 5: phone alerts and emails for deals, Connect Points and deal checks.
-5. Part 3, item 6: `device_id` and the photo dates from the deal proof are saved and used in the risk score.
+1. Note part 2, items 2 to 4: unknown provider `type` now refused with 400; `type` accepted on `PUT /providers/{id}`; the role-change body `{ "roles": ["ARTISAN"] }` and the provider type switching with the role.
+2. Note part 3, item 2: a phone alert for an incoming call when the app is closed (exact format in section 16).
+3. Note part 3, item 3: the calls section mentions "TURN credentials". The app reads `ice_servers` from the call (`POST /calls` and `GET /calls/{id}`). Please confirm they are returned there and include a `turn:` server with a username and credential.
+4. Note part 3, item 5: phone alerts and emails for deals, Connect Points and deal checks.
+5. Note part 3, item 6: `device_id` and the photo dates from the deal proof are saved and used in the risk score.
 
 The testers will confirm items 2 to 5 on real phones (retests RT-22, RT-23, RT-27 and RT-28 in the 10 December report).
 
-## Part 12. Found while connecting more endpoints (10 December, evening)
+## Section 12. Found while connecting more endpoints (10 December, evening)
 
 ### 12.1 Customers' phone numbers are public (urgent)
 
@@ -177,9 +179,9 @@ The app now uses these four endpoints from the docs. Each is safe if something i
 3. **`POST /whatsapp/track-click`**, sent when someone taps Chat or Call on a shop or listing. Body: `{ "provider_id", "listing_id" (or null for a shop), "action": "CHAT" | "CALL", "channel": "IN_APP_CHAT" | "IN_APP_CALL", "source": the page path }`. Please confirm the field names the server expects, and that it works for signed-out visitors too. Later the app can show sellers "12 people contacted you this week" if the server returns these counts (for example in `GET /me/provider-profile` or the vendor overview).
 4. **`GET /me/favorites/ids`**, at sign-in instead of the full saved list, for the hearts on cards. The app reads a plain array of ids (or objects with `item_id`). The full list (`GET /me/favorites`) now loads only when the Saved page opens.
 
-## Part 13. Signed-in check of the live server (10 December, night)
+## Section 13. Signed-in check of the live server (10 December, night)
 
-The owner signed in as an admin so the frontend could read the live server. Only reading was done: nobody was suspended, deleted or changed.
+The owner signed in as an admin so the frontend could read the live server. Only reading was done, except on the OEJ test account (suspend, reinstate and delete, each with the owner's permission, see 13.3). Nobody else was changed.
 
 ### 13.1 Activation tokens are sent to the browser (urgent)
 
@@ -189,7 +191,7 @@ The owner signed in as an admin so the frontend could read the live server. Only
 
 ### 13.2 Alerts and emails for deals, points and calls (part 3, item 5, not done yet)
 
-`GET /admin/notification-templates` has 28 events and `GET /admin/email-templates` has 9, but none for deals, Connect Points, rewards, deal checks, incoming calls or a suspended or deleted account. Part 3, section 5 lists them. At least these events are needed:
+`GET /admin/notification-templates` has 28 events and `GET /admin/email-templates` has 9, but none for deals, Connect Points, rewards, deal checks, incoming calls or a suspended or deleted account. Note part 3, section 5 lists them. At least these events are needed:
 
 - `DEAL_CONFIRM_REQUESTED` (the other person asks you to confirm a deal), `DEAL_CONFIRMED`, `DEAL_CHECK_STARTED`, `DEAL_CHECK_APPROVED`, `DEAL_CHECK_REJECTED`
 - `POINTS_EARNED` (for deals and invites, not for every check-in), `LEVEL_UP`, `REWARD_REDEEMED`, `REWARD_FULFILLED`, `REWARD_REJECTED`
@@ -204,7 +206,7 @@ The owner signed in as an admin so the frontend could read the live server. Only
 - `GET /me/favorites/ids` returns a plain array: matches the app.
 - `GET /points/me`, `/points/rewards`, `/points/ways` and `/push/preferences` answer as the app expects.
 - Rewards: the server marks a reward `available: false` both when points are short ("Need 795 more CP") and when a higher level is needed ("Requires Explorer level"). The app now tells these apart by the reason text. A separate field (for example `locked_by: "POINTS" | "LEVEL"`) would be safer.
-- Artisans: there are no ARTISAN accounts at all yet (17 vendors, 2 customers, 3 admins), so the fix in part 2, item 1 has no live cases today, but new artisans still need to be saved as `ARTISAN`.
+- Artisans: at the time of this check there were no ARTISAN accounts (17 vendors, 2 customers, 3 admins). Later that night Odewumi Edward was changed to Artisan (13.4). New artisans still need to be saved as `ARTISAN` (part 2, item 1).
 
 ### 13.4 Changing a person's role saves only half (urgent)
 
@@ -214,7 +216,7 @@ On 10 December at 23:33 an admin changed Odewumi Edward from Customer to Artisan
 - In `GET /admin/users`, `roles` arrives as a raw database value, not a list: `{"null": false, "type": "json", "value": "[{\"id\": \"dbf7…\", \"name\": \"ARTISAN\"}]"}`. The same goes for every user in the list. `GET /me` sends a proper list (`["ADMIN"]`), so this only affects the admin list.
 - `GET /admin/users/{id}` (one person) answers 500.
 
-The app now reads the raw value too and shows the change, so the admin sees Artisan with a "the two disagree" warning.
+The app now reads the raw value too and shows the change, so the admin sees Artisan with a "Two roles saved" warning.
 
 **Needed.**
 
@@ -223,7 +225,7 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 3. Fix `GET /admin/users/{id}`.
 4. Put Edward right: set his `role` to ARTISAN.
 
-## Part 14. Calls fail with "too many requests" when several people call at once (11 December)
+## Section 14. Calls fail with "too many requests" when several people call at once (11 December)
 
 **What testers saw.** Two separate calls at the same time, between people who don't know each other: one vendor calling a customer while another vendor calls a different customer. The second call doesn't go through, and the app shows the server's message "too many requests" (HTTP 429 from `POST /api/calls`).
 
@@ -248,7 +250,13 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 1. **Which rate limit answers 429 on `/api/calls`, and what it counts by:** per address, per user, or overall?
    - Per address: now that the nginx change is live it should stop affecting different users. People on the same campus Wi-Fi still share one public address, though, so the limit must allow for many people behind one address.
    - Overall: it needs raising, or calls need leaving out of it.
-2. **Leave the call endpoints out of the general limit, or give them their own, higher one.** A single call in progress makes about one request a second per person while it connects, and about one every 3 seconds while ringing or live.
+2. **Leave the call endpoints out of the general limit, or give them their own, higher one.** What the app sends now:
+   - **The caller, while it rings and connects:** about 1.3 requests a second (the call's status and the connection signals, every 1.5 seconds).
+   - **The person called, while it rings:** one every 3 seconds.
+   - **Both, once the call is live:** one every 6 seconds each.
+   - **Everyone with the app open, even with no call:** one check for incoming calls every 3 seconds (20 a minute per person).
+
+   The endpoints:
    - `/api/calls/active`
    - `/api/calls/{id}`
    - `/api/calls/{id}/signals`
@@ -263,7 +271,7 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 
 **How to check it is fixed.** Two pairs of people, on different networks, call at the same time. Both calls should ring, connect and end normally, with no 429 in the server log.
 
-## Part 15. Ringing lasts 1 minute: please set the server's missed-call time to 60 seconds (11 December)
+## Section 15. Ringing lasts 1 minute: please set the server's missed-call time to 60 seconds (11 December)
 
 **The owner's decision (11 December):** an unanswered call rings for 1 minute, then cancels by itself.
 
@@ -285,7 +293,7 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 
 ---
 
-## Part 16. Call alerts for a closed app: the exact format (11 December)
+## Section 16. Call alerts for a closed app: the exact format (11 December)
 
 **The phone side is built and live.** The app's service worker (`public/sw.js`) already shows call alerts. It only needs the server to send them (the web push setup in docs/PUSH-BACKEND.md). Until then, someone whose app is closed or whose phone is locked gets nothing when called.
 
@@ -315,7 +323,7 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 - **Android:** the alert appears with the phone's normal notification sound, once, and vibrates. The app's own ringtone and caller tune play only while the app is open.
 - **iPhone:** the alert arrives only if the app was added to the home screen.
 
-## Part 17. For later: no action needed now
+## Section 17. For later: no action needed now
 
 These are recorded so nothing is lost. Please do not start them until the team decides.
 
