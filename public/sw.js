@@ -10,15 +10,18 @@
        public lists (/api/public/*, not media): the same, after 5 seconds. Only public data is kept;
          anything personal (/api/me, messages, admin) is never stored on the phone.
        photos (/api/public/media/*) and icons: kept, so shops and listings seen before still show.
+       ringtones (/ringtones/*, added 11 December): kept in their own store, so each is downloaded
+         once and an incoming call rings at once, even offline. Photos never push them out.
    With no copy at all, a page change shows a small "You are offline" screen. */
 
-const VERSION = 'eclat-sw-3';
+const VERSION = 'eclat-sw-4';
 const SHELL = 'eclat-shell-1';
 const CODE = 'eclat-code-1';
 const DATA = 'eclat-public-data-1';
 const MEDIA = 'eclat-media-1';
-const KEEP = [SHELL, CODE, DATA, MEDIA];
-const LIMITS = { [SHELL]: 40, [CODE]: 120, [DATA]: 120, [MEDIA]: 250 };
+const TONES = 'eclat-ringtones-1';
+const KEEP = [SHELL, CODE, DATA, MEDIA, TONES];
+const LIMITS = { [SHELL]: 40, [CODE]: 120, [DATA]: 120, [MEDIA]: 250, [TONES]: 10 };
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -142,6 +145,11 @@ self.addEventListener('fetch', event => {
 
   if (path.startsWith('/assets/')) {
     event.respondWith(keptFirst(event, CODE));
+    return;
+  }
+
+  if (path.startsWith('/ringtones/')) {
+    event.respondWith(keptFirst(event, TONES));
     return;
   }
 

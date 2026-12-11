@@ -1,0 +1,24 @@
+.rt-card { border: 1px solid #e4d6ec; background: #fff; border-radius: 18px; padding: 16px; margin: 0 0 16px; display: grid; gap: 12px; }
+.rt-head { display: flex; gap: 12px; align-items: flex-start; }
+.rt-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #4C016A; color: #BAF80F; }
+.rt-head h2 { margin: 0 0 4px; font-size: 16px; color: #1E1D1B; }
+.rt-head p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #4a4946; }
+.rt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rt-row { display: flex; align-items: center; gap: 10px; border: 1px solid #ece4f1; border-radius: 14px; padding: 8px 10px 8px 8px; background: #fbf7fd; min-width: 0; }
+.rt-row.is-chosen { border-color: #c9ec7a; background: #F3FED6; }
+.rt-play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #4C016A; color: #fff; cursor: pointer; }
+.rt-play:focus-visible, .rt-pick:focus-visible { outline: 3px solid #BAF80F; outline-offset: 2px; }
+.rt-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 4px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.rt-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rt-text strong { font-size: 14.5px; color: #1E1D1B; }
+.rt-text span { font-size: 12.5px; color: #5c5a57; line-height: 1.4; }
+.rt-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cfc6d6; display: grid; place-items: center; background: #fff; }
+.rt-row.is-chosen .rt-tick { border-color: #4C016A; background: #4C016A; color: #BAF80F; }
+.rt-spin { animation: rt-spin 0.9s linear infinite; }
+@keyframes rt-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rt-spin { animation: none; } }
+/* The app's general button:hover paints buttons purple; these keep their own look */
+.rt-pick:hover, .rt-pick:active { background: none; }
+.rt-play:hover { background: #3b0153; }
+.rt-row:hover { border-color: #d9c6e5; }
+.rt-row.is-chosen:hover { border-color: #b3e05a; }

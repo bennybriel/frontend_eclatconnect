@@ -6,6 +6,7 @@ import { StartChat } from '../chat/types';
 import { onRealtime, setRealtimeKeepAlive } from '../chat/realtime';
 import { Call, CallPerson, callApi, FALLBACK_ICE, safeIceServers } from './api';
 import { Ringer } from './ringer';
+import { unlockSoundOnFirstTouch, warmRingtone } from './ringtones';
 import './call.css';
 
 /* In-app voice calls between the two people in a chat. No phone numbers: the call rings inside
@@ -492,6 +493,13 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     }
   }, [user, finish]);
+
+  useEffect(() => {
+    if (!user) return;
+    // Ready to ring: wake the sound engine on the first touch, and keep the chosen ringtone on the phone
+    unlockSoundOnFirstTouch();
+    warmRingtone();
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
