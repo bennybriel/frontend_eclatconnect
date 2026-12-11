@@ -49,7 +49,8 @@ const RINGING_EVERY_TICKS = 2; // ringing on my phone: is the caller still there
 /** After the server says "too many requests" (429), wait this long before asking again */
 const BACKOFF_MS = 5000;
 const isTooMany = (err: any) => err?.status === 429;
-const RING_TIMEOUT_MS = 45000;
+/** A call rings for at most 1 minute, then stops by itself on both phones (was 45 seconds) */
+const RING_TIMEOUT_MS = 60000;
 /* After Answer, the two phones must find a path to each other. If they have not in this time, the
    network is blocking the call (often mobile data without a relay server): say so, do not hang. */
 const CONNECT_TIMEOUT_MS = 25000;
@@ -512,9 +513,16 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // Stop ringing if the caller gives up
       let tick = 0;
+      const ringingSince = Date.now();
       timers.current.push(
         window.setInterval(async () => {
           if (phaseRef.current !== 'incoming') return;
+          // The caller's phone stops at 1 minute; this phone also stops on its own shortly after,
+          // in case that news does not arrive (weak network)
+          if (Date.now() - ringingSince > RING_TIMEOUT_MS + 3000) {
+            finish('Missed call');
+            return;
+          }
           if (++tick % RINGING_EVERY_TICKS !== 0 || Date.now() < slowUntil.current) return;
           try {
             const fresh = await callApi.get(c!.id);

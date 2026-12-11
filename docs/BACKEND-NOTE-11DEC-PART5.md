@@ -7,6 +7,7 @@ Part 4 was sent on 11 December. This part collects what has come up since. It is
 | No. | Item | Importance | Section |
 |---|---|---|---|
 | 1 | Calls fail with "too many requests" when several people call at once | Urgent | 1 |
+| 2 | Ringing lasts 1 minute: server's missed-call time to 60 seconds | High | 2 |
 
 ---
 
@@ -45,3 +46,25 @@ Part 4 was sent on 11 December. This part collects what has come up since. It is
 5. **Longer term, send `call.*` events over the live connection** (`/api/ws`) for ringing, answered, ended and new signals. The app already listens for them. With them the app could stop most of this checking, and the server load would drop a lot.
 
 **How to check it is fixed.** Two pairs of people, on different networks, call at the same time. Both calls should ring, connect and end normally, with no 429 in the server log.
+
+---
+
+## 2. Ringing lasts 1 minute: please set the server's missed-call time to 60 seconds
+
+**The owner's decision (11 December):** an unanswered call rings for 1 minute, then cancels by itself.
+
+**What the frontend does (from the next release):**
+- **Caller's phone:** stops at 60 seconds, shows "No answer" and calls `POST /calls/{id}/end` with `reason: CANCEL`.
+- **Receiving phone:** stops on its own about 3 seconds later, in case the caller's message doesn't reach it. It shows "Missed call".
+
+**Please change on the server:**
+1. **The clean-up job** turns `RINGING` calls into `MISSED` after 45 seconds (docs/CALLS-BACKEND.md). Please make it **60 seconds**. A server that marks a call missed sooner cuts the ringing short on both phones.
+   - The job runs every minute, so it can act up to a minute late. That's fine: the phones stop at 60 seconds by themselves.
+2. **Record a call ended this way as `MISSED`, not `CANCELLED`:** when the caller ends a call with `CANCEL` after it has rung for 55 seconds or more.
+   - The receiver should see "Missed call" in the chat and get the missed-call alert.
+   - A caller who gives up earlier is still `CANCELLED`.
+
+**How to check it is fixed:** call and don't answer.
+- Both phones stop after about 1 minute.
+- The chat shows "Missed call".
+- The receiver gets the missed-call alert.
