@@ -41,6 +41,7 @@ import { useChat } from './chat/ChatContext';
 import { RespondModal } from './pages/RespondModal';
 import { ReportModal } from './pages/ReportModal';
 import { ReviewModal, ReviewTarget } from './pages/ReviewModal';
+import { canSaveFavourite } from './utils/favorites';
 
 // Pages most visitors never open on their first visit load on demand, so the first page arrives sooner
 const MyRequestsPage = lazyPage(() => import('./pages/MyRequestsPage').then(m => ({ default: m.MyRequestsPage })));
@@ -207,6 +208,10 @@ export const App: React.FC = () => {
       return;
     }
 
+    if (!canSaveFavourite(item)) {
+      showToast('This one cannot be saved yet. You can still chat with them or share it.', 'info');
+      return;
+    }
     const itemId = String(item.id || item.item_id);
     const currentlyFav = !!favoritesMap[itemId];
 
@@ -234,7 +239,8 @@ export const App: React.FC = () => {
       loadFavoritesList();
     } catch (err: any) {
       setFavoritesMap(prev => ({ ...prev, [itemId]: currentlyFav }));
-      showToast(err.message, 'error');
+      // 409: the server cannot save this kind of item yet (shops, pre-owned posts)
+      showToast(err?.status === 409 ? 'This one cannot be saved yet. You can still chat with them or share it.' : err?.message || 'Could not save. Try again.', 'error');
     }
   };
 

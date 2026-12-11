@@ -25,6 +25,9 @@ Thank you for your time on these.
 | 4 | Count confirmed deals per shop (ranking and a badge) | 5 | Normal, team decision |
 | 5 | A "Verified deal" label on reviews | 6 | Normal, team decision |
 | 6 | Emails from the app land in spam: add SPF, DKIM and DMARC | 7 | Urgent: sign-up codes are not reaching people |
+| 7 | Saving shops and pre-owned items to favourites fails (409) | 8 | High: people see an error |
+| 8 | Let an admin correct a business's CAC or SMEDAN number | 9 | Normal |
+| 9 | Check CAC numbers automatically (team decision) | 9 | Normal, team decision |
 
 ## Section 2. Let deals repeat in the same chat
 
@@ -97,3 +100,33 @@ Since 2024 Gmail and Yahoo put mail without SPF or DKIM into spam, or refuse it.
 4. Keep the "From" address on `eclatconnect.com`, not a Gmail address.
 
 **How to check it is fixed:** send a sign-up email to a Gmail address, open it, choose "Show original". SPF, DKIM and DMARC should all say PASS, and the email should be in the inbox.
+
+## Section 8. Saving shops and pre-owned items to favourites fails (checked 11 December)
+
+Tested on the live server with the owner's account and permission; everything was removed again afterwards.
+
+| Saved item | `POST /me/favorites/toggle` |
+|---|---|
+| A product listing (EGO HEELS) | 200, saved, then removed with 200 |
+| A shop (Dodoz Collections, a provider id, `item_type: "BUSINESS"`) | **409** "A record with this information already exists or is linked to other data." Nothing saved |
+| A pre-owned item for sale (a request id) | **409**, the same message |
+
+The saved-items table seems to link every favourite to a listing (`listing_id`), so a shop's or a request's id fails that link.
+
+**Until it is fixed,** the app shows hearts only on products, services and past work, and gives a kind message instead of the error.
+
+**Please:** accept favourites for shops (`item_type` `BUSINESS` or `PROFESSIONAL`, `item_id` = provider id) and for requests (`item_id` = request id). For example, make `listing_id` optional and only fill it when the id is a listing. Then the app will add a heart to shop pages and pre-owned items.
+
+## Section 9. Business registration numbers (CAC and SMEDAN)
+
+**What happened.** A business typed their phone number where the SMEDAN number goes, and the app accepted it.
+
+**The frontend, built 11 December:**
+- The app no longer accepts a phone number or an email as a CAC or SMEDAN number. It explains why and shows an example: RC1234567 or BN1234567 for CAC.
+- Small slips are fixed by itself ("rc 1234567" becomes RC1234567).
+- Wrong numbers already saved show on the business's own to-do list, and as a red warning for the admin. The admin's "Ask to fix" message includes it.
+
+**Please:**
+1. **Let an admin correct the number.** For example, `PATCH /admin/providers/{id}/cac` could also accept `{ cac_number }`, recorded in the audit log. Today only the owner can change it.
+2. **Check it on the server too.** Refuse a `cac_number` that is a Nigerian phone number (11 digits starting 070, 080, 081, 090 or 091, or +234…) with a 422 and a plain message.
+3. **Team decision: automatic CAC checks.** The admin checks numbers by hand on search.cac.gov.ng today. A paid identity service with a CAC lookup (for example Prembly/IdentityPass, Dojah or VerifyMe) could confirm the number and the registered business name automatically. The server would call it, so the key stays secret. The app would show "CAC checked: name matches" to the admin.
