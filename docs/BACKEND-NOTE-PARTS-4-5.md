@@ -11,6 +11,8 @@ Prepared by the frontend, 10 and 11 December 2026, and sent together in one docu
 **Part 5 (11 December):**
 - Calls failing with "too many requests" when several people call at once (section 14).
 - The 1-minute ringing limit (section 15).
+- The exact format of call alerts for a closed app (section 16).
+- For later, no action now: the store app and other ideas (section 17).
 
 **The frontend side is done and live:**
 - Every public page has its own title, description, official address and structured data.
@@ -34,7 +36,7 @@ In order of importance. Items 1 to 3 protect people's privacy and accounts, so p
 | 3 | Changing a role updates the `roles` list but not `role`; `roles` comes as a raw database value; `GET /admin/users/{id}` fails | Urgent | 13.4 |
 | 4 | Artisans are still saved as businesses (part 2, item 1) | Urgent | 11.2 |
 | 5 | Let admins read the chat of a deal under review (part 3, item 6) | Urgent | 11.3 |
-| 6 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts. Call alerts first: without them a closed app never hears of a call | Urgent | 13.2 |
+| 6 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts. Call alerts first: without them a closed app never hears of a call | Urgent | 13.2, 16 |
 | 7 | Calls fail with "too many requests" when several people call at once | Urgent | 14 |
 | 8 | Make the other domains redirect permanently (301, not 302) | Urgent | 2 |
 | 9 | Verify the site in Google Search Console and Bing (DNS record) | Urgent | 3 |
@@ -191,7 +193,7 @@ The owner signed in as an admin so the frontend could read the live server. Only
 
 - `DEAL_CONFIRM_REQUESTED` (the other person asks you to confirm a deal), `DEAL_CONFIRMED`, `DEAL_CHECK_STARTED`, `DEAL_CHECK_APPROVED`, `DEAL_CHECK_REJECTED`
 - `POINTS_EARNED` (for deals and invites, not for every check-in), `LEVEL_UP`, `REWARD_REDEEMED`, `REWARD_FULFILLED`, `REWARD_REJECTED`
-- `INCOMING_CALL` (a phone alert that rings when the app is closed, part 3, item 2), `MISSED_CALL`
+- `INCOMING_CALL` (part 3, item 2), `MISSED_CALL`. Exact format in section 16. Correction to part 3: a web app alert cannot ring with the app's own sound. It shows "Incoming voice call", vibrates and plays the phone's notification sound once. The phone's own ringing needs the store app (section 17).
 - `ACCOUNT_SUSPENDED`, `ACCOUNT_REINSTATED`, `ACCOUNT_DELETED` (email, with the reason the admin chose)
 
 ### 13.3 What checked out
@@ -253,7 +255,11 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
    - `POST /api/calls`, `/answer`, `/decline` and `/end`
 3. **Calls between different people must be independent.** Only the existing `BUSY` (409) rule should stop a call: the person called is already on another call.
 4. **If the backend uses `X-Forwarded-For`, read the first address in it.** After the change it will look like "visitor, visitor".
-5. **Longer term, send `call.*` events over the live connection** (`/api/ws`) for ringing, answered, ended and new signals. The app already listens for them. With them the app could stop most of this checking, and the server load would drop a lot.
+5. **The relay server for calls on mobile data (TURN).** Many phones on mobile data cannot connect directly to each other. Their voice then goes through the TURN relay, about 50 kbps each way per person.
+   - Please confirm a TURN server is returned in `ice_servers`, with a username and credential (also asked in 11.5, item 3).
+   - Please confirm how many calls at once it can carry. With 50 calls at once it relays about 5 Mbps.
+6. **Test with 10 or more people before launch:** at least 5 calls at the same time, on different networks (Wi-Fi and MTN, Airtel, Glo or 9mobile data). The frontend can help run it.
+7. **Longer term, send `call.*` events over the live connection** (`/api/ws`) for ringing, answered, ended and new signals. The app already listens for them. With them the app could stop most of this checking, and the server load would drop a lot.
 
 **How to check it is fixed.** Two pairs of people, on different networks, call at the same time. Both calls should ring, connect and end normally, with no 429 in the server log.
 
@@ -276,3 +282,44 @@ The app now reads the raw value too and shows the change, so the admin sees Arti
 - Both phones stop after about 1 minute.
 - The chat shows "Missed call".
 - The receiver gets the missed-call alert.
+
+---
+
+## Part 16. Call alerts for a closed app: the exact format (11 December)
+
+**The phone side is built and live.** The app's service worker (`public/sw.js`) already shows call alerts. It only needs the server to send them (the web push setup in docs/PUSH-BACKEND.md). Until then, someone whose app is closed or whose phone is locked gets nothing when called.
+
+**1. When a call starts** (`POST /calls` succeeds), send a web push to every device of the person called:
+
+```
+{ "title": "Tolu Adeyemi is calling", "body": "Incoming voice call about: Ceiling fan repair. Tap to answer.",
+  "url": "/messages?chat=CONV_ID", "tag": "call-CALL_ID", "kind": "call" }
+```
+
+- **`kind: "call"`:** the phone keeps the alert on screen until it is tapped, vibrates in a long call pattern on Android, and shows an Answer button.
+- **Tapping it** opens the chat. The app then finds the ringing call (`GET /calls/active`) and shows the Answer screen.
+- **Send it at once,** with the Web Push headers `Urgency: high` and `TTL: 60`. An alert that arrives after the call has stopped ringing is no use.
+
+**2. When the call stops ringing without an answer** (missed, cancelled, or the 1 minute is up), send a second push with the **same tag**. The phone then replaces the ringing alert:
+
+```
+{ "title": "Missed call from Tolu Adeyemi", "body": "Tap to call back or send a message.",
+  "url": "/messages?chat=CONV_ID", "tag": "call-CALL_ID", "kind": "message" }
+```
+
+**3. When the call is answered on another device,** send nothing more. The alert clears when it is tapped.
+
+**4. Please respect the person's alert settings** (`/push/preferences`), but treat calls like messages: on unless the person has turned alerts off.
+
+**What the phone will do, so expectations are right:**
+- **Android:** the alert appears with the phone's normal notification sound, once, and vibrates. The app's own ringtone and caller tune play only while the app is open.
+- **iPhone:** the alert arrives only if the app was added to the home screen.
+
+## Part 17. For later: no action needed now
+
+These are recorded so nothing is lost. Please do not start them until the team decides.
+
+1. **Ringing like a real phone call with the app closed.** This needs ECLAT CONNECT in the Play Store and App Store, built on top of the same web app. The team is not ready for the stores yet. When it is, the server will need to send:
+   - **Android:** a high-priority Firebase Cloud Messaging (FCM) data message for each incoming call, so the app can show its full-screen call screen and play the ringtone.
+   - **iPhone:** an Apple VoIP push (PushKit) for each incoming call. Apple requires every one of these to show a call screen at once (CallKit), or it stops delivering them. Only send it for real calls that are still ringing.
+2. **A caller tune chosen by the person being called,** the way Nigerian phone networks work. Today each person picks the tune they hear when they call others, saved on their own phone. If the team wants the receiver's choice instead, the server would store each person's caller tune (one of six names) and return it with the call (`GET /calls/{id}`) for the caller's phone to play.
