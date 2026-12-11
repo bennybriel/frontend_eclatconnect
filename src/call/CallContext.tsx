@@ -41,6 +41,14 @@ const CallContext = createContext<CallContextValue>({
 
 const IDLE_POLL_MS = 3000;
 const CALL_POLL_MS = 1500;
+/* Fewer requests once a call is live (11 December): the server answered "too many requests" when
+   several calls ran at once. A live call only needs its status now and then (to notice a hang-up);
+   the phones' own connection notices drops at once. */
+const LIVE_EVERY_TICKS = 4; // live: status every 6 seconds instead of every 1.5
+const RINGING_EVERY_TICKS = 2; // ringing on my phone: is the caller still there, every 3 seconds
+/** After the server says "too many requests" (429), wait this long before asking again */
+const BACKOFF_MS = 5000;
+const isTooMany = (err: any) => err?.status === 429;
 const RING_TIMEOUT_MS = 45000;
 /* After Answer, the two phones must find a path to each other. If they have not in this time, the
    network is blocking the call (often mobile data without a relay server): say so, do not hang. */
@@ -94,6 +102,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const ignored = useRef(new Set<string>());
 
   const connectingSince = useRef(0);
+  /** The server asked us to slow down (429): skip polling until this time */
+  const slowUntil = useRef(0);
+  const slowDown = (err: any) => {
+    if (isTooMany(err)) slowUntil.current = Date.now() + BACKOFF_MS;
+  };
   const droppedSince = useRef(0);
   const [weak, setWeak] = useState(false);
   const setP = (p: Phase) => {
@@ -256,7 +269,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let list;
     try {
       list = await callApi.signals(c.id, lastSeq.current);
-    } catch {
+    } catch (err) {
+      slowDown(err);
       return;
     }
     for (const s of list) {
@@ -288,9 +302,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /** While a call is set up or live: follow its status and the other side's signals */
   const follow = (c: Call, mine: boolean) => {
     const started = Date.now();
+    let tick = 0;
     timers.current.push(
       window.setInterval(async () => {
         if (!callRef.current || callRef.current.id !== c.id) return;
+        tick++;
         // Answered but the phones never found each other, or a live call that did not come back
         if (phaseRef.current === 'connecting' && connectingSince.current && Date.now() - connectingSince.current > CONNECT_TIMEOUT_MS) {
           callApi.end(c.id, 'FAILED').catch(() => {});
@@ -302,11 +318,14 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
           finish('Call dropped. Check your connection and call again.');
           return;
         }
+        if (Date.now() < slowUntil.current) return;
+        if (phaseRef.current === 'live' && tick % LIVE_EVERY_TICKS !== 0) return;
         if (phaseRef.current !== 'live') await applySignals(c);
         let fresh: Call | null = null;
         try {
           fresh = await callApi.get(c.id);
-        } catch {
+        } catch (err) {
+          slowDown(err);
           return;
         }
         if (!fresh) return;
@@ -345,10 +364,21 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ringer.current.unlock();
       let c: Call;
       try {
-        c = await callApi.start(conversationId);
+        // "Too many requests" is the server being busy, not the person: try again twice, quietly
+        for (let attempt = 0; ; attempt++) {
+          try {
+            c = await callApi.start(conversationId);
+            break;
+          } catch (err: any) {
+            if (!isTooMany(err) || attempt >= 2) throw err;
+            if (attempt === 0) say('Calling…');
+            await new Promise(r => window.setTimeout(r, 2000 * (attempt + 1)));
+          }
+        }
       } catch (err: any) {
         const code = String(err?.data?.code || '');
-        if (err?.status === 404 || err?.status === 405 || err?.status === 501) {
+        if (isTooMany(err)) say('Calls are very busy right now. Wait a few seconds and call again.');
+        else if (err?.status === 404 || err?.status === 405 || err?.status === 501) {
           setAvailable(false);
           say('Calling is being switched on. For now, send a message or a voice note.');
         } else if (code === 'BUSY' || err?.status === 409) say('They are on another call. Try again in a moment, or send a message.');
@@ -452,11 +482,12 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // ---------------------------------------------------------------- incoming calls
   const checkIncoming = useCallback(async () => {
-    if (!user || phaseRef.current !== 'idle' || Date.now() < unavailableUntil.current) return;
+    if (!user || phaseRef.current !== 'idle' || Date.now() < unavailableUntil.current || Date.now() < slowUntil.current) return;
     let c: Call | null = null;
     try {
       c = await callApi.active();
     } catch (err: any) {
+      slowDown(err);
       if (err?.status === 404 || err?.status === 405 || err?.status === 501) {
         setAvailable(false);
         unavailableUntil.current = Date.now() + 5 * 60000;
@@ -480,13 +511,16 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // no vibration
       }
       // Stop ringing if the caller gives up
+      let tick = 0;
       timers.current.push(
         window.setInterval(async () => {
           if (phaseRef.current !== 'incoming') return;
+          if (++tick % RINGING_EVERY_TICKS !== 0 || Date.now() < slowUntil.current) return;
           try {
             const fresh = await callApi.get(c!.id);
             if (fresh && fresh.status !== 'RINGING') finish(fresh.status === 'ACCEPTED' ? 'Answered on another device' : 'Missed call');
-          } catch {
+          } catch (err) {
+            slowDown(err);
             // keep ringing
           }
         }, CALL_POLL_MS)
