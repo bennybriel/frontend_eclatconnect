@@ -95,15 +95,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <ShieldCheck size={18} aria-hidden="true" /> Stay safe
             </h2>
             <p>
-              Meet in public places, inspect items before paying, and never send an advance deposit to someone you haven't met.
-              Report anything suspicious to the ECLAT CONNECT team.
+              Keep the whole deal in the ECLAT CONNECT chat and confirm it there to earn your points. Meet in public places,
+              check items before paying, and never send a deposit to someone you haven't met. Report anything suspicious to
+              our team.
             </p>
             <p className="fx-contact">
-              <Mail size={16} aria-hidden="true" /> support@eclatconnect.com
+              <a href="mailto:support@eclatconnect.com">
+                <Mail size={16} aria-hidden="true" /> support@eclatconnect.com
+              </a>
             </p>
+            {/* ECLAT CONNECT's own help line, for problems with the app: deals with shops stay in the chat */}
             <p className="fx-contact">
               <a href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={16} aria-hidden="true" /> WhatsApp support: 0810 514 8246
+                <MessageCircle size={16} aria-hidden="true" /> Help from our team: 0810 514 8246 (WhatsApp)
               </a>
             </p>
           </div>

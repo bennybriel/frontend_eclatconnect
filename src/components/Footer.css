@@ -192,8 +192,8 @@
   .fx-safety {
     grid-column: span 2;
   }
-  /* Leave room for the docked mobile navigation bar */
+  /* Room for the docked menu bar is left once, on .fx (styles/overlays.css) */
   .fx-bottom {
-    padding-bottom: 96px;
+    padding-bottom: 12px;
   }
 }
