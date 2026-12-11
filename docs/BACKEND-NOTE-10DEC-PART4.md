@@ -1,6 +1,6 @@
 # ECLAT CONNECT: Backend work, part 4 (Google search, link previews, and the parts 2 and 3 check)
 
-Prepared by the frontend, 10 December 2026. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11), the four endpoints the app started using that evening (Part 12), and a signed-in admin check of the live server (Part 13).
+Prepared by the frontend, 10 December 2026, sent 11 December. This follows backend notes parts 1 to 3. It holds the new items about search engines (SEO), and the result of checking the API (the docs downloaded on 10 December at 22:03) against parts 2 and 3 (Part 11), the four endpoints the app started using that evening (Part 12), and a signed-in admin check of the live server (Part 13).
 
 The frontend side is done and ready: every public page now has its own title, description, official address and structured data; listing cards are real links Google can follow; `robots.txt` and `sitemap.xml` exist; and the frontend's nginx serves a ready-made page with the right preview tags for every section, shop and listing. All paths are under `/api` unless they start with `/sitemap.xml` or `/listing`.
 
@@ -8,28 +8,29 @@ Thank you for your time on these.
 
 ## Part 1. The to-do list
 
+In order of importance. Items 1 to 3 protect people's privacy and accounts, so please start there. The Detail column points to the section that explains each one.
+
 | No. | Item | Priority | Detail |
 |---|---|---|---|
-| 1 | Make the other domains redirect permanently (301, not 302) | Urgent | 2 |
-| 2 | Verify the site in Google Search Console and Bing (DNS record) | Urgent | 3 |
-| 3 | `GET /public/listings/{id}`: one listing by id | High | 4 |
-| 4 | Live link previews and a live sitemap for listings and shops added between releases | High | 5 |
-| 5 | Real "not found" (404) for deleted listings and shops | Normal | 6 |
-| 6 | `updated_at` on public listings and providers | Normal | 7 |
-| 7 | Smaller photos for cards and previews | Normal | 8 |
-| 8 | Decide the main domain | Team decision | 9 |
-| 9 | Artisans are still saved as businesses (part 2, item 1) | Urgent | 11.2 |
-| 10 | Invite list for normal users (part 2, item 5) | High | 11.2 |
-| 11 | Let admins read the chat of a deal under review (part 3, item 6) | Urgent | 11.3 |
-| 12 | Answer 404, not 500, for addresses that do not exist | Normal | 11.4 |
-| 13 | Show suspended and deleted state in `GET /admin/users` | Normal | 11.4 |
-| 14 | Describe request and response bodies in the API docs | Normal | 11.4 |
-| 15 | Confirm the items the docs cannot show | High | 11.5 |
-| 16 | Public requests show customers' phone numbers to anyone | Urgent | 12.1 |
-| 17 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
-| 18 | `activation_token` is sent in `GET /me` and `GET /admin/users` | Urgent | 13.1 |
-| 19 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts | Urgent | 13.2 |
-| 20 | Changing a role updates the `roles` list but not `role`; `roles` comes as a raw database value; `GET /admin/users/{id}` fails | Urgent | 13.4 |
+| 1 | Public requests show customers' phone numbers to anyone | Urgent | 12.1 |
+| 2 | `activation_token` is sent in `GET /me` and `GET /admin/users` | Urgent | 13.1 |
+| 3 | Changing a role updates the `roles` list but not `role`; `roles` comes as a raw database value; `GET /admin/users/{id}` fails | Urgent | 13.4 |
+| 4 | Artisans are still saved as businesses (part 2, item 1) | Urgent | 11.2 |
+| 5 | Let admins read the chat of a deal under review (part 3, item 6) | Urgent | 11.3 |
+| 6 | No alerts or emails yet for deals, points, rewards, deal checks, calls or suspended accounts | Urgent | 13.2 |
+| 7 | Make the other domains redirect permanently (301, not 302) | Urgent | 2 |
+| 8 | Verify the site in Google Search Console and Bing (DNS record) | Urgent | 3 |
+| 9 | `GET /public/listings/{id}`: one listing by id | High | 4 |
+| 10 | Live link previews and a live sitemap for listings and shops added between releases | High | 5 |
+| 11 | Invite list for normal users (part 2, item 5) | High | 11.2 |
+| 12 | Confirm the items the docs cannot show | High | 11.5 |
+| 13 | Real "not found" (404) for deleted listings and shops | Normal | 6 |
+| 14 | `updated_at` on public listings and providers | Normal | 7 |
+| 15 | Smaller photos for cards and previews | Normal | 8 |
+| 16 | Answer 404, not 500, for addresses that do not exist | Normal | 11.4 |
+| 17 | Describe request and response bodies in the API docs | Normal | 11.4 |
+| 18 | Four endpoints now used by the app: confirm the details | Normal | 12.2 |
+| 19 | Decide the main domain | Team decision | 9 |
 
 ## Part 2. Permanent redirects for the other domains
 
@@ -125,7 +126,7 @@ Checked on 10 December at 22:03 against the API docs and the live public data. T
 ### 11.4 New small items
 
 - **404, not 500.** Addresses that do not exist answer 500 "An unexpected server error occurred", for example `GET /public/zz-does-not-exist` and `GET /public/listings/{id}`. They should answer 404, so the app can say "not found" instead of "server error".
-- **Suspended and deleted state in `GET /admin/users`.** The docs do not say which field shows it. The app reads `suspended`, `is_suspended`, `suspended_at` or `status: "SUSPENDED"`, and hides `deleted_at`, `is_deleted` or `status: "DELETED"`. Please tell us which one the server uses.
+- **Suspended and deleted state in `GET /admin/users`.** Done, thank you: the list now has `suspended`, `deleted`, `deleted_at` and `status`, and the app reads them (see 13.3).
 - **Bodies in the API docs.** Almost every request and response body is described as a plain `object`, so the docs cannot show what a call expects. Please add the fields for at least: `PATCH /admin/users/{id}/roles`, `POST` and `PUT /providers`, `POST /conversations/{id}/deal/confirm`, `POST /calls` and `GET /calls/{id}`, the suspend and delete calls, and `GET /points/me`. The docs now need a sign-in (a download without one saves only the 401 error), so please send the JSON file to the frontend after each change.
 
 ### 11.5 Please confirm (the docs cannot show these)
