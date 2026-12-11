@@ -1,4 +1,5 @@
-/* Ringtones for incoming calls.
+/* Ringtones for incoming calls, and caller tunes (added 11 December): the song the caller hears
+   while their call rings, instead of plain ringing. Each person picks their own of each.
    - Five short ECLAT CONNECT songs (public/ringtones/*.mp3): the chorus of each song, cut to an
      18 to 21 second loop, one channel, 64 kbps, all at the same loudness. 140 to 170 KB each
      (the original songs were 1.3 to 3.3 MB).
@@ -28,29 +29,44 @@ export const RINGTONES: Ringtone[] = [
   { id: 'classic', name: 'Classic ring', about: 'A simple phone ring. Uses no data.' },
 ];
 
+/** The caller tune list: the same songs, with plain ringing in place of the classic ring */
+export const CALLER_TUNES: Ringtone[] = RINGTONES.map(r =>
+  r.id === 'classic' ? { ...r, name: 'Normal ringing', about: 'The usual ring-ring while you wait. Uses no data.' } : r
+);
+
+export type SoundKind = 'ringtone' | 'callertune';
 export const DEFAULT_RINGTONE: RingtoneId = 'oya-pick-am-now';
-const KEY = 'eclat.ringtone';
+/** A different song from the default ringtone, so caller and called do not hear the same one */
+export const DEFAULT_CALLER_TUNE: RingtoneId = 'we-dey-connect';
+const KEYS: Record<SoundKind, string> = { ringtone: 'eclat.ringtone', callertune: 'eclat.callertune' };
+const DEFAULTS: Record<SoundKind, RingtoneId> = { ringtone: DEFAULT_RINGTONE, callertune: DEFAULT_CALLER_TUNE };
+export const soundList = (kind: SoundKind) => (kind === 'callertune' ? CALLER_TUNES : RINGTONES);
 
-export function ringtoneById(id: string | null | undefined): Ringtone {
-  return RINGTONES.find(r => r.id === id) || RINGTONES.find(r => r.id === DEFAULT_RINGTONE)!;
+export function soundById(kind: SoundKind, id: string | null | undefined): Ringtone {
+  const list = soundList(kind);
+  return list.find(r => r.id === id) || list.find(r => r.id === DEFAULTS[kind])!;
 }
+export const ringtoneById = (id: string | null | undefined) => soundById('ringtone', id);
 
-export function chosenRingtone(): Ringtone {
+export function chosenSound(kind: SoundKind): Ringtone {
   try {
-    return ringtoneById(localStorage.getItem(KEY));
+    return soundById(kind, localStorage.getItem(KEYS[kind]));
   } catch {
-    return ringtoneById(DEFAULT_RINGTONE);
+    return soundById(kind, DEFAULTS[kind]);
   }
 }
+export const chosenRingtone = () => chosenSound('ringtone');
+export const chosenCallerTune = () => chosenSound('callertune');
 
-export function chooseRingtone(id: RingtoneId) {
+export function chooseSound(kind: SoundKind, id: RingtoneId) {
   try {
-    localStorage.setItem(KEY, id);
+    localStorage.setItem(KEYS[kind], id);
   } catch {
     // private mode: the choice lasts until the page closes
   }
   warmRingtone();
 }
+export const chooseRingtone = (id: RingtoneId) => chooseSound('ringtone', id);
 
 /* ---------------------------------------------------------------- shared sound player
    All call sounds play through one ordinary media player (an <audio> element), not the
@@ -164,17 +180,15 @@ export function ringtoneUrl(r: Ringtone): Promise<string | null> {
   return p;
 }
 
-/** Get the chosen ringtone onto the phone ahead of time, when the phone is idle, so a call
-    rings straight away even on a weak connection. Skipped when the person has asked to save data. */
+/** Get the chosen ringtone and caller tune onto the phone ahead of time, when the phone is idle,
+    so calls sound straight away even on a weak connection. Skipped when the person has asked to
+    save data. Each file is fetched once; the service worker keeps it. */
 export function warmRingtone() {
-  const r = chosenRingtone();
-  if (!r.file) return;
+  const files = [...new Set([chosenRingtone().file, chosenCallerTune().file].filter(Boolean) as string[])];
+  if (!files.length) return;
   const conn = (navigator as any).connection;
   if (conn && (conn.saveData || /(^|-)2g$/.test(String(conn.effectiveType || '')))) return;
-  const run = () => {
-    // Fetching is enough: the service worker keeps the file. Decoding waits for the first ring.
-    fetch(r.file!).catch(() => {});
-  };
+  const run = () => files.forEach(f => fetch(f).catch(() => {}));
   const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => void) | undefined;
   if (idle) idle(run, { timeout: 10000 });
   else window.setTimeout(run, 4000);

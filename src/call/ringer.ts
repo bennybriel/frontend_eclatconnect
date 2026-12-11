@@ -1,9 +1,10 @@
 /* Call sounds, all through the shared media player (see ringtones.ts for why not Web Audio):
-   - ringback: the double ring the caller hears while the other phone rings
+   - ringback: what the caller hears while the other phone rings: their chosen caller tune (a
+     song), or the plain double ring
    - ring: the person's chosen ringtone, on a loop, for an incoming call
    - preview: one play-through of a ringtone in settings */
 
-import { chosenRingtone, classicUrl, player, primePlayer, ringbackUrl, ringtoneUrl, type Ringtone } from './ringtones';
+import { chosenCallerTune, chosenRingtone, classicUrl, player, primePlayer, ringbackUrl, ringtoneUrl, type Ringtone } from './ringtones';
 
 const TOUCH = ['pointerdown', 'touchend', 'keydown'] as const;
 /** The Ringer that last used the shared player: only it may stop it (a settings preview closing
@@ -55,40 +56,43 @@ export class Ringer {
     );
   }
 
-  /** What the caller hears while it rings */
-  ringback() {
-    this.stop();
-    this.play(ringbackUrl(), true, 1);
+  /** What the caller hears while it rings: their caller tune. Plain ringing plays until the song is
+      ready (it is usually already on the phone), and stays if the song cannot be had. */
+  ringback(tune: Ringtone = chosenCallerTune()) {
+    this.loop(tune, ringbackUrl(), 0.85);
   }
 
-  /** Incoming call: the chosen ringtone on a loop. If the song is not on the phone yet, the
-      classic ring plays until it arrives (and stays if it cannot be had). */
+  /** Incoming call: the chosen ringtone on a loop, the classic ring standing in the same way */
   ring(tone: Ringtone = chosenRingtone()) {
+    this.loop(tone, classicUrl(), 1);
+  }
+
+  private loop(tone: Ringtone, plain: string, volume: number) {
     this.stop();
     const run = this.run;
     if (!tone.file) {
-      this.play(classicUrl(), true, 1);
+      this.play(plain, true, 1);
       return;
     }
     let started = false;
     const fallback = window.setTimeout(() => {
-      if (run === this.run && !started) this.play(classicUrl(), true, 1);
+      if (run === this.run && !started) this.play(plain, true, 1);
     }, 700);
     ringtoneUrl(tone).then(url => {
       if (run !== this.run || !url) return;
       started = true;
       window.clearTimeout(fallback);
-      this.play(url, true, 1);
+      this.play(url, true, volume);
     });
   }
 
   /** Settings: play a ringtone once through. Resolves true when it started. */
-  async preview(tone: Ringtone, onEnd?: () => void): Promise<boolean> {
+  async preview(tone: Ringtone, onEnd?: () => void, plain: 'ring' | 'ringback' = 'ring'): Promise<boolean> {
     this.stop();
     const run = this.run;
     primePlayer();
     if (!tone.file) {
-      const ok = await this.play(classicUrl(), true, 0.9);
+      const ok = await this.play(plain === 'ringback' ? ringbackUrl() : classicUrl(), true, 0.9);
       window.setTimeout(() => {
         if (run === this.run) {
           this.stop();
