@@ -52,74 +52,114 @@ export function chooseRingtone(id: RingtoneId) {
   warmRingtone();
 }
 
-/* ---------------------------------------------------------------- shared sound engine */
+/* ---------------------------------------------------------------- shared sound player
+   All call sounds play through one ordinary media player (an <audio> element), not the
+   browser's sound engine (Web Audio), because on phones:
+   - iPhone mutes the sound engine when the side switch is on silent; the media player still plays.
+   - Once a call opens the microphone, phones send sound-engine output to the quiet earpiece, so
+     the caller heard no waiting tone (fixed 11 December). The media player stays on the speaker.
+   The simple tones (waiting tone, classic ring) are made here as tiny WAV files, no download. */
 
-let ctx: AudioContext | null = null;
+let el: HTMLAudioElement | null = null;
+let primed = false;
 
-/** One audio engine for the whole app (calls and the ringtone previews share it) */
-export function audioContext(): AudioContext | null {
-  try {
-    if (!ctx) {
-      const AC = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    return ctx;
-  } catch {
-    return null;
+export function player(): HTMLAudioElement {
+  if (!el) {
+    el = new Audio();
+    el.preload = 'auto';
+    el.setAttribute('playsinline', '');
+    (el as any).playsInline = true;
   }
+  return el;
 }
 
-/** Browsers only allow sound after the person has touched the page. Wake the engine on the
-    first touch, so a call that comes in later can ring at once. */
+/** Build a short WAV from bursts of tone: [frequencies, seconds on, seconds of silence after] */
+function wav(bursts: Array<[number[], number, number]>, volume: number, rate = 16000): string {
+  const total = bursts.reduce((n, [, on, off]) => n + Math.round((on + off) * rate), 0);
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const str = (o: number, t: string) => [...t].forEach((ch, k) => v.setUint8(o + k, ch.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, total * 2, true);
+  let o = 44;
+  for (const [freqs, on, off] of bursts) {
+    const n = Math.round(on * rate);
+    const fade = Math.round(0.012 * rate);
+    for (let k = 0; k < n; k++) {
+      const t = k / rate;
+      let x = 0;
+      for (const f of freqs) x += Math.sin(2 * Math.PI * f * t);
+      x /= freqs.length || 1;
+      const env = Math.min(1, k / fade, (n - k) / fade);
+      v.setInt16(o, Math.round(x * env * volume * 32767), true);
+      o += 2;
+    }
+    o += Math.round(off * rate) * 2; // silence is already zero
+  }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+const made: Record<string, string> = {};
+/** What the caller hears while it rings: the familiar double ring (400 + 450 Hz), loud enough for a phone speaker */
+export const ringbackUrl = () => (made.ringback ||= wav([[[400, 450], 0.4, 0.2], [[400, 450], 0.4, 2.0]], 0.55));
+/** The classic incoming ring: two bright double tones every 2 seconds */
+export const classicUrl = () => (made.classic ||= wav([[[880, 1100], 0.35, 0.15], [[880, 1100], 0.35, 1.15]], 0.6));
+const silentUrl = () => (made.silent ||= wav([[[440], 0, 0.05]], 0));
+
+/** Phones only let a page play sound once a tap has started the player. Call this straight from
+    a tap (Call, Answer, Play), before anything waits on the network. */
+export function primePlayer() {
+  if (primed) return;
+  const p = player();
+  if (p.src && !p.paused) {
+    primed = true;
+    return;
+  }
+  const src = silentUrl();
+  p.src = src;
+  p.loop = false;
+  p.play()
+    .then(() => {
+      primed = true;
+      // Only stop the silent clip: a ring may already have taken over the player
+      if (p.src === src) p.pause();
+    })
+    .catch((err: any) => {
+      // Cut short by a real sound taking the player: the phone allowed it, so it is started
+      if (err?.name === 'AbortError') primed = true;
+    });
+}
+
+/** Start the player on the first touch anywhere, so a call that comes in later can ring at once. */
 let listening = false;
 export function unlockSoundOnFirstTouch() {
   if (listening) return;
   listening = true;
   const wake = () => {
-    const c = audioContext();
-    if (c && c.state === 'suspended') c.resume().catch(() => {});
-    // iPhone: a short silent sound played from a touch keeps the engine allowed
-    try {
-      if (c) {
-        const b = c.createBuffer(1, 1, 22050);
-        const s = c.createBufferSource();
-        s.buffer = b;
-        s.connect(c.destination);
-        s.start(0);
-      }
-    } catch {
-      // nothing to do
-    }
-    if (c && c.state === 'running') ['pointerdown', 'keydown', 'touchend'].forEach(e => window.removeEventListener(e, wake, true));
+    primePlayer();
+    if (primed) ['pointerdown', 'keydown', 'touchend'].forEach(e => window.removeEventListener(e, wake, true));
   };
   ['pointerdown', 'keydown', 'touchend'].forEach(e => window.addEventListener(e, wake, true));
 }
 
-const decoded = new Map<string, Promise<AudioBuffer | null>>();
+const loaded = new Map<string, Promise<string | null>>();
 
-/** Download (once) and decode a ringtone. Resolves to null when it cannot be had. */
-export function loadRingtone(r: Ringtone): Promise<AudioBuffer | null> {
-  if (!r.file) return Promise.resolve(null);
-  const c = audioContext();
-  if (!c) return Promise.resolve(null);
-  let p = decoded.get(r.file);
+/** The playable address of a ringtone: the song downloaded once (the service worker keeps it) and
+    held in memory, or the built-in classic ring. Resolves to null when the song cannot be had. */
+export function ringtoneUrl(r: Ringtone): Promise<string | null> {
+  if (!r.file) return Promise.resolve(classicUrl());
+  let p = loaded.get(r.file);
   if (!p) {
     p = fetch(r.file)
-      .then(res => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(String(res.status)))))
-      .then(
-        bytes =>
-          new Promise<AudioBuffer>((resolve, reject) => {
-            // Older Safari only has the callback form
-            const out = c.decodeAudioData(bytes, resolve, reject);
-            if (out && typeof (out as Promise<AudioBuffer>).then === 'function') (out as Promise<AudioBuffer>).then(resolve, reject);
-          })
-      )
+      .then(res => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+      .then(b => URL.createObjectURL(b))
       .catch(() => {
-        decoded.delete(r.file!);
+        loaded.delete(r.file!);
         return null;
       });
-    decoded.set(r.file, p);
+    loaded.set(r.file, p);
   }
   return p;
 }
