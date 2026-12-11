@@ -24,6 +24,7 @@ Thank you for your time on these.
 | 3 | Never reject a message because of a number or a link | 4 | Normal |
 | 4 | Count confirmed deals per shop (ranking and a badge) | 5 | Normal, team decision |
 | 5 | A "Verified deal" label on reviews | 6 | Normal, team decision |
+| 6 | Emails from the app land in spam: add SPF, DKIM and DMARC | 7 | Urgent: sign-up codes are not reaching people |
 
 ## Section 2. Let deals repeat in the same chat
 
@@ -72,3 +73,27 @@ Shops and artisans who close deals in the app should rank higher, and earn a "Tr
 ## Section 6. A "Verified deal" label on reviews (team decision)
 
 A review from someone who confirmed a deal with that shop should carry `verified_deal: true`. The app would show "Verified deal" on it. The team can later decide whether only these reviews count toward the star rating.
+
+## Section 7. Emails from the app land in spam (checked 11 December)
+
+**What testers saw.** Emails from ECLAT CONNECT (sign-up codes, alerts) go to the spam folder.
+
+**What the frontend found.** The website does not send emails: it only asks the server to (for example `POST /auth/resend-verification`). Whether an email reaches the inbox depends on the sending domain's public DNS records. A public check of `eclatconnect.com` on 11 December (DNS at Contabo, `ns1.contabo.net`) found:
+
+| Record | Found | Needed |
+|---|---|---|
+| SPF (a TXT record on `eclatconnect.com` starting `v=spf1`) | **None** | One record listing what sends our mail |
+| DKIM (a TXT record at `<selector>._domainkey.eclatconnect.com`) | **None** under the common names | The key from whatever sends the mail |
+| DMARC (a TXT record at `_dmarc.eclatconnect.com`) | **None** | To start: `v=DMARC1; p=none; rua=mailto:<a mailbox we read>` |
+| MX | `mail.eclatconnect.com`, the same server as the website (169.58.169.132) | |
+| Reverse name of that address (PTR) | `vmi3646831.contaboserver.net` | Should match the name the server says hello with, if mail is sent from the server itself |
+
+Since 2024 Gmail and Yahoo put mail without SPF or DKIM into spam, or refuse it. Mail sent straight from a shared hosting address (Contabo) is often marked as spam as well.
+
+**Please:**
+1. Tell the frontend which service sends the app's emails and from which address (for example `no-reply@eclatconnect.com` sent by the server's own mail program, Gmail SMTP, Resend or Brevo).
+2. Best: send through an email service (Resend, Brevo, Amazon SES or Postmark). Verify `eclatconnect.com` there; it gives the exact SPF and DKIM records to add at Contabo.
+3. Add the three records (SPF, DKIM, DMARC) at Contabo's DNS. The person who controls the domain does this.
+4. Keep the "From" address on `eclatconnect.com`, not a Gmail address.
+
+**How to check it is fixed:** send a sign-up email to a Gmail address, open it, choose "Show original". SPF, DKIM and DMARC should all say PASS, and the email should be in the inbox.
