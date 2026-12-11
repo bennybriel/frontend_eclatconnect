@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, Music2, Play, Square } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Music2, Play, Square } from 'lucide-react';
 import { Ringer } from '../call/ringer';
 import { RINGTONES, chooseRingtone, chosenRingtone, type Ringtone, type RingtoneId } from '../call/ringtones';
 import './ringtoneCard.css';
 
 /* "Ringtone": choose the song that plays when someone calls you on ECLAT CONNECT.
-   Saved on this device. Play lets people hear a ringtone first; a song downloads only when
-   it is played or chosen. */
+   Saved on this device. Closed, it is one row showing the current ringtone; tapping it opens
+   the list. Play lets people hear a ringtone first; a song downloads only when it is played
+   or chosen. */
 
 export const RingtoneCard: React.FC<{ onToast?: (msg: string, type?: 'info' | 'success' | 'error') => void }> = ({ onToast }) => {
   const [chosen, setChosen] = useState<RingtoneId>(() => chosenRingtone().id);
   const [playing, setPlaying] = useState<RingtoneId | null>(null);
   const [loading, setLoading] = useState<RingtoneId | null>(null);
+  const [open, setOpen] = useState(false);
   const player = useRef<Ringer | null>(null);
 
   const stop = () => {
@@ -41,17 +43,30 @@ export const RingtoneCard: React.FC<{ onToast?: (msg: string, type?: 'info' | 's
   };
 
   return (
-    <section className="rt-card" aria-labelledby="rt-title">
-      <div className="rt-head">
+    <section className={`rt-card${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="rt-head"
+        aria-expanded={open}
+        aria-controls="rt-list"
+        onClick={() => {
+          if (open) stop();
+          setOpen(o => !o);
+        }}
+      >
         <span className="rt-icon" aria-hidden="true">
           <Music2 size={20} />
         </span>
-        <div>
-          <h2 id="rt-title">Ringtone</h2>
-          <p>Plays when someone calls you on ECLAT CONNECT with the app open. Saved on this device.</p>
-        </div>
-      </div>
-      <ul className="rt-list" role="radiogroup" aria-label="Ringtone">
+        <span className="rt-head-text">
+          <strong>Ringtone</strong>
+          <span>{RINGTONES.find(r => r.id === chosen)?.name}</span>
+        </span>
+        <ChevronDown size={20} className="rt-chev" aria-hidden="true" />
+      </button>
+      {open && (
+        <>
+          <p className="rt-note">Plays when someone calls you on ECLAT CONNECT with the app open. Saved on this device.</p>
+      <ul className="rt-list" id="rt-list" role="radiogroup" aria-label="Ringtone">
         {RINGTONES.map(r => {
           const isChosen = chosen === r.id;
           const isPlaying = playing === r.id;
@@ -82,6 +97,8 @@ export const RingtoneCard: React.FC<{ onToast?: (msg: string, type?: 'info' | 's
           );
         })}
       </ul>
+        </>
+      )}
     </section>
   );
 };
