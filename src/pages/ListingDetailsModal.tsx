@@ -33,6 +33,7 @@ import { Review, AvailabilityStatus } from '../types';
 import { parseDescription } from './shopShared';
 import './ListingDetailsModal.css';
 import { lockScroll } from '../utils/scrollLock';
+import { hideContacts } from '../chat/offPlatform';
 
 interface ListingDetailsModalProps {
   item: any;
@@ -221,7 +222,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const hasContact = !isWantedRequest && Boolean(item.id); // every listing can be chatted about in the app
   const category = item.category || item.category_name || item.custom_category || item.kind || item.type;
   const moreLikeThis = related.filter(r => String(r.id) !== String(item.id)).slice(0, 6);
-  const { specs, lines: descLines } = useMemo(() => parseDescription(item.description), [item.description]);
+  const { specs, lines: descLines } = useMemo(() => parseDescription(hideContacts(item.description)), [item.description]);
   const isProfile = Boolean(item.type) && !item.provider_id;
   const verified = item.verified === true || item.provider_verified === true;
   const sellerName: string | undefined = isProfile ? undefined : item.provider_name;

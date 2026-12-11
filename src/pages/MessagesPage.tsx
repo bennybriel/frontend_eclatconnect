@@ -19,6 +19,7 @@ import {
   PhoneMissed,
   PhoneOutgoing,
   Inbox,
+  Landmark,
   Loader2,
   MapPin,
   MessageSquare,
@@ -40,6 +41,9 @@ import { DealBar } from '../chat/DealBar';
 import { onRealtime, sendRealtime } from '../chat/realtime';
 import { useCall } from '../call/CallContext';
 import { clock, MAX_VOICE_SECONDS, useVoiceRecorder, VoiceClip } from '../chat/useVoiceRecorder';
+import { chatWallpaper, WALL_TILE } from '../chat/chatWallpaper';
+import { BankDetailsPop, KeepHereNote, KeepHerePop, MessageBody } from '../chat/KeepHere';
+import { ContactKind, findContacts, readBankDetails } from '../chat/offPlatform';
 import '../styles/chat.css';
 
 /* Messages: the inbox and the chat. On a computer both show side by side; on a phone
@@ -73,6 +77,7 @@ const QUICK = {
 
 const REPORT_REASONS = [
   'Asking for money or a deposit first',
+  'Asked me to move to WhatsApp or social media',
   'Asking to pay or deal outside ECLAT CONNECT',
   'Rude, abusive or threatening',
   'Spam or fake',
@@ -81,12 +86,6 @@ const REPORT_REASONS = [
 
 const ABOUT_LABEL: Record<string, string> = { LISTING: 'Item', REQUEST: 'Request', QUOTE: 'Quote', PROVIDER: 'Profile', ORDER: 'Order' };
 
-// Things that move a deal off the platform: a gentle notice, never a block
-const OFF_PLATFORM = [
-  /(?:\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/,
-  /\b\d{10}\b/,
-  /pay (?:me )?(?:directly|direct)|send (?:the )?money|transfer to my (?:account|acct)|my account number|whatsapp me|call me on/i,
-];
 
 const time = (raw?: string | null) => {
   const d = raw ? new Date(raw) : null;
@@ -139,6 +138,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
 
   // ---- inbox
   const [tab, setTab] = useState<InboxTab>('all');
+  // The ECLAT CONNECT pattern behind every chat (drawn once per visit, see chat/chatWallpaper.ts)
+  const [wall, setWall] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    chatWallpaper().then(url => live && setWall(url));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [q, setQ] = useState('');
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -159,6 +167,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(false);
+  const [keepAsk, setKeepAsk] = useState<ContactKind[] | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [safetyClosed, setSafetyClosed] = useState(false);
 
@@ -351,7 +361,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
   };
 
   // ---------------------------------------------------------------- sending
-  const offPlatform = OFF_PLATFORM.some(r => r.test(draft));
+  // Keeping deals here (chat/offPlatform.ts): never a block, only a friendly question first
+  const draftContacts = useMemo(() => findContacts(draft), [draft]);
+  const bankTyped = !draftContacts.length && /\b\d{10}\b/.test(draft.replace(/(\d)[\s-](?=\d)/g, '$1'));
+  const trySend = () => {
+    if (draftContacts.length && !photos.length) setKeepAsk(draftContacts);
+    else sendMessage();
+  };
 
   const addPhotos = (files: FileList | null) => {
     if (!files) return;
@@ -370,7 +386,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
   const sendMessage = async (text?: string, retry?: ChatMessage, clip?: VoiceClip) => {
     if (!selectedId || !user || sending) return;
     const body = clip ? '' : (text ?? draft).trim();
-    const attach = retry || clip ? [] : photos;
+    // A quick reply or a bank details card goes on its own: what is being typed stays
+    const attach = retry || clip || text !== undefined ? [] : photos;
     if (!body && !attach.length && !retry && !clip) return;
     const clientId = retry?.client_id || newClientId();
     const optimistic: ChatMessage = retry
@@ -390,7 +407,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
         };
     stickToBottom.current = true;
     setMessages(prev => mergeMessages(prev.filter(m => m.id !== optimistic.id), [optimistic]));
-    if (!retry && !clip) {
+    if (!retry && !clip && text === undefined) {
       setDraft('');
       setPhotos([]);
     }
@@ -576,6 +593,10 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                     ? c.last_message?.body || 'Voice call'
                     : lk === 'IMAGE' && !c.last_message?.body
                     ? 'Photo'
+                    : readBankDetails(c.last_message?.body)
+                    ? 'Bank details'
+                    : !mine && c.last_message?.body && findContacts(c.last_message.body).length
+                    ? 'Message with contact details'
                     : c.last_message?.body || 'Say hello';
                 return (
                   <li key={c.id}>
@@ -607,7 +628,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       </aside>
 
       {/* ================= Chat ================= */}
-      <div className="ch-thread" aria-label="Chat">
+      <div className="ch-thread" aria-label="Chat" style={wall ? { backgroundImage: `url(${wall})`, backgroundSize: `${WALL_TILE}px ${WALL_TILE}px` } : undefined}>
         {!open ? (
           <div className="ch-placeholder is-welcome">
             <span className="ch-ph-icon" aria-hidden="true"><MessageSquare size={30} /></span>
@@ -712,6 +733,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                   <Loader2 size={14} className="ch-spin" aria-hidden="true" /> Loading earlier messages
                 </p>
               )}
+              {!loadingOlder && messages.length > 0 && <KeepHereNote />}
               {firstContact && !safetyClosed && (
                 <div className="ch-safety" role="note">
                   <ShieldCheck size={18} aria-hidden="true" />
@@ -788,7 +810,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                               ) : null;
                             })()}
                             {m.kind === 'OFFER' && <p className="ch-offer-note">Offer (coming soon to the app)</p>}
-                            {m.body && <p className="ch-text">{m.body}</p>}
+                            {m.body && <MessageBody body={m.body} mine={mine} onToast={onToast} />}
                             <span className="ch-meta">
                               {time(m.created_at)}
                               {mine && <Ticks status={m.status} />}
@@ -824,12 +846,20 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
               </div>
             ) : (
               <div className="ch-compose">
-                {offPlatform && (
+                {draftContacts.length > 0 ? (
                   <p className="ch-warn" role="note">
                     <ShieldAlert size={16} aria-hidden="true" />
-                    Deals made outside ECLAT CONNECT are not covered by reviews or our support. Never pay before you see the item.
+                    Keep it here: deals finished in this chat earn Connect Points, a review and our support.
                   </p>
-                )}
+                ) : bankTyped ? (
+                  <p className="kh-hint" role="note">
+                    <Landmark size={16} aria-hidden="true" />
+                    Sharing an account number?
+                    <button type="button" onClick={() => setBankOpen(true)}>
+                      Send as bank details
+                    </button>
+                  </p>
+                ) : null}
                 {messages.length < 4 && !draft && !photos.length && (
                   <div className="ch-quick" aria-label="Quick replies">
                     {QUICK[conv.my_role].map(t => (
@@ -870,13 +900,16 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                   className="ch-compose-row"
                   onSubmit={e => {
                     e.preventDefault();
-                    sendMessage();
+                    trySend();
                   }}
                 >
                   <button type="button" className="ch-icon-btn" onClick={() => fileRef.current?.click()} aria-label="Add photos" disabled={photos.length >= MAX_PHOTOS}>
                     <ImagePlus size={21} />
                   </button>
                   <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => addPhotos(e.target.files)} />
+                  <button type="button" className="ch-icon-btn" onClick={() => setBankOpen(true)} aria-label="Send bank details" title="Send bank details">
+                    <Landmark size={21} />
+                  </button>
                   <textarea
                     ref={draftRef}
                     rows={1}
@@ -896,7 +929,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                     onKeyDown={e => {
                       if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 760px)').matches) {
                         e.preventDefault();
-                        sendMessage();
+                        trySend();
                       }
                     }}
                   />
@@ -917,6 +950,21 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
         )}
       </div>
 
+      {bankOpen && conv && <BankDetailsPop onClose={() => setBankOpen(false)} onSend={text => sendMessage(text)} />}
+      {keepAsk && conv && (
+        <KeepHerePop
+          kinds={keepAsk}
+          name={conv.other.name.split(' ')[0]}
+          onEdit={() => {
+            setKeepAsk(null);
+            draftRef.current?.focus();
+          }}
+          onSendAnyway={() => {
+            setKeepAsk(null);
+            sendMessage();
+          }}
+        />
+      )}
       {reportOpen && conv && <ReportChat conversationId={conv.id} name={conv.other.name} onClose={() => setReportOpen(false)} onToast={onToast} />}
       {blockOpen && conv && (
         <Pop

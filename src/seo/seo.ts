@@ -1,3 +1,4 @@
+import { hideContacts } from '../chat/offPlatform';
 /* What search engines and link previews read about each page.
 
    setSeo() keeps the <head> in step with the page on screen:
@@ -64,7 +65,8 @@ const JSONLD_ID = 'seo-page-data';
 
 export const setSeo = (input: SeoInput) => {
   const title = clean(input.title, 70);
-  const description = clean(input.description || DEFAULT_DESCRIPTION, 160);
+  // Phone numbers, WhatsApp and social media never go to Google: deals happen in the app's chat
+  const description = clean(hideContacts(input.description) || DEFAULT_DESCRIPTION, 160);
   const url = `${SITE_ORIGIN}${input.path === '/' ? '/' : input.path.replace(/\/+$/, '')}`;
   const image = absolute(input.image);
 

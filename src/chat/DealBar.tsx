@@ -14,7 +14,10 @@ import './dealBar.css';
       accounts are not linked, limits are respected; see docs/POINTS-BACKEND.md section 3);
    3. the hold period ends. Until then the points are "on hold" and cannot be spent.
    Anything that looks wrong goes to the admin's Deal checks queue. Hidden until the server
-   sends `deal` on the conversation. */
+   sends `deal` on the conversation.
+   Deals can repeat (11 December): the same two people can close as many deals as they like, in
+   the same chat, any day. Once a deal is finished (confirmed, checked or turned down), the bar
+   offers "Record another deal". Limits only ever apply to the points, never to the deals. */
 
 interface Props {
   conv: Conversation;
@@ -53,6 +56,13 @@ export const DealBar: React.FC<Props> = ({ conv, onChange, onToast }) => {
     } else onToast(`Sent. ${first} needs to confirm too, with their own proof.`, 'success');
   };
 
+  // A finished deal never blocks the next one with the same person
+  const another = (
+    <button type="button" className="ch-deal-btn is-ghost" onClick={() => setOpen(true)}>
+      Record another deal
+    </button>
+  );
+
   let bar: React.ReactNode;
   if (deal.status === 'REJECTED')
     bar = (
@@ -62,6 +72,7 @@ export const DealBar: React.FC<Props> = ({ conv, onChange, onToast }) => {
           <strong>This deal did not pass our checks</strong>
           <span>{deal.note || 'No points were given. Contact support if you think this is a mistake.'}</span>
         </p>
+        {another}
       </div>
     );
   else if (deal.status === 'UNDER_REVIEW')
@@ -72,6 +83,7 @@ export const DealBar: React.FC<Props> = ({ conv, onChange, onToast }) => {
           <strong>Our team is checking this deal</strong>
           <span>Points come once the check is done. This usually takes a day or two.</span>
         </p>
+        {another}
       </div>
     );
   else if (deal.status === 'CONFIRMED')
@@ -85,9 +97,12 @@ export const DealBar: React.FC<Props> = ({ conv, onChange, onToast }) => {
           <span>
             {deal.points_status === 'HELD'
               ? `Points on hold until ${deal.release_at ? new Date(deal.release_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : 'the check is done'}, then you can use them.`
-              : 'Thanks for keeping it on ECLAT CONNECT.'}
+              : deal.deals_count && deal.deals_count > 1
+                ? `${deal.deals_count} deals together in this chat. Thanks for keeping it on ECLAT CONNECT.`
+                : 'Thanks for keeping it on ECLAT CONNECT.'}
           </span>
         </p>
+        {another}
       </div>
     );
   else if (deal.status === 'I_CONFIRMED')
@@ -188,12 +203,24 @@ const ProofForm: React.FC<{ conv: Conversation; onClose: () => void; onDone: (d:
         }),
       };
       const r = await request<{ deal?: DealState }>(`/conversations/${encodeURIComponent(conv.id)}/deal/confirm`, 'POST', body);
-      onDone(r?.deal || { ...(conv.deal as DealState), status: conv.deal?.status === 'THEY_CONFIRMED' ? 'CONFIRMED' : 'I_CONFIRMED' });
+      onDone(
+        r?.deal || {
+          ...(conv.deal as DealState),
+          status: conv.deal?.status === 'THEY_CONFIRMED' ? 'CONFIRMED' : 'I_CONFIRMED',
+          points: undefined,
+          points_status: undefined,
+          release_at: null,
+          note: null,
+        }
+      );
     } catch (err: any) {
+      const again = !!conv.deal && ['CONFIRMED', 'UNDER_REVIEW', 'REJECTED'].includes(conv.deal.status);
       onToast(
         err?.status === 404
           ? 'Deal confirmation is not on the server yet.'
-          : err?.status === 422 || err?.status === 409 || err?.status === 429
+          : again && (err?.status === 409 || err?.status === 429)
+            ? 'Another deal in this chat cannot be recorded yet. We are switching this on soon. Your deal is still fine to do.'
+            : err?.status === 422 || err?.status === 409 || err?.status === 429
             ? err?.message || 'This deal cannot be confirmed right now.'
             : err?.message || 'Could not send. Try again.',
         'error'

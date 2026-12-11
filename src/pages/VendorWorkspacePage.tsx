@@ -78,6 +78,7 @@ import {
 import '../styles/flows.css';
 import '../styles/auth.css';
 import { CategorySelect } from '../components/CategorySelect';
+import { ContactNotice } from '../components/ContactNotice';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 
 interface VendorWorkspacePageProps {
@@ -1254,6 +1255,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     value={itemDescription}
                     onChange={e => setItemDescription(e.target.value)}
                   />
+                  <ContactNotice text={`${itemName} ${itemDescription}`} />
                 </div>
 
                 <div className="vd-form-foot">
@@ -1481,6 +1483,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   value={profileDescription}
                   onChange={e => setProfileDescription(e.target.value)}
                 />
+                <ContactNotice text={`${profileName} ${profileDescription}`} />
                 <p className="vd-hint">
                   Our team reads this before approving you. In 2 or 3 sentences, tell customers{' '}
                   {isArtisan ? 'the jobs you do, how long you have done them, and when you are available' : 'what you sell, your price range, and your opening days and hours'}
@@ -1935,6 +1938,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <div className="vd-field">
                   <label className="vd-label" htmlFor="vd-e-desc">Description</label>
                   <textarea id="vd-e-desc" className="vd-input vd-textarea" rows={3} value={editDescription} onChange={e => setEditDescription(e.target.value)} />
+                  <ContactNotice text={`${editName} ${editDescription}`} />
                 </div>
 
                 <div className="vd-form-foot">

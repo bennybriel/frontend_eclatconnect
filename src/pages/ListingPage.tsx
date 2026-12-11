@@ -13,6 +13,7 @@ import { naira, timeAgo } from '../utils/time';
 import { firstPhoto, listOf, photosOf } from './shopShared';
 import { SITE_ORIGIN, absoluteUrl, breadcrumbs, cleanText, setSeo } from '../seo/seo';
 import '../styles/shop.css';
+import { hideContacts } from '../chat/offPlatform';
 
 /* A listing's own page, /listing/<id>: a product, service or past work, with the seller, chat and
    call, and more from the same shop. From the backend's public data:
@@ -331,7 +332,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
           {item.description && (
             <section className="sp-section" aria-labelledby="lp-about">
               <h2 id="lp-about">Details</h2>
-              <p className="sp-about">{item.description}</p>
+              <p className="sp-about">{hideContacts(item.description)}</p>
             </section>
           )}
 

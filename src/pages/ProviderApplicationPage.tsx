@@ -8,6 +8,7 @@ import { ImageUpload } from '../components/ImageUpload';
 import { CategorySelect } from '../components/CategorySelect';
 import { ArrowLeft, ArrowRight, BadgeCheck, MailCheck, Megaphone, Store, UserPlus, Users, Wallet } from 'lucide-react';
 import '../styles/flows.css';
+import { ContactNotice } from '../components/ContactNotice';
 
 interface ProviderApplicationPageProps {
   categories: Category[];
@@ -327,6 +328,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
             onChange={e => setDescription(e.target.value)}
             style={{ minHeight: 110 }}
           />
+          <ContactNotice text={`${name} ${description}`} />
         </div>
 
         {/* Storefront / Workshop Photo */}
