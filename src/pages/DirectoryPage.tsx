@@ -39,6 +39,7 @@ import { shareListing } from '../utils/share';
 import { clearRecent, readRecent } from '../utils/recent';
 import './DirectoryPage.css';
 import { hideContacts } from '../chat/offPlatform';
+import { canSaveFavourite } from '../utils/favorites';
 
 interface DirectoryPageProps {
   pageTitle: string;
@@ -229,7 +230,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
         >
           {shared ? <Check size={16} strokeWidth={2.6} aria-hidden="true" /> : <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />}
         </button>
-        {onToggleFavorite && (
+        {onToggleFavorite && canSaveFavourite(item) && (
           <button
             type="button"
             className={`dx-card-fav${isFavorite ? ' is-on' : ''}`}

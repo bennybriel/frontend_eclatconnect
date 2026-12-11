@@ -3,7 +3,7 @@ import { Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { StartChat } from '../chat/types';
-import { onRealtime, setRealtimeKeepAlive } from '../chat/realtime';
+import { isRealtimeConnected, onRealtime, setRealtimeKeepAlive } from '../chat/realtime';
 import { Call, CallPerson, callApi, FALLBACK_ICE, safeIceServers } from './api';
 import { Ringer } from './ringer';
 import { unlockSoundOnFirstTouch, warmRingtone } from './ringtones';
@@ -548,12 +548,33 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAvailable(true);
     unavailableUntil.current = 0;
     checkIncoming();
-    const t = window.setInterval(() => document.visibilityState === 'visible' && checkIncoming(), IDLE_POLL_MS);
+    // Server load (11 December): this check is most of what an open app sends. It stays every
+    // 3 seconds while the person is using the app; after 2 minutes without a touch it runs every
+    // 9 seconds (a call rings for 60, so it still rings in time); with the live connection up it
+    // is only a safety net, every 30 seconds.
+    let lastTouch = Date.now();
+    const touched = () => {
+      lastTouch = Date.now();
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    events.forEach(e => window.addEventListener(e, touched, { passive: true }));
+    let tick = 0;
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      tick += 1;
+      const every = isRealtimeConnected() ? 10 : Date.now() - lastTouch > 120000 ? 3 : 1;
+      if (tick % every === 0) checkIncoming();
+    }, IDLE_POLL_MS);
     const off = onRealtime(ev => {
       if (ev.type.startsWith('call.')) checkIncoming();
     });
+    // Back to the app: check at once
+    const onShow = () => document.visibilityState === 'visible' && (touched(), checkIncoming());
+    document.addEventListener('visibilitychange', onShow);
     return () => {
       window.clearInterval(t);
+      events.forEach(e => window.removeEventListener(e, touched));
+      document.removeEventListener('visibilitychange', onShow);
       off();
     };
   }, [user, checkIncoming]);

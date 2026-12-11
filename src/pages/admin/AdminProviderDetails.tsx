@@ -1,4 +1,4 @@
-import { registrationLabel, splitRegistration } from '../../utils/registration';
+import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -227,6 +227,11 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
                   <>
                     <b>{registrationLabel(p.cac_number)}</b>{' '}
                     <span className={`adm-pd-cac${p.cac_verified ? ' is-ok' : ''}`}>{p.cac_verified ? 'Checked' : 'Not checked yet'}</span>
+                    {savedRegistrationProblem(p.cac_number) && (
+                      <span role="alert" style={{ display: 'block', marginTop: 6, color: '#b42318', fontWeight: 700 }}>
+                        Wrong number: {savedRegistrationProblem(p.cac_number)} Use "Ask to fix" to send them this, with an example.
+                      </span>
+                    )}
                   </>
                 ) : (
                   <Missing text="No CAC or SMEDAN number yet (needed for the Verified badge, not for approval)" />

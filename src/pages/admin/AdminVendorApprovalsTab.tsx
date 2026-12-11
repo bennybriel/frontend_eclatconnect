@@ -1,4 +1,4 @@
-import { registrationLabel, splitRegistration } from '../../utils/registration';
+import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
 import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
 import { Provider } from '../../types';
@@ -441,6 +441,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <BadgeCheck size={14} aria-hidden="true" /> {registrationLabel(p.cac_number)}
                       {p.cac_verified ? ' (checked)' : ' (check it)'}
                     </a>
+                  )}
+                  {savedRegistrationProblem(p.cac_number) && (
+                    <span role="alert" style={{ color: '#b42318', fontWeight: 700 }} title={savedRegistrationProblem(p.cac_number)}>
+                      {splitRegistration(p.cac_number).type} number looks wrong (open to ask them to fix it)
+                    </span>
                   )}
                 </div>
 

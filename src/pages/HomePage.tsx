@@ -39,6 +39,7 @@ import { HomeHero, HeroStats, SearchScope, SearchSuggestion } from '../component
 import { isFillerDescription } from '../utils/profileQuality';
 import { mixAcross, mixByShop, seededRandom, shopCount, shuffle } from '../utils/mixShops';
 import './HomePage.css';
+import { canSaveFavourite } from '../utils/favorites';
 
 interface HomePageProps {
   categories: Category[];
@@ -308,7 +309,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
         </div>
       </a>
 
-      {onToggleFavorite && (
+      {onToggleFavorite && canSaveFavourite(item) && (
         <button
           type="button"
           className={`hx-card-fav${isFavorite ? ' is-active' : ''}`}

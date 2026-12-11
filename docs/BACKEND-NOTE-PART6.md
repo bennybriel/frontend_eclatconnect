@@ -24,6 +24,10 @@ Thank you for your time on these.
 | 3 | Never reject a message because of a number or a link | 4 | Normal |
 | 4 | Count confirmed deals per shop (ranking and a badge) | 5 | Normal, team decision |
 | 5 | A "Verified deal" label on reviews | 6 | Normal, team decision |
+| 6 | Emails from the app land in spam: add SPF, DKIM and DMARC | 7 | Urgent: sign-up codes are not reaching people |
+| 7 | Saving shops and pre-owned items to favourites fails (409) | 8 | High: people see an error |
+| 8 | Let an admin correct a business's CAC or SMEDAN number | 9 | Normal |
+| 9 | Check CAC numbers automatically (team decision) | 9 | Normal, team decision |
 
 ## Section 2. Let deals repeat in the same chat
 
@@ -72,3 +76,57 @@ Shops and artisans who close deals in the app should rank higher, and earn a "Tr
 ## Section 6. A "Verified deal" label on reviews (team decision)
 
 A review from someone who confirmed a deal with that shop should carry `verified_deal: true`. The app would show "Verified deal" on it. The team can later decide whether only these reviews count toward the star rating.
+
+## Section 7. Emails from the app land in spam (checked 11 December)
+
+**What testers saw.** Emails from ECLAT CONNECT (sign-up codes, alerts) go to the spam folder.
+
+**What the frontend found.** The website does not send emails: it only asks the server to (for example `POST /auth/resend-verification`). Whether an email reaches the inbox depends on the sending domain's public DNS records. A public check of `eclatconnect.com` on 11 December (DNS at Contabo, `ns1.contabo.net`) found:
+
+| Record | Found | Needed |
+|---|---|---|
+| SPF (a TXT record on `eclatconnect.com` starting `v=spf1`) | **None** | One record listing what sends our mail |
+| DKIM (a TXT record at `<selector>._domainkey.eclatconnect.com`) | **None** under the common names | The key from whatever sends the mail |
+| DMARC (a TXT record at `_dmarc.eclatconnect.com`) | **None** | To start: `v=DMARC1; p=none; rua=mailto:<a mailbox we read>` |
+| MX | `mail.eclatconnect.com`, the same server as the website (169.58.169.132) | |
+| Reverse name of that address (PTR) | `vmi3646831.contaboserver.net` | Should match the name the server says hello with, if mail is sent from the server itself |
+
+Since 2024 Gmail and Yahoo put mail without SPF or DKIM into spam, or refuse it. Mail sent straight from a shared hosting address (Contabo) is often marked as spam as well.
+
+**Please:**
+1. Tell the frontend which service sends the app's emails and from which address (for example `no-reply@eclatconnect.com` sent by the server's own mail program, Gmail SMTP, Resend or Brevo).
+2. Best: send through an email service (Resend, Brevo, Amazon SES or Postmark). Verify `eclatconnect.com` there; it gives the exact SPF and DKIM records to add at Contabo.
+3. Add the three records (SPF, DKIM, DMARC) at Contabo's DNS. The person who controls the domain does this.
+4. Keep the "From" address on `eclatconnect.com`, not a Gmail address.
+
+**How to check it is fixed:** send a sign-up email to a Gmail address, open it, choose "Show original". SPF, DKIM and DMARC should all say PASS, and the email should be in the inbox.
+
+## Section 8. Saving shops and pre-owned items to favourites fails (checked 11 December)
+
+Tested on the live server with the owner's account and permission; everything was removed again afterwards.
+
+| Saved item | `POST /me/favorites/toggle` |
+|---|---|
+| A product listing (EGO HEELS) | 200, saved, then removed with 200 |
+| A shop (Dodoz Collections, a provider id, `item_type: "BUSINESS"`) | **409** "A record with this information already exists or is linked to other data." Nothing saved |
+| A pre-owned item for sale (a request id) | **409**, the same message |
+
+The saved-items table seems to link every favourite to a listing (`listing_id`), so a shop's or a request's id fails that link.
+
+**Until it is fixed,** the app shows hearts only on products, services and past work, and gives a kind message instead of the error.
+
+**Please:** accept favourites for shops (`item_type` `BUSINESS` or `PROFESSIONAL`, `item_id` = provider id) and for requests (`item_id` = request id). For example, make `listing_id` optional and only fill it when the id is a listing. Then the app will add a heart to shop pages and pre-owned items.
+
+## Section 9. Business registration numbers (CAC and SMEDAN)
+
+**What happened.** A business typed their phone number where the SMEDAN number goes, and the app accepted it.
+
+**The frontend, built 11 December:**
+- The app no longer accepts a phone number or an email as a CAC or SMEDAN number. It explains why and shows an example: RC1234567 or BN1234567 for CAC.
+- Small slips are fixed by itself ("rc 1234567" becomes RC1234567).
+- Wrong numbers already saved show on the business's own to-do list, and as a red warning for the admin. The admin's "Ask to fix" message includes it.
+
+**Please:**
+1. **Let an admin correct the number.** For example, `PATCH /admin/providers/{id}/cac` could also accept `{ cac_number }`, recorded in the audit log. Today only the owner can change it.
+2. **Check it on the server too.** Refuse a `cac_number` that is a Nigerian phone number (11 digits starting 070, 080, 081, 090 or 091, or +234…) with a 422 and a plain message.
+3. **Team decision: automatic CAC checks.** The admin checks numbers by hand on search.cac.gov.ng today. A paid identity service with a CAC lookup (for example Prembly/IdentityPass, Dojah or VerifyMe) could confirm the number and the registered business name automatically. The server would call it, so the key stays secret. The app would show "CAC checked: name matches" to the admin.

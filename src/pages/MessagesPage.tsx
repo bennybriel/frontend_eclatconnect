@@ -38,7 +38,7 @@ import { ChatFile, ChatMessage, Conversation, InboxTab } from '../chat/types';
 import { Pop } from '../components/PopShell';
 import { VoiceNote } from '../chat/VoiceNote';
 import { DealBar } from '../chat/DealBar';
-import { onRealtime, sendRealtime } from '../chat/realtime';
+import { isRealtimeConnected, onRealtime, sendRealtime } from '../chat/realtime';
 import { useCall } from '../call/CallContext';
 import { clock, MAX_VOICE_SECONDS, useVoiceRecorder, VoiceClip } from '../chat/useVoiceRecorder';
 import { chatWallpaper, WALL_TILE } from '../chat/chatWallpaper';
@@ -210,7 +210,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
 
   useEffect(() => {
     if (notBuilt) return;
-    const id = window.setInterval(() => document.visibilityState === 'visible' && loadInbox(true), INBOX_POLL_MS);
+    // With the live connection up, new messages arrive by themselves: check only now and then
+    let tick = 0;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      if (++tick % (isRealtimeConnected() ? 5 : 1) === 0) loadInbox(true);
+    }, INBOX_POLL_MS);
     return () => window.clearInterval(id);
   }, [loadInbox, notBuilt]);
 
@@ -312,7 +317,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
         // try again on the next tick
       }
     };
-    const id = window.setInterval(() => document.visibilityState === 'visible' && refresh(), THREAD_POLL_MS);
+    let tick = 0;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      if (++tick % (isRealtimeConnected() ? 4 : 1) === 0) refresh();
+    }, THREAD_POLL_MS);
     const off = onRealtime(ev => {
       const cid = ev.data?.conversation_id;
       if (ev.type === 'typing' && cid === selectedId) {

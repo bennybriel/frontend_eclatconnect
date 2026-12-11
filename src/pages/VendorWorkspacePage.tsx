@@ -47,7 +47,7 @@ import {
   X,
   Gift,
 } from 'lucide-react';
-import { RegType, joinRegistration, splitRegistration } from '../utils/registration';
+import { RegType, joinRegistration, registrationProblem, splitRegistration } from '../utils/registration';
 import { VendorOverview } from './vendor/VendorOverview';
 import { VendorRewards } from './vendor/VendorRewards';
 import '../styles/vendor.css';
@@ -1607,12 +1607,17 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <input
                   id="vd-p-cac"
                   className="vd-input"
-                  placeholder={profileRegType === 'CAC' ? (isArtisan ? 'e.g. BN1234567' : 'e.g. RC1234567 or BN1234567') : 'As printed on your SMEDAN certificate'}
+                  placeholder={profileRegType === 'CAC' ? (isArtisan ? 'e.g. BN1234567' : 'e.g. RC1234567 or BN1234567') : 'As printed on your SMEDAN certificate (not your phone number)'}
                   value={profileCac}
                   onChange={e => setProfileCac(e.target.value.toUpperCase())}
                   maxLength={profileRegType === 'CAC' ? 12 : 24}
                   autoComplete="off"
                 />
+                {registrationProblem(profileRegType, profileCac) && (
+                  <p className="vd-hint" role="alert" style={{ color: '#b42318', fontWeight: 700 }}>
+                    {registrationProblem(profileRegType, profileCac)}
+                  </p>
+                )}
                 <p className="vd-hint">
                   {primaryProvider?.cac_verified
                     ? 'Checked by our team. Your page shows the Verified badge once our team gives it.'

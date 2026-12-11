@@ -34,6 +34,7 @@ import { parseDescription } from './shopShared';
 import './ListingDetailsModal.css';
 import { lockScroll } from '../utils/scrollLock';
 import { hideContacts } from '../chat/offPlatform';
+import { canSaveFavourite } from '../utils/favorites';
 
 interface ListingDetailsModalProps {
   item: any;
@@ -415,7 +416,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
 
             {/* Save, share and report: one tidy row */}
             <div className="ld-actions">
-              {onToggleFavorite && (
+              {onToggleFavorite && canSaveFavourite(item) && (
                 <button
                   type="button"
                   className={`ld-action${isFavorite ? ' is-saved' : ''}`}

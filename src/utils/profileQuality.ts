@@ -1,4 +1,5 @@
 import { Provider } from '../types';
+import { looksLikePhone, savedRegistrationProblem, splitRegistration } from './registration';
 
 /* Automatic profile check: what stops the team from approving a vendor or artisan.
    Plain rules, not guesswork, so every problem can be explained to the vendor in one line
@@ -151,11 +152,20 @@ export function checkProfile(p: Provider & Record<string, any>, ownerName?: stri
     out.push({ key: 'email', level: 'fix', title: 'Your email is not confirmed', how: 'Open the link we emailed you, or tap Resend on your dashboard.' });
   }
 
-  // CAC
-  if (p.cac_number && !/^(RC|BN|IT|LP|LLP)?\d{4,8}$/i.test(String(p.cac_number).replace(/\s/g, ''))) {
-    out.push({ key: 'cac_format', level: 'tip', title: 'Your CAC number looks wrong', how: 'It looks like RC1234567 or BN1234567.', fieldId: 'vd-p-cac' });
+  // CAC or SMEDAN number (a phone number typed in that box is the common slip)
+  const regProblem = savedRegistrationProblem(p.cac_number);
+  if (regProblem) {
+    const reg = splitRegistration(p.cac_number);
+    out.push({
+      key: 'cac_format',
+      level: 'tip',
+      title: looksLikePhone(reg.number) ? `Your ${reg.type} number is a phone number` : `Your ${reg.type} number looks wrong`,
+      how: regProblem,
+      fieldId: 'vd-p-cac',
+    });
   } else if (p.cac_number && !p.cac_document_url && !p.cac_verified) {
-    out.push({ key: 'cac_photo', level: 'tip', title: 'Add a photo of your CAC certificate', how: 'It helps our team check your number faster.', fieldId: 'vd-p-cac' });
+    const t = splitRegistration(p.cac_number).type;
+    out.push({ key: 'cac_photo', level: 'tip', title: `Add a photo of your ${t} certificate`, how: 'It helps our team check your number faster.', fieldId: 'vd-p-cac' });
   }
 
   return out;
