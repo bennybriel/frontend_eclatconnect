@@ -5,6 +5,7 @@ import { Provider, ServiceRequest } from '../types';
 import { request } from '../api/client';
 import { Pop, PpField, PpNotice } from '../components/PopShell';
 import { naira, timeAgo } from '../utils/time';
+import { hideContacts } from '../chat/offPlatform';
 
 interface RespondModalProps {
   serviceRequest: ServiceRequest;
@@ -120,7 +121,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
           )}
         </div>
         <h3>{serviceRequest.title}</h3>
-        {serviceRequest.description && <p>{serviceRequest.description}</p>}
+        {serviceRequest.description && <p>{hideContacts(serviceRequest.description)}</p>}
         <div className="pp-summary-meta">
           <span>
             <MapPin size={14} aria-hidden="true" /> {placeOf(serviceRequest).line}

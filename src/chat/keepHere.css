@@ -1,0 +1,214 @@
+/* Keeping deals on ECLAT CONNECT: chat note, hidden contact details, bank details card (KeepHere.tsx) */
+
+.kh-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 440px;
+  margin: 4px auto 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff9e0;
+  color: #5c4a00;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.kh-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #4c016a;
+}
+
+/* The other person's contact details, covered */
+.kh-hidden {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #efe7f4;
+  color: #4c016a;
+  font-size: 12.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.kh-tip {
+  margin: 6px 0 0;
+  color: #6b6672;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kh-show {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4c016a;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.kh-show:hover {
+  background: none;
+  color: #2e0140;
+}
+
+/* Bank details card */
+.kh-bank {
+  min-width: 220px;
+}
+
+.kh-bank-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.kh-bank dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(76, 1, 106, 0.06);
+  font-size: 13.5px;
+}
+
+.is-mine .kh-bank dl {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.kh-bank dt {
+  font-size: 11.5px;
+  opacity: 0.75;
+}
+
+.kh-bank dd {
+  margin: 0 0 6px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.kh-bank-no {
+  white-space: nowrap;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+
+.kh-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #4c016a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kh-copy:hover {
+  background: #2e0140;
+  color: #fff;
+}
+
+.kh-bank-tip {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #6b6672;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kh-bank-tip svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #4c016a;
+}
+
+.kh-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand-charcoal);
+}
+
+/* "Keep this deal here?" */
+.kh-why {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kh-why li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.kh-why svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #4c016a;
+}
+
+.kh-why-foot {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* Gentle hint under the message box */
+.kh-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f3fed6;
+  color: #2f4a00;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.kh-hint svg {
+  flex-shrink: 0;
+}
+
+.kh-hint button {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4c016a;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kh-hint button:hover {
+  background: none;
+}

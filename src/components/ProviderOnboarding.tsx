@@ -28,6 +28,7 @@ import { Category, Location, User } from '../types';
 import { getCategoriesForType } from './CategorySelect';
 import { MultiImageUpload } from './MultiImageUpload';
 import { saveHomeArea } from '../utils/preferences';
+import { ContactNotice } from './ContactNotice';
 
 /* Onboarding for the two kinds of provider, right after sign-up (or the first time
    they open their dashboard without a profile). A vendor sets up a SHOP that sells
@@ -545,6 +546,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
             <div className={`fl-input is-area${problem?.field === 'desc' ? ' is-bad' : ''}`}>
               <textarea id="po-desc-input" maxLength={1000} placeholder={c.descPh} value={description} onChange={e => setDescription(e.target.value)} />
             </div>
+            <ContactNotice text={`${name} ${description}`} />
             {err('desc')}
             <div className="po-prompts" aria-label="Add to your description">
               <span>Not sure what to write? Add:</span>

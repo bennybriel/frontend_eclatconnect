@@ -38,6 +38,7 @@ import { TrustBadge } from '../components/TrustBadge';
 import { shareListing } from '../utils/share';
 import { clearRecent, readRecent } from '../utils/recent';
 import './DirectoryPage.css';
+import { hideContacts } from '../chat/offPlatform';
 
 interface DirectoryPageProps {
   pageTitle: string;
@@ -259,7 +260,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
           </a>
         </h3>
 
-        {item.description && <p className="dx-card-desc">{item.description}</p>}
+        {item.description && <p className="dx-card-desc">{hideContacts(item.description)}</p>}
 
         <div className="dx-card-meta">
           {price > 0 && <span className="dx-card-price">₦{price.toLocaleString()}</span>}

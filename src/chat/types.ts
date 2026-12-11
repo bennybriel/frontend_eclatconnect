@@ -87,6 +87,8 @@ export interface DealState {
   confirmed_at?: string | null;
   /** Why it was rejected, in plain words */
   note?: string | null;
+  /** How many deals these two have completed in this chat (deals can repeat; added 11 December) */
+  deals_count?: number;
 }
 
 /** What each person sends when they confirm a deal */

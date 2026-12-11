@@ -30,6 +30,7 @@ import '../styles/requests.css';
 import { lockScroll } from '../utils/scrollLock';
 import { request } from '../api/client';
 import { shopPath } from '../routing';
+import { hideContacts } from '../chat/offPlatform';
 
 interface RequestsPageProps {
   requests: ServiceRequest[];
@@ -495,7 +496,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
                     {req.title}
                   </button>
                 </h3>
-                {req.description && <p className="rq-desc">{req.description}</p>}
+                {req.description && <p className="rq-desc">{hideContacts(req.description)}</p>}
 
                 {req.image_url && <img className="rq-img" src={req.image_url} alt="" loading="lazy" />}
 
@@ -640,7 +641,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
                 </div>
               )}
 
-              {req.description && <p className="rq-sheet-desc">{req.description}</p>}
+              {req.description && <p className="rq-sheet-desc">{hideContacts(req.description)}</p>}
 
               <div className="rq-meta">
                 {area && (

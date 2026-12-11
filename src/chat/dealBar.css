@@ -95,6 +95,16 @@
   .ch-deal span {
     font-size: 12px;
   }
+  /* A finished deal with "Record another deal": the button goes under the text */
+  .ch-deal:is(.is-done, .is-bad, .is-wait):has(> .is-ghost) {
+    flex-wrap: wrap;
+  }
+  .ch-deal:is(.is-done, .is-bad, .is-wait):has(> .is-ghost) p {
+    flex-basis: calc(100% - 40px);
+  }
+  .ch-deal:is(.is-done, .is-bad, .is-wait):has(> .is-ghost) > .is-ghost {
+    margin-left: 30px;
+  }
 }
 
 .ch-deal.is-bad {

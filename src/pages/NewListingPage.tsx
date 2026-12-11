@@ -10,6 +10,7 @@ import { ApEmpty, ApHead } from '../components/AccountShell';
 import { PpField, PpNotice } from '../components/PopShell';
 import { naira } from '../utils/time';
 import '../styles/popups.css';
+import { ContactNotice } from '../components/ContactNotice';
 
 interface NewListingPageProps {
   categories: Category[];
@@ -294,6 +295,7 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
                   onChange={e => setDescription(e.target.value)}
                 />
               </div>
+              <ContactNotice text={`${name} ${description}`} />
             </PpField>
           </div>
         </div>

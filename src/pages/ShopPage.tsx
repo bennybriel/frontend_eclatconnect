@@ -14,6 +14,7 @@ import { copyText, listingUrl, shareListing, whatsappShareUrl } from '../utils/s
 import { naira, timeAgo } from '../utils/time';
 import { firstPhoto, listOf, monthYear, Stars } from './shopShared';
 import '../styles/shop.css';
+import { hideContacts } from '../chat/offPlatform';
 
 /* A shop's own page, /shop/<id>: like a small website for each business or artisan, with a link
    they can post on WhatsApp, Instagram or a flyer. Everything comes from the backend's public data:
@@ -276,7 +277,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
           {shop.description && (
             <section className="sp-section" aria-labelledby="sp-about">
               <h2 id="sp-about">About {shop.name}</h2>
-              <p className="sp-about">{shop.description}</p>
+              <p className="sp-about">{hideContacts(shop.description)}</p>
             </section>
           )}
 

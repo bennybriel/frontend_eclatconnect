@@ -11,6 +11,7 @@ import '../styles/flows.css';
 import '../styles/post.css';
 import { Pop } from '../components/PopShell';
 import { RequestMatches } from './RequestMatches';
+import { ContactNotice } from '../components/ContactNotice';
 
 interface PostRequestPageProps {
   categories: Category[];
@@ -700,6 +701,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
                   onChange={e => setDescription(e.target.value)}
                 />
               </div>
+              <ContactNotice text={`${title} ${description}`} who="customer" />
               {fieldError('desc')}
               <div className="pw-tips">
                 {tips.map(t => (
