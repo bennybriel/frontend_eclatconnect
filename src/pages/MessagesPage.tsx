@@ -40,6 +40,7 @@ import { DealBar } from '../chat/DealBar';
 import { onRealtime, sendRealtime } from '../chat/realtime';
 import { useCall } from '../call/CallContext';
 import { clock, MAX_VOICE_SECONDS, useVoiceRecorder, VoiceClip } from '../chat/useVoiceRecorder';
+import { chatWallpaper, WALL_TILE } from '../chat/chatWallpaper';
 import '../styles/chat.css';
 
 /* Messages: the inbox and the chat. On a computer both show side by side; on a phone
@@ -139,6 +140,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
 
   // ---- inbox
   const [tab, setTab] = useState<InboxTab>('all');
+  // The ECLAT CONNECT pattern behind every chat (drawn once per visit, see chat/chatWallpaper.ts)
+  const [wall, setWall] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    chatWallpaper().then(url => live && setWall(url));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [q, setQ] = useState('');
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -607,7 +617,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
       </aside>
 
       {/* ================= Chat ================= */}
-      <div className="ch-thread" aria-label="Chat">
+      <div className="ch-thread" aria-label="Chat" style={wall ? { backgroundImage: `url(${wall})`, backgroundSize: `${WALL_TILE}px ${WALL_TILE}px` } : undefined}>
         {!open ? (
           <div className="ch-placeholder is-welcome">
             <span className="ch-ph-icon" aria-hidden="true"><MessageSquare size={30} /></span>
