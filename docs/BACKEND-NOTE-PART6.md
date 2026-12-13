@@ -1,6 +1,6 @@
-# ECLAT CONNECT: Backend work, part 6 (repeat deals, and keeping deals in the app)
+# ECLAT CONNECT: Backend work, part 6 (emails in spam, favourites, repeat deals, keeping deals in the app, CAC numbers)
 
-Prepared by the frontend, from 11 December 2026. Open: items are added here until the owner sends it. This follows the combined note for parts 4 and 5.
+Prepared by the frontend, 11 to 13 December 2026. This follows the combined note for parts 4 and 5.
 
 **The owner's decisions (11 December):**
 - The same two people can close **as many deals as they like**, in the same chat, on any day.
@@ -13,21 +13,25 @@ Prepared by the frontend, from 11 December 2026. Open: items are added here unti
 - The receiver sees those details hidden until they tap "Show anyway".
 - On listings, shops, requests and Google descriptions they show as "(use Chat on ECLAT CONNECT)".
 
+**Also in this note:** emails landing in spam (section 7), saving shops to favourites failing (section 8), and business registration numbers (section 9).
+
 Thank you for your time on these.
 
 ## Section 1. The to-do list
 
+In order of importance.
+
 | # | Item | Section | Priority |
 |---|---|---|---|
-| 1 | Let deals repeat in the same chat | 2 | High: people are blocked from their second deal today |
-| 2 | Hide contact details in message alerts and link previews | 3 | Normal |
-| 3 | Never reject a message because of a number or a link | 4 | Normal |
-| 4 | Count confirmed deals per shop (ranking and a badge) | 5 | Normal, team decision |
-| 5 | A "Verified deal" label on reviews | 6 | Normal, team decision |
-| 6 | Emails from the app land in spam: add SPF, DKIM and DMARC | 7 | Urgent: sign-up codes are not reaching people |
-| 7 | Saving shops and pre-owned items to favourites fails (409) | 8 | High: people see an error |
-| 8 | Let an admin correct a business's CAC or SMEDAN number | 9 | Normal |
-| 9 | Check CAC numbers automatically (team decision) | 9 | Normal, team decision |
+| 1 | Emails from the app land in spam: add SPF, DKIM and DMARC | 7 | Urgent: sign-up codes are not reaching people |
+| 2 | Let deals repeat in the same chat | 2 | High: people are blocked from their second deal |
+| 3 | Saving shops and pre-owned items to favourites fails (409) | 8 | High: people see an error |
+| 4 | Hide contact details in message alerts and link previews | 3 | Normal |
+| 5 | Never reject a message because of a number or a link | 4 | Normal |
+| 6 | Let an admin correct a business's CAC or SMEDAN number, and refuse phone numbers there | 9 | Normal |
+| 7 | Count confirmed deals per shop (ranking and a badge) | 5 | Team decision |
+| 8 | A "Verified deal" label on reviews | 6 | Team decision |
+| 9 | Check CAC numbers automatically | 9 | Team decision |
 
 ## Section 2. Let deals repeat in the same chat
 
@@ -77,7 +81,7 @@ Shops and artisans who close deals in the app should rank higher, and earn a "Tr
 
 A review from someone who confirmed a deal with that shop should carry `verified_deal: true`. The app would show "Verified deal" on it. The team can later decide whether only these reviews count toward the star rating.
 
-## Section 7. Emails from the app land in spam (checked 11 December)
+## Section 7. Emails from the app land in spam (checked 11 December, rechecked 13 December)
 
 **What testers saw.** Emails from ECLAT CONNECT (sign-up codes, alerts) go to the spam folder.
 
@@ -98,6 +102,16 @@ Since 2024 Gmail and Yahoo put mail without SPF or DKIM into spam, or refuse it.
 2. Best: send through an email service (Resend, Brevo, Amazon SES or Postmark). Verify `eclatconnect.com` there; it gives the exact SPF and DKIM records to add at Contabo.
 3. Add the three records (SPF, DKIM, DMARC) at Contabo's DNS. The person who controls the domain does this.
 4. Keep the "From" address on `eclatconnect.com`, not a Gmail address.
+
+**The email itself (smaller, but it adds up).** Rechecked on 13 December: the three records are still missing, which is by far the main cause. Once they are added, please also check each email the app sends against this list:
+- **A plain-text version alongside the HTML.** An HTML-only email looks like bulk mail.
+- **Every link points to `frontend.eclatconnect.com`** (or `eclatconnect.com`), the same domain as the sender. No link shorteners, no bare IP addresses, no `localhost`.
+- **Not one big image.** Mostly text, with the logo small; images have `alt` text.
+- **The same "From" every time:** `ECLAT CONNECT <no-reply@eclatconnect.com>`, with a `Reply-To` to a mailbox someone reads (support@eclatconnect.com).
+- **A short, plain subject** with no capitals or exclamation marks, for example "Your ECLAT CONNECT code: 482913".
+- **Alerts (not codes) carry a `List-Unsubscribe` header** and a line saying how to turn the alerts off.
+
+If it helps, the frontend can design new HTML and plain-text templates in the brand style (code, password reset, new message, missed call). Please send one current email (or the template file) so the new ones keep the same placeholders.
 
 **How to check it is fixed:** send a sign-up email to a Gmail address, open it, choose "Show original". SPF, DKIM and DMARC should all say PASS, and the email should be in the inbox.
 
