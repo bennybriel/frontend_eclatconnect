@@ -586,6 +586,34 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     }
   };
 
+  // The shop photo is saved the moment it uploads: on phones the page can reload while the
+  // gallery is open, and people expected the photo to be kept without tapping Save at the bottom.
+  // Only the photo changes: everything else is sent as the server already has it.
+  const savePhotoNow = async (url: string) => {
+    setProfileImageUrl(url);
+    if (!primaryProvider || !url) return;
+    try {
+      await request(`/providers/${primaryProvider.id}`, 'PUT', {
+        name: primaryProvider.name,
+        description: primaryProvider.description || '',
+        phone: primaryProvider.phone || '',
+        whatsapp: primaryProvider.whatsapp || '',
+        location: primaryProvider.location || undefined,
+        landmark: primaryProvider.landmark || '',
+        category_id: primaryProvider.category_id || undefined,
+        custom_category: primaryProvider.custom_category || undefined,
+        location_id: primaryProvider.location_id || undefined,
+        image_url: url,
+        cac_number: primaryProvider.cac_number || undefined,
+        cac_document_url: primaryProvider.cac_document_url || undefined,
+      });
+      onToast('Photo saved.', 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(`${err?.message || 'The photo could not be saved.'} Tap Save at the bottom to try again.`, 'error');
+    }
+  };
+
   // Save Store Profile
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1505,7 +1533,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <ImageUpload
                   label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
                   value={profileImageUrl}
-                  onChange={url => setProfileImageUrl(url)}
+                  onChange={url => savePhotoNow(url)}
                   hint={isArtisan ? 'Your face or a job you did' : 'Your logo or shop front'}
                 />
                 <p className="vd-hint">A real photo helps customers recognise and trust you.</p>
