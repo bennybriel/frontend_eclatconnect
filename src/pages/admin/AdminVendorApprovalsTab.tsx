@@ -5,6 +5,7 @@ import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
 import { AdminPhotoDialog } from './AdminPhotoDialog';
+import { AdminCopiesDialog } from './AdminCopiesDialog';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
@@ -44,6 +45,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [bulkOpen, setBulkOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [photoFor, setPhotoFor] = useState<Provider | null>(null);
+  const [copiesFor, setCopiesFor] = useState<Provider | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
 
   // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
@@ -358,14 +360,16 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <StatusPill status={p.status} />
                       <span className="adm-type">{typeLabel(p.type)}</span>
                       {(copiesOf.get(p.id)?.length || 0) > 0 && (
-                        <span
+                        <button
+                          type="button"
                           className="adm-copychip"
+                          onClick={() => setCopiesFor(p)}
                           title={`The server holds ${(copiesOf.get(p.id)?.length || 0) + 1} copies of this shop: ${[p, ...(copiesOf.get(p.id) || [])]
                             .map(c => `${c.status} ${shortDate(c.created_at)}`)
                             .join(', ')}. Only this one is shown.`}
                         >
                           {(copiesOf.get(p.id)?.length || 0) + 1} copies on the server
-                        </span>
+                        </button>
                       )}
                       {fixCount > 0 && p.status !== 'APPROVED' && p.status !== 'REJECTED' && (
                         <span className="adm-fixchip">
@@ -540,6 +544,14 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         />
       )}
 
+      {copiesFor && (
+        <AdminCopiesDialog
+          shop={copiesFor}
+          copies={copiesOf.get(copiesFor.id) || []}
+          onReject={id => handleUpdateStatus(id, 'REJECTED', 'This was a duplicate copy of your shop. Your main shop is kept as it is.')}
+          onClose={() => setCopiesFor(null)}
+        />
+      )}
       {photoFor && <AdminPhotoDialog provider={photoFor} onDone={onRefresh} onClose={() => setPhotoFor(null)} onToast={onToast} />}
       {confirmAction && (() => {
         // Approving a profile that still fails the check puts an incomplete shop in front of customers
