@@ -67,6 +67,8 @@ interface AdminDashboardPageProps {
   overviewData: any;
   providers: Provider[];
   users: User[];
+  /** The users list failed on the server */
+  usersFailed?: boolean;
   roles: Role[];
   permissions: Permission[];
   activityLogs: ActivityLog[];
@@ -187,6 +189,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   overviewData,
   providers,
   users: allUsers,
+  usersFailed = false,
   roles,
   permissions,
   activityLogs,
@@ -534,6 +537,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   {tab === 'users' && (
                     <AdminUserRolesTab
                       users={users}
+                      failed={usersFailed}
                       roles={roles}
                       query={query}
                       onQuery={setQuery}

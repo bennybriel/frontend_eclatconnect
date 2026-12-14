@@ -107,6 +107,8 @@ export const App: React.FC = () => {
   const [adminReports, setAdminReports] = useState<any[]>([]);
   // The server refused this sign-in's admin requests (403)
   const [adminRefused, setAdminRefused] = useState(false);
+  // The users list failed on the server (not "no users"): the Users tab says so
+  const [adminUsersFailed, setAdminUsersFailed] = useState(false);
 
   // Search and filter state
   // Search filters start from the address too, e.g. /artisans?q=tailor&area=...&category=...
@@ -343,7 +345,16 @@ export const App: React.FC = () => {
         const [overview, provs, us, rls, perms, acts, wa, reps] = await Promise.all([
           request('/admin/overview').catch(noteRefused(null)),
           request('/admin/providers').catch(noteRefused([])),
-          request('/admin/users').catch(noteRefused([])),
+          request('/admin/users').then(
+            r => {
+              setAdminUsersFailed(false);
+              return r;
+            },
+            e => {
+              setAdminUsersFailed(!(e?.status === 403 || e?.status === 401));
+              return noteRefused([])(e);
+            }
+          ),
           request('/admin/roles').catch(() => []),
           request('/admin/permissions').catch(() => []),
           request('/admin/activity-logs').catch(() => []),
@@ -881,6 +892,7 @@ export const App: React.FC = () => {
             overviewData={adminOverview}
             providers={adminProviders}
             users={adminUsers}
+            usersFailed={adminUsersFailed}
             roles={adminRoles}
             permissions={adminPermissions}
             activityLogs={adminActivityLogs}
