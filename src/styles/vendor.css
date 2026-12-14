@@ -3822,3 +3822,20 @@ main.main-content.is-portal {
 .vd-fixes:not(.is-bad) .vd-fixes-body { background: #fff; }
 .vd-fixes-body .vd-hint { margin: 0; }
 .vd-fixes li.is-fix svg { color: #b42318; }
+
+/* The phone closed the app while the gallery was open */
+.vd .vd-photo-lost {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff7e6;
+  border: 1px solid #f3c969;
+  color: #1E1D1B;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.vd .vd-photo-lost strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.vd .vd-photo-lost p { margin: 6px 0; }
+.vd .vd-photo-lost ol { margin: 6px 0 6px 20px; padding: 0; }
+.vd .vd-photo-lost li { margin: 4px 0; }
+.vd .vd-photo-lost .vd-btn { margin-top: 6px; }

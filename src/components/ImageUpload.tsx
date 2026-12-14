@@ -19,6 +19,31 @@ interface ImageUploadProps {
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+/* Low-memory Android phones close the browser tab while the gallery is open; when the person
+   comes back the page starts again and the photo is lost, with no error. We note when the gallery
+   opens and clear it when the person returns normally; if the note is still there on the next
+   start, the page knows what happened and can help. */
+export const PICKING_KEY = 'eclat.pickingPhoto';
+export function photoPickerWasLost(): boolean {
+  try {
+    const at = Number(localStorage.getItem(PICKING_KEY) || 0);
+    localStorage.removeItem(PICKING_KEY);
+    return at > 0 && Date.now() - at < 10 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+const markPicking = () => {
+  try {
+    localStorage.setItem(PICKING_KEY, String(Date.now()));
+    const back = () => {
+      window.removeEventListener('focus', back);
+      setTimeout(() => localStorage.removeItem(PICKING_KEY), 1500);
+    };
+    window.addEventListener('focus', back);
+  } catch { /* private mode: nothing to note */ }
+};
+
 export const ImageUpload: React.FC<ImageUploadProps> = ({ label, value, onChange, hint, doneNote = 'Customers and our team see this photo.' }) => {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -27,8 +52,12 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, value, onChange
   const [over, setOver] = useState(false);
 
   const upload = async (file?: File | null) => {
+    try { localStorage.removeItem(PICKING_KEY); } catch { /* ignore */ }
     if (!file) return;
-    if (!TYPES.includes(file.type)) {
+    // Some Android galleries give no type: go by the name instead
+    const type = file.type || (/\.jpe?g$/i.test(file.name) ? 'image/jpeg' : /\.png$/i.test(file.name) ? 'image/png' : /\.webp$/i.test(file.name) ? 'image/webp' : '');
+    if (type && type !== file.type) file = new File([file], file.name, { type });
+    if (!TYPES.includes(type)) {
       setError('Use a JPG, PNG or WebP photo.');
       return;
     }
@@ -71,6 +100,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, value, onChange
         className="iu-input"
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        onClick={markPicking}
         onChange={e => upload(e.target.files?.[0])}
         disabled={uploading}
       />
