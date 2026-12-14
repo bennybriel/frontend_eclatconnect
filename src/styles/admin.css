@@ -3803,3 +3803,68 @@ button.adm-ul-btn.is-icon[aria-expanded='true'] { border-color: #4C016A; color: 
   .adm-ul-actions { grid-row: 3; grid-column: 1 / -1; justify-content: stretch; }
   .adm-ul-actions > .adm-ul-btn:not(.is-icon) { flex: 1; }
 }
+
+/* Today: the jobs waiting for the admin, in plain words */
+.adm-todo {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.adm-todo h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--brand-charcoal);
+}
+.adm-todo-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-todo-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--brand-sage);
+}
+.adm-todo-list strong {
+  display: block;
+  font-size: 15px;
+  color: var(--brand-charcoal);
+}
+.adm-todo-list span:not(.adm-todo-icon) {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #55505a;
+  line-height: 1.45;
+}
+.adm-todo-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--brand-royal);
+}
+.adm-todo-done {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-weight: 700;
+  color: #146c3c;
+}
+@media (max-width: 560px) {
+  .adm-todo-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .adm-todo-list li .vd-btn {
+    grid-column: 1 / -1;
+  }
+}

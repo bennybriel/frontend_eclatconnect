@@ -11,6 +11,7 @@ import {
   Briefcase,
   ChevronLeft,
   ClipboardList,
+  PhoneCall,
   FileClock,
   Flag,
   FolderTree,
@@ -59,6 +60,8 @@ import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
 import { AdminOverview } from './AdminOverview';
+import { AdminFollowUpTab } from './AdminFollowUpTab';
+import { followUps, loadReminderPrefs } from './followUps';
 import { isDeleted } from './AccountActionDialog';
 import '../../styles/vendor.css';
 import '../../styles/admin.css';
@@ -88,6 +91,7 @@ interface AdminDashboardPageProps {
 export type AdminTab =
   | 'overview'
   | 'approvals'
+  | 'followups'
   | 'users'
   | 'roles'
   | 'reports'
@@ -106,46 +110,49 @@ export type AdminTab =
 
 const TITLE: Record<AdminTab, string> = {
   overview: 'Admin overview',
-  approvals: 'Provider approvals',
-  users: 'Users and access',
-  roles: 'Roles & permissions',
-  reports: 'Reports',
-  activity: 'Audit log',
-  taxonomy: 'Categories & locations',
-  notifications: 'Notification messages',
+  approvals: 'Applications to review',
+  followups: 'People to call',
+  users: 'People and accounts',
+  roles: 'Who can do what',
+  reports: 'Reports from users',
+  activity: 'History of changes',
+  taxonomy: 'Categories and areas',
+  notifications: 'Message wording',
   emails: 'Emails',
-  broadcasts: 'Broadcasts',
-  whatsapp: 'WhatsApp',
+  broadcasts: 'Send an announcement',
+  whatsapp: 'WhatsApp messages',
   messages: 'Reported chats',
-  reviews: 'Hide content',
+  reviews: 'Hide a post or review',
   ambassadors: 'Ambassadors',
   points: 'Connect Points',
   analytics: 'Active users',
-  backend: 'Backend checklist',
+  backend: 'For the developer',
 };
 
 const SUB: Partial<Record<AdminTab, string>> = {
-  approvals: 'Approve, question or reject businesses and artisans, and manage the Verified badge.',
-  users: 'Everyone with an account. Tap Manage to change a role or activate an account; every change is checked.',
-  roles: 'What each role is allowed to do.',
-  reports: 'Listings and providers that people flagged.',
+  approvals: 'New shops and artisans. Open one, check it, then approve it or ask them to fix something.',
+  followups: 'People who signed up but have not finished their profile. Send them to your caller with one tap.',
+  users: 'Everyone with an account. Tap Manage to change what someone can do, or to switch an account on or off.',
+  roles: 'What customers, sellers and admins are each allowed to do.',
+  reports: 'Things people told us look wrong. Check each one and decide what to do.',
   messages: 'Conversations flagged by users. Viewing a chat is recorded in the audit log.',
-  activity: 'Sign-ins, changes and admin actions across the platform.',
+  activity: 'Every sign-in and change, with who did it and when.',
   taxonomy: 'The categories and areas people choose from.',
   notifications: 'The wording of messages the platform sends.',
   broadcasts: 'Send an announcement on the website and WhatsApp.',
-  whatsapp: 'WhatsApp Cloud API messages and test tools.',
+  whatsapp: 'Messages the platform sent on WhatsApp, and a way to test them.',
   reviews: 'Take listings, requests and reviews off the marketplace. Every action is saved in the audit log.',
   emails: 'Preview the emails the platform sends, and send yourself a test.',
   ambassadors: 'Applications, ambassadors and their payouts, activation requests and the leaderboard.',
   points: 'Points given and redeemed, deal checks, earning rules, the rewards catalogue and rewards to send.',
   analytics: 'Who uses ECLAT CONNECT, who comes back, and who needs a follow-up.',
-  backend: 'What the backend has finished, tested live against the server.',
+  backend: 'For the developer: which server features are finished.',
 };
 
 const VALID_TABS: AdminTab[] = [
   'overview',
   'approvals',
+  'followups',
   'users',
   'roles',
   'reports',
@@ -243,6 +250,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   // Deleted accounts stay on the server (status DELETED) but are left out of every count and list here
   const users = useMemo(() => allUsers.filter(u => !isDeleted(u)), [allUsers]);
   const pendingCount = shops.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO').length;
+  // People to call: unfinished profiles older than the "call after" days the admin chose
+  const [reminderPrefs, setReminderPrefs] = useState(loadReminderPrefs);
+  const callCount = useMemo(() => followUps(shops, reminderPrefs.call_after_days).filter(f => f.group === 'call').length, [shops, reminderPrefs.call_after_days]);
   const openReports = reports.filter(r => r.status === 'OPEN').length;
   const businessCount = providers.filter(p => p.type !== 'PROFESSIONAL').length;
   const proCount = providers.filter(p => p.type === 'PROFESSIONAL').length;
@@ -355,24 +365,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         </div>
 
         <nav aria-label="Overview">
-          <NavBtn t="overview" icon={<LayoutDashboard size={19} />} label="Overview" />
+          <NavBtn t="overview" icon={<LayoutDashboard size={19} />} label="Today" />
           <NavBtn t="analytics" icon={<BarChart3 size={19} />} label="Active users" />
           <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="My messages" count={chatUnread} />
         </nav>
 
-        <p className="vd-side-label">Providers</p>
-        <nav aria-label="Providers">
-          <NavBtn t="approvals" type="ALL" icon={<ShieldCheck size={19} />} label="Provider approvals" count={pendingCount} alert />
+        <p className="vd-side-label">Shops and artisans</p>
+        <nav aria-label="Shops and artisans">
+          <NavBtn t="approvals" type="ALL" icon={<ShieldCheck size={19} />} label="Applications to review" count={pendingCount} alert />
+          <NavBtn t="followups" icon={<PhoneCall size={19} />} label="People to call" count={callCount} alert />
           <NavBtn t="approvals" type="BUSINESS" icon={<Store size={19} />} label="Businesses" count={businessCount} />
           <NavBtn t="approvals" type="PROFESSIONAL" icon={<Wrench size={19} />} label="Artisans" count={proCount} />
         </nav>
 
-        <p className="vd-side-label">People & safety</p>
+        <p className="vd-side-label">People and safety</p>
         <nav aria-label="People and safety">
-          <NavBtn t="users" icon={<Users size={19} />} label="Users and access" count={users.length} />
-          <NavBtn t="roles" icon={<KeyRound size={19} />} label="Roles & permissions" />
-          <NavBtn t="reports" icon={<Flag size={19} />} label="Reports" count={openReports} alert />
-          <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide content" />
+          <NavBtn t="users" icon={<Users size={19} />} label="People and accounts" count={users.length} />
+          <NavBtn t="roles" icon={<KeyRound size={19} />} label="Who can do what" />
+          <NavBtn t="reports" icon={<Flag size={19} />} label="Reports from users" count={openReports} alert />
+          <NavBtn t="reviews" icon={<EyeOff size={19} />} label="Hide a post or review" />
           <NavBtn t="messages" icon={<MessagesSquare size={19} />} label="Reported chats" />
           <NavBtn t="ambassadors" icon={<Crown size={19} />} label="Ambassadors" />
           <NavBtn t="points" icon={<Sparkles size={19} />} label="Connect Points" count={pointsWaiting} />
@@ -388,13 +399,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
         <p className="vd-side-label">Settings</p>
         <nav aria-label="Settings">
-          <NavBtn t="taxonomy" icon={<FolderTree size={19} />} label="Categories & locations" />
-          <NavBtn t="notifications" icon={<Bell size={19} />} label="Notification messages" />
+          <NavBtn t="taxonomy" icon={<FolderTree size={19} />} label="Categories and areas" />
+          <NavBtn t="notifications" icon={<Bell size={19} />} label="Message wording" />
           <NavBtn t="emails" icon={<Mail size={19} />} label="Emails" />
-          <NavBtn t="broadcasts" icon={<Megaphone size={19} />} label="Broadcasts" />
-          <NavBtn t="whatsapp" icon={<MessageCircle size={19} />} label="WhatsApp" />
-          <NavBtn t="activity" icon={<FileClock size={19} />} label="Audit log" />
-          <NavBtn t="backend" icon={<ClipboardCheck size={19} />} label="Backend checklist" />
+          <NavBtn t="broadcasts" icon={<Megaphone size={19} />} label="Send an announcement" />
+          <NavBtn t="whatsapp" icon={<MessageCircle size={19} />} label="WhatsApp messages" />
+          <NavBtn t="activity" icon={<FileClock size={19} />} label="History of changes" />
+          <NavBtn t="backend" icon={<ClipboardCheck size={19} />} label="For the developer" />
         </nav>
 
         <div className="vd-side-foot">
@@ -464,12 +475,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               loading={loading}
               onTab={goTab}
               onNavigate={goPage}
+              callCount={callCount}
             />
           ) : (
             <>
               <div className="vd-page-head">
                 <button type="button" className="vd-link" onClick={() => goTab('overview')}>
-                  <ChevronLeft size={16} aria-hidden="true" /> Overview
+                  <ChevronLeft size={16} aria-hidden="true" /> Today
                 </button>
                 <h1 className="vd-page-title">
                   {tab === 'approvals' && typeFilter === 'BUSINESS' ? 'Businesses' : tab === 'approvals' && typeFilter === 'PROFESSIONAL' ? 'Skilled professionals' : TITLE[tab]}
@@ -563,6 +575,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     />
                   )}
                   {tab === 'messages' && <AdminChatReportsTab onToast={onToast} />}
+              {tab === 'followups' && (
+                <AdminFollowUpTab
+                  shops={shops}
+                  onOpenShop={id => goTab('approvals', { type: 'ALL', focus: id })}
+                  onToast={onToast}
+                  onSettings={setReminderPrefs}
+                />
+              )}
                   {tab === 'activity' && <AdminActivityAuditTab logs={activityLogs} onRefresh={onRefresh} />}
                 </>
               )}
