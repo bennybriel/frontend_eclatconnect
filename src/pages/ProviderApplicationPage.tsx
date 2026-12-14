@@ -3,6 +3,7 @@ import { sortMyProviders } from '../utils/primaryProvider';
 import React, { useState, useEffect } from 'react';
 import { Category, Location, Provider } from '../types';
 import { request } from '../api/client';
+import { createShopOnce } from '../api/createShop';
 import { useAuth } from '../context/AuthContext';
 import { ImageUpload } from '../components/ImageUpload';
 import { CategorySelect } from '../components/CategorySelect';
@@ -96,8 +97,14 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
         await request(`/providers/${targetId}`, 'PUT', payload);
         onToast('Business profile updated successfully!', 'success');
       } else {
-        await request('/providers', 'POST', payload);
-        onToast('Provider application submitted! Status: PENDING review.', 'success');
+        const res = await createShopOnce(payload);
+        if (!res.created && res.id) {
+          // A shop appeared in the meantime (another tab): update it instead of making a copy
+          await request(`/providers/${res.id}`, 'PUT', payload);
+          onToast('Business profile updated successfully!', 'success');
+        } else {
+          onToast('Provider application submitted! Status: PENDING review.', 'success');
+        }
       }
       onSuccess();
     } catch (err: any) {

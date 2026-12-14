@@ -24,6 +24,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { request } from '../api/client';
+import { createShopOnce } from '../api/createShop';
 import { Category, Location, User } from '../types';
 import { getCategoriesForType } from './CategorySelect';
 import { MultiImageUpload } from './MultiImageUpload';
@@ -269,7 +270,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
     setSubmitting(true);
     try {
       const cleanPhone = phone.replace(/\s/g, '');
-      await request('/providers', 'POST', {
+      const payload = {
         type: role === 'VENDOR' ? 'BUSINESS' : 'PROFESSIONAL',
         name: name.trim(),
         category_id: categoryId || undefined,
@@ -281,7 +282,10 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
         whatsapp: (sameWhatsapp ? cleanPhone : whatsapp.replace(/\s/g, '')) || cleanPhone,
         image_url: imageUrl.split(',')[0]?.trim() || undefined,
         description: fullDescription(),
-      });
+      };
+      // One account, one shop: if it already has one, update that instead of making a copy
+      const res = await createShopOnce(payload);
+      if (!res.created && res.id) await request(`/providers/${res.id}`, 'PUT', payload);
       if (area) saveHomeArea({ id: area.id, area: area.area });
       try {
         localStorage.removeItem(DRAFT_KEY);

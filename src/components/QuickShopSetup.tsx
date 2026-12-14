@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Check, Phone, Store, Wrench } from 'lucide-react';
-import { request } from '../api/client';
+import { createShopOnce } from '../api/createShop';
 import { Category, User } from '../types';
 import { getCategoriesForType } from './CategorySelect';
 import { clearPendingShop, readPendingShop } from '../utils/pendingShop';
@@ -45,15 +45,9 @@ export const QuickShopSetup: React.FC<Props> = ({ user, role, categories, onCrea
   const needPhone = !phoneOk(user.phone || '');
 
   const create = async (details: { name: string; category_id?: string; custom_category?: string; phone: string }) => {
-    // Ask the server first: if this account already has a shop, open it instead of making a copy
-    const mine = await request<any>('/me/providers');
-    const list = Array.isArray(mine) ? mine : mine?.providers || mine?.data || [];
-    if (list.length > 0) {
-      onCreated();
-      return;
-    }
+    // One account, one shop: createShopOnce asks the server first and opens an existing shop
     const clean = details.phone.replace(/\s/g, '');
-    await request('/providers', 'POST', {
+    const res = await createShopOnce({
       type: isArtisan ? 'PROFESSIONAL' : 'BUSINESS',
       name: details.name.trim(),
       category_id: details.category_id || undefined,
@@ -62,6 +56,10 @@ export const QuickShopSetup: React.FC<Props> = ({ user, role, categories, onCrea
       phone: clean,
       whatsapp: clean,
     });
+    if (!res.created) {
+      onCreated();
+      return;
+    }
     clearPendingShop();
     onToast(`${details.name.trim()} is set up. Finish your profile so customers can find you.`, 'success');
     onCreated();

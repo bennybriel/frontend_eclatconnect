@@ -85,4 +85,6 @@ A vendor on a low-memory Android phone could not add her logo: the phone closes 
 
 There is no way to delete a shop: no `DELETE /providers/{id}` and no admin delete. One owner has 6 copies of the same shop (5 waiting for review), and they fill the admin's review list.
 
-**Please:** add `DELETE /admin/providers/{id}` (a soft delete: status `DELETED`, kept for the records, hidden everywhere, recorded in the audit log). The admin page already leaves out anything with status `DELETED`. Also, if you can, stop the same owner from creating a new shop while one is still waiting (that is how the copies were made).
+**Please:** add `DELETE /admin/providers/{id}` (a soft delete: status `DELETED`, kept for the records, hidden everywhere, recorded in the audit log). The admin page already leaves out anything with status `DELETED`. **The real guarantee has to be on the server (please, high priority).** On `POST /providers`, if the account already has a provider that is not REJECTED or DELETED, do not create a second one: answer `409` with the existing provider's `id`. A database rule (one active provider per owner) is the safest way.
+
+The app's side is done (14 December): every screen now creates a shop through one guarded step. It asks the server first, never sends twice for a double tap, and waits for another open tab. A build check stops any deploy that adds another way of creating a shop. No copies have been made since 8 December. Only the server can make this certain, though, for example for two phones signed in to the same account.
