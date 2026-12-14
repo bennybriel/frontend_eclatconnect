@@ -15,9 +15,47 @@ export const listingUrl = (item: any): string => `${window.location.origin}${ite
 
 const listingName = (item: any): string => item?.name || item?.title || 'this listing';
 
-/** A WhatsApp link that opens a chat picker with the listing's name and address filled in */
+const naira = (v: any): string => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? `₦${Math.round(n).toLocaleString('en-NG')}` : '';
+};
+const areaOf = (item: any): string => {
+  const a = String(item?.location_area || item?.provider_location || item?.area || item?.location || '').trim();
+  return a && a.toLowerCase() !== 'ogbomoso' ? a : 'Ogbomoso';
+};
+
+/**
+ * What a shared link says, by what is shared (the link preview, built by og.js on the server,
+ * says the same):
+ *   request    "Someone in Aroje needs: White T shirt (budget ₦3,000). Can you help? ..."
+ *   for sale   "For sale in Under G: Milo, ₦7,000. ..."
+ *   shop       "Ruby Beauty Studio, a Fashion & Beauty shop in Stadium Road. ..."
+ *   listing    "Baggy jeans, ₦20,000 from F&A wEARS. ..."
+ */
+export const shareMessage = (item: any): string => {
+  const name = listingName(item);
+  if (isRequestItem(item)) {
+    if (item.request_type === 'PREOWNED_SALE') {
+      const price = naira(item.budget ?? item.price);
+      return `For sale in ${areaOf(item)}: ${name}${price ? `, ${price}` : ''}. See the photos and chat with the seller on ECLAT CONNECT`;
+    }
+    const budget = naira(item.budget);
+    const verb = item.request_type === 'SERVICE' ? 'is looking for' : 'needs';
+    return `Someone in ${areaOf(item)} ${verb}: ${name}${budget ? ` (budget ${budget})` : ''}. Can you help? Send them a quote on ECLAT CONNECT`;
+  }
+  if (item?.type === 'BUSINESS' || item?.type === 'PROFESSIONAL') {
+    const cat = item.category_name || item.category || item.custom_category || '';
+    const what = item.type === 'PROFESSIONAL' ? (cat ? `a ${cat} artisan` : 'an artisan') : cat ? `a ${cat} shop` : 'a local shop';
+    return `${name}, ${what} in ${areaOf(item)}. See ${item.type === 'PROFESSIONAL' ? 'their work' : 'their products and prices'} and chat with them on ECLAT CONNECT`;
+  }
+  const price = naira(item?.price);
+  const seller = item?.provider_name || item?.provider?.name || '';
+  return `${name}${price ? `, ${price}` : ''}${seller ? ` from ${seller}` : ''}. See it on ECLAT CONNECT`;
+};
+
+/** A WhatsApp link that opens a chat picker with the item's description and address filled in */
 export const whatsappShareUrl = (item: any): string => {
-  const text = `Check out ${listingName(item)} on ECLAT CONNECT: ${listingUrl(item)}`;
+  const text = `${shareMessage(item)}: ${listingUrl(item)}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 };
 
@@ -56,7 +94,7 @@ export const shareListing = async (item: any): Promise<'shared' | 'copied' | 'fa
   const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
   if (typeof nav.share === 'function') {
     try {
-      await nav.share({ title: listingName(item), text: `${listingName(item)} on ECLAT CONNECT`, url });
+      await nav.share({ title: listingName(item), text: shareMessage(item), url });
       return 'shared';
     } catch (err: any) {
       // The visitor closed the share sheet: nothing else to do

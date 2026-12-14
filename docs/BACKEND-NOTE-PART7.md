@@ -88,3 +88,29 @@ There is no way to delete a shop: no `DELETE /providers/{id}` and no admin delet
 **Please:** add `DELETE /admin/providers/{id}` (a soft delete: status `DELETED`, kept for the records, hidden everywhere, recorded in the audit log). The admin page already leaves out anything with status `DELETED`. **The real guarantee has to be on the server (please, high priority).** On `POST /providers`, if the account already has a provider that is not REJECTED or DELETED, do not create a second one: answer `409` with the existing provider's `id`. A database rule (one active provider per owner) is the safest way.
 
 The app's side is done (14 December): every screen now creates a shop through one guarded step. It asks the server first, never sends twice for a double tap, and waits for another open tab. A build check stops any deploy that adds another way of creating a shop. No copies have been made since 8 December. Only the server can make this certain, though, for example for two phones signed in to the same account.
+
+## Section 9. Vendors are not told about new requests (checked 14 December, high priority)
+
+**What we checked.** Two posts today: "White T shirt" (a request, category Fashion, Aroje, budget ₦3,000, 11:53 UTC) and "Round neck" (an item for sale, 15:09 UTC; a sale is not sent to vendors, which is right).
+
+**What we found.**
+1. **Almost no vendor can be matched.** The only new-request alert is the in-app notice `PROVIDER_NEW_RELEVANT_REQUEST`, sent to approved providers with the **same category and the same location**.
+   - The T-shirt request is under **Fashion** (`0cedc3f1…`), but all 11 clothing shops are under **Fashion & Beauty** (`928531de…`), a different category.
+   - None of the 11 is in Aroje.
+   - So most likely no vendor was told. 
+2. **Duplicate categories.** The categories list has Fashion and Fashion & Beauty, Food and Food & Groceries, three Electronics, four Others, and Transport alongside Transport & Delivery. Requests and shops pick from different ones, so they never meet.
+3. **New requests go out on no other channel.** There is no WhatsApp, no email and no phone push. The WhatsApp log has no new-request messages at all.
+4. **Quotes to the person who posted: WhatsApp works.** "Provider *An approved local provider* responded to your request: White T shirt" was sent at 14:19 UTC.
+   - It does not name the shop.
+   - There is no email for a new quote: no email template exists for it.
+   - We cannot see from the admin side whether a phone push was sent.
+
+**Please:**
+1. **Merge the duplicate categories,** keeping the ones shops use, for example Fashion & Beauty. Move requests, listings and shops to them.
+2. **Owner's decision (14 December): every vendor in the category is told, in every area.** Please remove the location filter completely; area must not limit who is told. A T-shirt request goes to every approved fashion vendor in the app, wherever they are.
+   - Include shops under "Others" whose own category text matches (for example "Clothing", "I sell t-shirts/round neck", "Scarves, Clothing & Accessories", "Perfume and clothing"). Five fashion sellers are filed there today.
+   - The app now posts each request under the copy of its category that most shops use (Fashion becomes Fashion & Beauty, and so on), so the category part already lines up from our side.
+3. **Send each new request to matching vendors by WhatsApp** (an approved utility template), plus phone push and in-app. Include the item, the budget, the area and the link `https://frontend.eclatconnect.com/requests?open=<id>`. A cap per vendor per day would help, for example 10.
+4. **New quote:** add an email and a phone push, and name the shop in the WhatsApp message ("Ruby Beauty Studio sent you a quote for White T shirt: ₦3,000").
+5. **A notification log for admins:** who was told about what, on which channel, and whether it was delivered or failed (`GET /admin/notification-log?request_id=`). Then the admin can check this without asking the developer.
+6. **When a copy of a shop is rejected,** WhatsApp sends "Your vendor application status is now REJECTED". For a duplicate copy, please skip the message, or say "An extra copy of your shop was removed".
