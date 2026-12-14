@@ -1224,11 +1224,16 @@ main.main-content.is-portal {
     left: 0;
     width: min(300px, 86vw);
     transform: translateX(-102%);
-    transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.2, 1);
-    box-shadow: 20px 0 60px rgba(20, 0, 30, 0.35);
+    /* Closed: no shadow spilling onto the page, and out of reach of the keyboard */
+    visibility: hidden;
+    box-shadow: none;
+    transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.2, 1), visibility 0s linear 0.3s;
   }
   .vd-side.is-open {
     transform: none;
+    visibility: visible;
+    box-shadow: 20px 0 60px rgba(20, 0, 30, 0.35);
+    transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.2, 1), visibility 0s;
   }
   .vd-scrim {
     position: fixed;

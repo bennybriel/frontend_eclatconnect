@@ -747,7 +747,8 @@
   align-items: center;
   gap: 6px;
   height: auto;
-  padding: 4px 2px;
+  padding: 10px 2px;
+  min-height: 40px;
   background: none;
   color: var(--brand-sage);
   font-size: 14px;
@@ -2371,7 +2372,7 @@
     left: 6px;
     bottom: 6px;
     padding: 3px 7px;
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
   .hx button.hx-card-fav {
     top: 6px;

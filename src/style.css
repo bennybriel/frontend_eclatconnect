@@ -95,6 +95,11 @@ button:hover {
   background-color: var(--primary-hover);
 }
 
+/* Icons keep their size: a small button's padding or a long line of text never squashes them */
+svg.lucide {
+  flex-shrink: 0;
+}
+
 button.btn-lime {
   background-color: var(--accent-lime);
   color: var(--charcoal);

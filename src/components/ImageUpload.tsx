@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { ImagePlus, Loader2, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
 import { request } from '../api/client';
+import { MAX_PICK_BYTES, MAX_UPLOAD_BYTES, shrinkPhoto } from '../utils/shrinkPhoto';
 import './ImageUpload.css';
 
 /* One photo: a large tap or drop area, a clear preview once uploaded, and Change or Remove.
@@ -31,15 +32,20 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, value, onChange
       setError('Use a JPG, PNG or WebP photo.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('That photo is over 5 MB. Pick a smaller one.');
+    if (file.size > MAX_PICK_BYTES) {
+      setError('That file is too big to be a photo. Pick another one.');
       return;
     }
     setError(null);
     setUploading(true);
-    const formData = new FormData();
-    formData.append('file', file);
     try {
+      const small = await shrinkPhoto(file);
+      if (small.size > MAX_UPLOAD_BYTES) {
+        setError('That photo is over 5 MB. Pick a smaller one.');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', small);
       const res = await request<{ url: string }>('/media/upload', 'POST', formData, true);
       onChange(res.url);
     } catch (err: any) {

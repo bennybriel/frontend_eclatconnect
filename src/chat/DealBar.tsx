@@ -25,7 +25,7 @@ interface Props {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-const MAX_MB = 8;
+const MAX_MB = 25; // shrunk to about 300 KB before upload
 
 export const DealBar: React.FC<Props> = ({ conv, onChange, onToast }) => {
   const [busy, setBusy] = useState(false);

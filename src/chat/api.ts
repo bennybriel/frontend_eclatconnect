@@ -1,4 +1,5 @@
 import { request } from '../api/client';
+import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { ChatFile, ChatMessage, Conversation, InboxTab, StartChat } from './types';
 
 /* Every call the messaging screens make. Lists accept either a plain array or
@@ -56,10 +57,11 @@ export const chatApi = {
 
   /** Photos go through the existing upload first; the message carries their URLs */
   upload: async (file: File): Promise<ChatFile> => {
+    const small = await shrinkPhoto(file);
     const form = new FormData();
-    form.append('file', file);
+    form.append('file', small);
     const res = await request<{ url: string }>('/media/upload', 'POST', form, true);
-    return { url: res.url, type: file.type };
+    return { url: res.url, type: small.type };
   },
 };
 
