@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MAX_PICK_BYTES, MAX_UPLOAD_BYTES, shrinkPhoto } from '../utils/shrinkPhoto';
 import { request } from '../api/client';
 
 export interface MultiImageUploadProps {
@@ -56,18 +57,23 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
 
-        if (file.size > 5 * 1024 * 1024) {
-          setError(`"${file.name}" exceeds the 5MB size limit.`);
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          setError(`"${file.name}" is not a JPG, PNG or WebP photo.`);
+          continue;
+        }
+        if (file.size > MAX_PICK_BYTES) {
+          setError(`"${file.name}" is too big to be a photo.`);
           continue;
         }
 
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-          setError(`"${file.name}" has an unsupported format. Use JPG, PNG or WebP.`);
+        const small = await shrinkPhoto(file);
+        if (small.size > MAX_UPLOAD_BYTES) {
+          setError(`"${file.name}" is over 5 MB. Pick a smaller photo.`);
           continue;
         }
 
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', small);
 
         const res = await request<{ url: string }>('/media/upload', 'POST', formData, true);
         if (res && res.url) {

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -15,6 +15,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { ActivityLog, Provider, User } from '../../types';
+import { request } from '../../api/client';
 import type { AdminTab } from './AdminDashboardPage';
 import { StatusPill, dateTime, shortDate, typeLabel } from './adminShared';
 
@@ -68,6 +69,21 @@ const TwoLineChart: React.FC<{ a: number[]; b: number[]; labels: string[] }> = (
 export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, providers, users, reports, activityLogs, loading = false, onTab, onNavigate }) => {
   const o = overviewData || {};
   const initialLoading = loading && !overviewData && providers.length === 0 && users.length === 0;
+  // The server's summary has no listings count yet: count the live public listings instead
+  const [publicListings, setPublicListings] = useState<number | null>(null);
+  useEffect(() => {
+    if (overviewData?.active_listings != null) return;
+    let alive = true;
+    request<any>('/public/listings')
+      .then(d => {
+        const rows = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : Array.isArray(d?.items) ? d.items : Array.isArray(d?.content) ? d.content : null;
+        if (alive && rows) setPublicListings(rows.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [overviewData?.active_listings]);
   const pending = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO');
   const approved = providers.filter(p => p.status === 'APPROVED');
   const openReports = reports.filter(r => r.status === 'OPEN');
@@ -79,9 +95,9 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
   const newThisMonth = usersWithDates.filter(u => new Date(u.created_at as string).getTime() >= monthStart.getTime()).length;
 
   const stats = [
-    { icon: <FilePen size={22} />, value: initialLoading ? '…' : num(o.pending_providers) ?? pending.length, label: 'Pending applications', go: () => onTab('approvals', { type: 'ALL' }), tone: pending.length ? 'warn' : '' },
+    { icon: <FilePen size={22} />, value: initialLoading ? '…' : providers.length ? pending.length : num(o.pending_providers) ?? pending.length, label: 'Applications to review', go: () => onTab('approvals', { type: 'ALL' }), tone: pending.length ? 'warn' : '' },
     { icon: <CheckCircle2 size={22} />, value: initialLoading ? '…' : num(o.approved_providers) ?? approved.length, label: 'Approved providers', go: () => onTab('approvals', { type: 'ALL' }), tone: 'lime' },
-    { icon: <Layers size={22} />, value: initialLoading ? '…' : num(o.active_listings) ?? '—', label: 'Active listings', go: () => onNavigate('Products'), tone: '' },
+    { icon: <Layers size={22} />, value: initialLoading ? '…' : num(o.active_listings) ?? publicListings ?? '—', label: 'Active listings', go: () => onNavigate('Products'), tone: '' },
     { icon: <ClipboardList size={22} />, value: initialLoading ? '…' : num(o.open_requests) ?? '—', label: 'Open customer requests', go: () => onNavigate('Requests'), tone: '' },
     { icon: <Flag size={22} />, value: initialLoading ? '…' : num(o.open_reports) ?? openReports.length, label: 'Unresolved reports', go: () => onTab('reports'), tone: openReports.length ? 'danger' : '' },
     usersWithDates.length

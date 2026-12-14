@@ -60,7 +60,7 @@ interface MessagesPageProps {
 const THREAD_POLL_MS = 4000;
 const INBOX_POLL_MS = 12000;
 const MAX_PHOTOS = 5;
-const MAX_PHOTO_MB = 10;
+const MAX_PHOTO_MB = 25; // shrunk to about 300 KB before upload
 
 const TABS: { id: InboxTab; label: string; sellerOnly?: boolean }[] = [
   { id: 'all', label: 'All' },
