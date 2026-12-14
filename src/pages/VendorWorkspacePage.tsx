@@ -55,7 +55,7 @@ import { Provider, Listing, ServiceRequest, Category, Location, ListingKind, Rev
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { request } from '../api/client';
-import { ImageUpload } from '../components/ImageUpload';
+import { ImageUpload, photoPickerWasLost } from '../components/ImageUpload';
 import { ProfileFixes } from './vendor/ProfileFixes';
 import { ProfileHeader } from './vendor/ProfileHeader';
 import { DESC_MIN_CHARS, DESC_MIN_WORDS, descriptionWords, isFillerDescription } from '../utils/profileQuality';
@@ -313,6 +313,16 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 
   // Opening the profile form at one field (from the checklist): scroll to it and focus it
   const [focusField, setFocusField] = useState<string | null>(null);
+  // The phone closed the app while the gallery was open: bring them back to the photo and explain
+  const [photoLost, setPhotoLost] = useState(false);
+  useEffect(() => {
+    if (photoPickerWasLost()) {
+      setPhotoLost(true);
+      setActiveTab('settings');
+      setFocusField('vd-p-photo');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (activeTab !== 'settings' || !focusField) return;
     const t = window.setTimeout(() => {
@@ -1530,6 +1540,20 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   <span className="vd-psec-n">2</span>
                 </header>
                 <div className="vd-field vd-anchor" id="vd-p-photo">
+                {photoLost && !profileImageUrl && (
+                  <div className="vd-photo-lost" role="alert">
+                    <strong>Your phone closed the app while you were choosing the photo</strong>
+                    <p>So the photo did not arrive. This happens when the phone is low on memory. Please try this:</p>
+                    <ol>
+                      <li>Close your other apps and Chrome tabs.</li>
+                      <li>Tap <b>Tap to add a photo</b> below and pick the logo from your Gallery or Files. Do not take a new picture with the camera.</li>
+                    </ol>
+                    <p>Still not working? Send your logo to us on WhatsApp and we will add it for you.</p>
+                    <a className="vd-btn vd-btn-ghost" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Hello, please add my logo to my ECLAT CONNECT shop: ${primaryProvider?.name || ''}. I will send the picture here.`)}`} target="_blank" rel="noopener noreferrer">
+                      Send my logo on WhatsApp
+                    </a>
+                  </div>
+                )}
                 <ImageUpload
                   label={isArtisan ? 'A clear photo of you or your workshop' : 'Your shop front, sign or logo'}
                   value={profileImageUrl}

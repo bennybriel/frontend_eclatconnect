@@ -72,3 +72,9 @@ Two small things that help a little:
    Until this exists, the page shows "The server does not send these three daily reminders yet" and keeps the times on that computer only.
 3. **A suggestion, for the team.** Three WhatsApp messages a day to the same person can get our WhatsApp number reported as spam by Meta. Please use an approved "utility" template, and stop after about 5 days of no change (the call list takes over from there). The owner decides.
 4. **Optional, later:** save the call notes on the server (`POST /admin/providers/{id}/call-notes { outcome, note }`), so every admin sees them. Today they are kept on the computer of the admin who wrote them.
+
+## Section 7. Let an admin add a shop's photo (a vendor could not, 14 December)
+
+A vendor on a low-memory Android phone could not add her logo: the phone closes the browser while the gallery is open, so the photo never reaches us. The app now explains this and offers "Send my logo on WhatsApp". Our team then needs to add the photo for them.
+
+**Please:** let an admin set `image_url` on any provider: allow ADMIN on `PUT /providers/{id}`, or add `PATCH /admin/providers/{id}` with `{ "image_url": "..." }`. Please record it in the audit log. The photo itself goes through the existing `POST /media/upload`.
