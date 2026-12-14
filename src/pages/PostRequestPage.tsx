@@ -5,6 +5,7 @@ import { MultiImageUpload } from '../components/MultiImageUpload';
 import { getCategoriesForType } from '../components/CategorySelect';
 import { readHomeArea } from '../utils/preferences';
 import { request } from '../api/client';
+import { preloadShopCategories, shopCategoryFor } from '../utils/shopCategory';
 import { useAuth } from '../context/AuthContext';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock, Eye, Home, ImagePlus, Info, Lock, MapPin, Megaphone, Package, Pencil, Phone, Plus, Search, ShoppingBag, Sparkles, Tag, Wrench } from 'lucide-react';
 import '../styles/flows.css';
@@ -50,6 +51,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   const [requestType, setRequestType] = useState<RequestKind>(resolveType());
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  useEffect(() => preloadShopCategories(), []);
   const [customCategory, setCustomCategory] = useState('');
   const [locationId, setLocationId] = useState('');
   const [generalArea, setGeneralArea] = useState('');
@@ -212,9 +214,12 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
 
     setSubmitting(true);
     try {
+      // A request goes to the copy of its category that the shops are in, so they are told about it
+      // (an item for sale is not sent to shops, so it keeps the category picked)
+      const sendCategoryId = isPreownedSale ? categoryId : await shopCategoryFor(categoryId, categories);
       await request('/requests', 'POST', {
         title: title.trim(),
-        category_id: categoryId,
+        category_id: sendCategoryId,
         custom_category: customCategory.trim() || undefined,
         location_id: locationId || undefined,
         location: addressToSave(locationId, generalArea),

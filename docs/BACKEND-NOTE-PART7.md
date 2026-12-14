@@ -107,7 +107,9 @@ The app's side is done (14 December): every screen now creates a shop through on
 
 **Please:**
 1. **Merge the duplicate categories,** keeping the ones shops use, for example Fashion & Beauty. Move requests, listings and shops to them.
-2. **Match on category only, at least until there are more shops.** Area should only order the list (nearest first), not filter it out. Ogbomoso is small.
+2. **Owner's decision (14 December): every vendor in the category is told, in every area.** Please remove the location filter completely; area must not limit who is told. A T-shirt request goes to every approved fashion vendor in the app, wherever they are.
+   - Include shops under "Others" whose own category text matches (for example "Clothing", "I sell t-shirts/round neck", "Scarves, Clothing & Accessories", "Perfume and clothing"). Five fashion sellers are filed there today.
+   - The app now posts each request under the copy of its category that most shops use (Fashion becomes Fashion & Beauty, and so on), so the category part already lines up from our side.
 3. **Send each new request to matching vendors by WhatsApp** (an approved utility template), plus phone push and in-app. Include the item, the budget, the area and the link `https://frontend.eclatconnect.com/requests?open=<id>`. A cap per vendor per day would help, for example 10.
 4. **New quote:** add an email and a phone push, and name the shop in the WhatsApp message ("Ruby Beauty Studio sent you a quote for White T shirt: ₦3,000").
 5. **A notification log for admins:** who was told about what, on which channel, and whether it was delivered or failed (`GET /admin/notification-log?request_id=`). Then the admin can check this without asking the developer.
