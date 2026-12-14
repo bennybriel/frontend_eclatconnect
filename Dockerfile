@@ -21,8 +21,12 @@ FROM nginx:1.27-alpine AS runner
 # Install wget for container health checks
 RUN apk add --no-cache wget
 
+# Link previews (og.js) run on nginx's own JavaScript module, which ships with this image
+RUN sed -i '1i load_module modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf
+
 # Copy production Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY og.js /etc/nginx/njs/og.js
 
 # Copy compiled assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html
