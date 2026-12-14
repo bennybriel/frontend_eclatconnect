@@ -136,7 +136,7 @@ export const ConfirmDialog: React.FC<{
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <p>{text}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{text}</p>
         <div className="adm-dialog-actions">
           <button type="button" className="vd-btn vd-btn-outline" onClick={onCancel} disabled={busy}>
             Cancel

@@ -9,6 +9,7 @@ Thank you for your time on these.
 | # | Item | Section | Priority |
 |---|---|---|---|
 | 1 | The admin users list fails (`GET /admin/users` gives 500) | 4 | High: the admin cannot see or manage any account |
+| 1b | Reminders three times a day to unfinished profiles (6 AM, 12 PM, 7 PM) | 6 | High: the owner's decision, 14 December |
 | 2 | Make smaller copies of photos already uploaded | 2 | High: pages load slowly on phone data |
 | 3 | The Active users totals fail (`GET /admin/activity/summary` gives 500) | 4 | Normal |
 | 4 | Add `active_listings` to the admin overview | 3 | Normal |
@@ -49,3 +50,25 @@ Looked at the nine email templates through the admin preview on 14 December. The
 Two small things that help a little:
 1. **Links and the logo use `https://eclatconnect.com/...`,** which redirects to `https://frontend.eclatconnect.com/...`. Spam filters prefer links that do not redirect. Please use the address the site really lives on, or serve the site on `eclatconnect.com` directly.
 2. **The logo image has an empty `alt`.** Please set `alt="ECLAT CONNECT"`, so people whose email hides pictures still see the name.
+
+## Section 6. Reminders three times a day to unfinished profiles (the owner's decision, 14 December)
+
+**What the owner wants.** Everyone who signed up as a business or artisan but has not finished their profile gets a reminder **every day at 6 AM, 12 PM and 7 PM** (Nigeria time), until it is finished. Each reminder lists exactly what is still missing. After 2 days (the admin can change this), they also go on the admin's **People to call** list, and someone calls them.
+
+**The frontend side (built 14 December).**
+- Admin, **People to call**: the call list (unfinished after N days), sorted by urgency, with phone numbers and what each person is missing (from `missing_fields`). One tap sends the list to the caller on WhatsApp. The admin records how each call went.
+- The reminder times and the "call after" days can be changed on that page.
+- Approving a profile that still has gaps is now called **"Approve now, finish later"**. They go live, and stay on the list until they finish.
+
+**Please:**
+1. **A scheduled job** at each time in the settings (default `06:00`, `12:00`, `19:00`, Africa/Lagos). It sends each provider whose `missing_fields` is not empty, and whose status is DRAFT, PENDING, MORE_INFO or APPROVED, one reminder by in-app notification, WhatsApp and email (the existing profile-reminder template). Each reminder lists what is missing and links to `https://frontend.eclatconnect.com/workspace`.
+   - Do not send between 9 PM and 6 AM.
+   - Stop as soon as the profile is complete.
+   - Keep the existing day 3, 7, 10 and 13 steps and the 14-day pause as they are.
+2. **Settings the admin page reads and saves:**
+   - `GET /admin/reminders/settings` gives `{ "enabled": true, "times": ["06:00","12:00","19:00"], "call_after_days": 2 }`
+   - `PUT /admin/reminders/settings` with the same body (admin only; please record it in the audit log).
+
+   Until this exists, the page shows "The server does not send these three daily reminders yet" and keeps the times on that computer only.
+3. **A suggestion, for the team.** Three WhatsApp messages a day to the same person can get our WhatsApp number reported as spam by Meta. Please use an approved "utility" template, and stop after about 5 days of no change (the call list takes over from there). The owner decides.
+4. **Optional, later:** save the call notes on the server (`POST /admin/providers/{id}/call-notes { outcome, note }`), so every admin sees them. Today they are kept on the computer of the admin who wrote them.

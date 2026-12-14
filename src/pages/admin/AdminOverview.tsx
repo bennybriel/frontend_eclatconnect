@@ -7,6 +7,7 @@ import {
   FilePen,
   Flag,
   Layers,
+  PhoneCall,
   ShieldAlert,
   ShieldCheck,
   Store,
@@ -28,6 +29,8 @@ interface AdminOverviewProps {
   loading?: boolean;
   onTab: (t: AdminTab, opts?: { type?: 'ALL' | 'BUSINESS' | 'PROFESSIONAL'; focus?: string | null }) => void;
   onNavigate: (page: string) => void;
+  /** People with unfinished profiles who now need a call */
+  callCount?: number;
 }
 
 const DAY = 24 * 3600 * 1000;
@@ -66,7 +69,7 @@ const TwoLineChart: React.FC<{ a: number[]; b: number[]; labels: string[] }> = (
   );
 };
 
-export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, providers, users, reports, activityLogs, loading = false, onTab, onNavigate }) => {
+export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, providers, users, reports, activityLogs, loading = false, onTab, onNavigate, callCount = 0 }) => {
   const o = overviewData || {};
   const initialLoading = loading && !overviewData && providers.length === 0 && users.length === 0;
   // The server's summary has no listings count yet: count the live public listings instead
@@ -150,17 +153,44 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
     <div className="vd-overview adm-overview">
       <header className="adm-hello">
         <div>
-          <h1 className="vd-page-title">Admin overview</h1>
+          <h1 className="vd-page-title">Today</h1>
           <p className="adm-page-sub">
-            {hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}. Platform operations at a glance.
+            {hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}. Here is what needs you today.
           </p>
         </div>
-        {pending.length > 0 && (
-          <button type="button" className="vd-btn vd-btn-lime" onClick={() => onTab('approvals', { type: 'ALL' })}>
-            <ShieldCheck size={17} aria-hidden="true" /> Review {pending.length} application{pending.length === 1 ? '' : 's'}
-          </button>
-        )}
       </header>
+
+      <section className="vd-card adm-todo" aria-label="To do today">
+        <h2>To do today</h2>
+        {(() => {
+          const openReports = reports.filter((r: any) => r.status === 'OPEN').length;
+          const jobs = [
+            { n: pending.length, icon: <ShieldCheck size={19} />, text: `${pending.length} application${pending.length === 1 ? '' : 's'} to review`, help: 'Open each one, check it, then approve it or ask them to fix something.', go: () => onTab('approvals', { type: 'ALL' }), cta: 'Review' },
+            { n: callCount, icon: <PhoneCall size={19} />, text: `${callCount} ${callCount === 1 ? 'person' : 'people'} to call`, help: 'Their profile is still not finished after the reminders. Send the list to your caller.', go: () => onTab('followups'), cta: 'See the list' },
+            { n: openReports, icon: <Flag size={19} />, text: `${openReports} report${openReports === 1 ? '' : 's'} from users`, help: 'Someone told us something looks wrong. Check it.', go: () => onTab('reports'), cta: 'Check' },
+          ].filter(j => j.n > 0);
+          return jobs.length ? (
+            <ul className="adm-todo-list">
+              {jobs.map(j => (
+                <li key={j.text}>
+                  <span className="adm-todo-icon" aria-hidden="true">{j.icon}</span>
+                  <div>
+                    <strong>{j.text}</strong>
+                    <span>{j.help}</span>
+                  </div>
+                  <button type="button" className="vd-btn vd-btn-royal" onClick={j.go}>
+                    {j.cta} <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="adm-todo-done">
+              <CheckCircle2 size={18} aria-hidden="true" /> All done. Nothing needs you right now.
+            </p>
+          );
+        })()}
+      </section>
 
       <section className="vd-stats adm-stats" aria-label="Platform numbers">
         {stats.map(s => (
