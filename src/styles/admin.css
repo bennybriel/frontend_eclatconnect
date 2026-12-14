@@ -3875,3 +3875,12 @@ button.adm-ul-btn.is-icon[aria-expanded='true'] { border-color: #4C016A; color: 
 .adm-photo-now { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-size: 13px; color: #555; }
 .adm-photo-now img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 1px solid #e6e2ea; }
 .adm-photo-refused { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff4f2; color: #b42318; font-size: 14px; line-height: 1.45; }
+
+/* Copies of one shop */
+button.adm-copychip { font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 28px; }
+.adm-copies-dialog { max-width: 480px; }
+.adm-copy-main { margin: 12px 0 8px; font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.adm-copy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-copy-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #ece8f0; border-radius: 12px; font-size: 14px; }
+.adm-copy-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.adm-copy-done { font-size: 13px; color: #666; font-weight: 600; }
