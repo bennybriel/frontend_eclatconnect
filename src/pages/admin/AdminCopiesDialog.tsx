@@ -60,7 +60,7 @@ export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onC
         </div>
         <p>
           The owner sent this shop more than once. The main one (shown in the list) is kept. Reject the spare copies to take them off
-          your review list. The owner gets an email saying it was a duplicate.
+          your review list. The owner gets a short note saying their main shop stays live.
         </p>
 
         <div className="adm-copy-main">

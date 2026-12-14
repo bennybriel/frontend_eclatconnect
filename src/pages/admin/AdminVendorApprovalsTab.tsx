@@ -548,7 +548,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         <AdminCopiesDialog
           shop={copiesFor}
           copies={copiesOf.get(copiesFor.id) || []}
-          onReject={id => handleUpdateStatus(id, 'REJECTED', 'This was a duplicate copy of your shop. Your main shop is kept as it is.')}
+          onReject={id => handleUpdateStatus(id, 'REJECTED', 'An extra copy of your shop was removed. Your main shop stays live and nothing changes for you.')}
           onClose={() => setCopiesFor(null)}
         />
       )}
