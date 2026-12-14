@@ -3868,3 +3868,10 @@ button.adm-ul-btn.is-icon[aria-expanded='true'] { border-color: #4C016A; color: 
     grid-column: 1 / -1;
   }
 }
+
+/* Add a shop's photo for the owner */
+.adm-photo-dialog { max-width: 460px; }
+.adm-photo-dialog .iu { margin: 12px 0 4px; }
+.adm-photo-now { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-size: 13px; color: #555; }
+.adm-photo-now img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 1px solid #e6e2ea; }
+.adm-photo-refused { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff4f2; color: #b42318; font-size: 14px; line-height: 1.45; }

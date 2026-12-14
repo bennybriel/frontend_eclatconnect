@@ -1,9 +1,10 @@
 import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
+import { AdminPhotoDialog } from './AdminPhotoDialog';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
@@ -42,6 +43,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE'; text?: string } | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [photoFor, setPhotoFor] = useState<Provider | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
 
   // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
@@ -453,6 +455,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   <button type="button" className="vd-btn vd-btn-royal" onClick={() => setDetailId(p.id)}>
                     <FileSearch size={16} aria-hidden="true" /> Full details
                   </button>
+                  <button type="button" className="vd-btn vd-btn-outline" onClick={() => setPhotoFor(p)}>
+                    <ImagePlus size={16} aria-hidden="true" /> {p.image_url ? 'Change their photo' : 'Add their photo'}
+                  </button>
                   {hidden && (
                     <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleMakeVisible(p)}>
                       <Eye size={16} aria-hidden="true" /> Make visible
@@ -535,6 +540,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         />
       )}
 
+      {photoFor && <AdminPhotoDialog provider={photoFor} onDone={onRefresh} onClose={() => setPhotoFor(null)} onToast={onToast} />}
       {confirmAction && (() => {
         // Approving a profile that still fails the check puts an incomplete shop in front of customers
         const problems = confirmAction.kind === 'APPROVE' ? blockingIssues(checkProfile(confirmAction.provider)) : [];
