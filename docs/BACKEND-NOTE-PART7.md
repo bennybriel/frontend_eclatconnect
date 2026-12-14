@@ -77,4 +77,12 @@ Two small things that help a little:
 
 A vendor on a low-memory Android phone could not add her logo: the phone closes the browser while the gallery is open, so the photo never reaches us. The app now explains this and offers "Send my logo on WhatsApp". Our team then needs to add the photo for them.
 
-**Please:** let an admin set `image_url` on any provider: allow ADMIN on `PUT /providers/{id}`, or add `PATCH /admin/providers/{id}` with `{ "image_url": "..." }`. Please record it in the audit log. The photo itself goes through the existing `POST /media/upload`.
+**Built on the admin side (14 December):** every shop card in Applications to review now has **Add their photo** (or **Change their photo**). The admin uploads the picture with the existing `POST /media/upload`, then the page sends **only** `PATCH /providers/{id}` with `{ "image_url": "..." }`. Today the server refuses this for admins (it only allows the owner), and the page shows "The server does not let admins add a shop's photo yet".
+
+**Please:** let ADMIN (and SUPER_ADMIN) use `PATCH /providers/{id}` on any provider, at least for `image_url`. Please record it in the audit log as "photo added by admin". Nothing else on the page needs to change: the button starts working as soon as the server allows it.
+
+## Section 8. Delete a shop (duplicates, 14 December)
+
+There is no way to delete a shop: no `DELETE /providers/{id}` and no admin delete. One owner has 6 copies of the same shop (5 waiting for review), and they fill the admin's review list.
+
+**Please:** add `DELETE /admin/providers/{id}` (a soft delete: status `DELETED`, kept for the records, hidden everywhere, recorded in the audit log). The admin page already leaves out anything with status `DELETED`. Also, if you can, stop the same owner from creating a new shop while one is still waiting (that is how the copies were made).
