@@ -35,6 +35,8 @@ import { isAdminRoleName, mainRole, roleLabel, rolesDisagree, listedRoles } from
 
 interface AdminUserRolesTabProps {
   users: User[];
+  /** The server failed to send the list: say so instead of "No one here" */
+  failed?: boolean;
   roles: Role[];
   query?: string;
   onQuery?: (q: string) => void;
@@ -76,7 +78,7 @@ const nicePhone = (raw: string) => {
 
 const time = (u: User) => (u.created_at ? new Date(u.created_at).getTime() || 0 : 0);
 
-export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: allUsers, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
+export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: allUsers, failed = false, roles, query, onQuery, onRefresh, onToast, providers = [], onOpenShop }) => {
   // Deleted accounts (soft delete on the server) are left out of the list
   const users = useMemo(() => allUsers.filter(u => !isDeleted(u)), [allUsers]);
   const [personId, setPersonId] = useState<string | null>(null);
@@ -201,7 +203,18 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: all
         </p>
       )}
 
-      {shown.length === 0 ? (
+      {failed && users.length === 0 ? (
+        <section className="vd-card adm-soon" role="alert">
+          <span className="vd-empty-icon" aria-hidden="true">
+            <AlertTriangle size={28} />
+          </span>
+          <h2>The users list did not load</h2>
+          <p>The server had an error sending it. Nobody's account is affected. Try again; if it keeps failing, the backend developer needs to check <code>GET /admin/users</code>.</p>
+          <div className="vd-form-foot" style={{ justifyContent: 'center', borderTop: 0 }}>
+            <button type="button" className="vd-btn vd-btn-royal" onClick={() => onRefresh()}>Try again</button>
+          </div>
+        </section>
+      ) : shown.length === 0 ? (
         <section className="vd-card adm-soon">
           <span className="vd-empty-icon" aria-hidden="true">
             <Users size={28} />
