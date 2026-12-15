@@ -1,19 +1,41 @@
 # ECLAT CONNECT: Backend work, part 7
 
-Prepared by the frontend, from 14 December 2026. Open: items are added here until the owner sends it. This follows part 6.
+Prepared by the frontend team, 14 and 15 December 2026. This follows part 6.
 
 Thank you for your time on these.
 
 ## Section 1. The to-do list
 
+In order of importance. The section number says where the details are.
+
 | # | Item | Section | Priority |
 |---|---|---|---|
-| 1 | The admin users list fails (`GET /admin/users` gives 500) | 4 | High: the admin cannot see or manage any account |
-| 1b | Reminders three times a day to unfinished profiles (6 AM, 12 PM, 7 PM) | 6 | High: the owner's decision, 14 December |
-| 2 | Make smaller copies of photos already uploaded | 2 | High: pages load slowly on phone data |
-| 3 | The Active users totals fail (`GET /admin/activity/summary` gives 500) | 4 | Normal |
-| 4 | Add `active_listings` to the admin overview | 3 | Normal |
-| 5 | Small email tidy-ups (direct links, logo description) | 5 | Low |
+| 1 | Tell every vendor in the category about each new request, in every area, on WhatsApp, phone push and in-app | 9 | Highest: the core of the platform. Today almost no vendor is told |
+| 2 | Merge the duplicate categories (Fashion / Fashion & Beauty, 3 Electronics, 4 Others, and others) | 9 | High |
+| 3 | One shop per account: refuse a second shop with 409, and let admins delete a shop | 8 | High |
+| 4 | The admin users list fails (`GET /admin/users` gives 500) | 4 | High: the admin cannot manage any account |
+| 5 | Quote chats both ways: return the quote id, let the vendor start the chat, or open it automatically | 10 | High: the owner's request, 15 December |
+| 6 | Reminders three times a day to unfinished profiles (6 AM, 12 PM, 7 PM) | 6 | High: the owner's decision, 14 December |
+| 7 | Make smaller copies of photos already uploaded | 2 | High: pages load slowly on phone data, and WhatsApp hides big preview photos |
+| 8 | New quote: add email and phone push, and name the shop in the WhatsApp message | 9 | Normal |
+| 9 | Let admins add a shop's photo (`PATCH /providers/{id}` for admins) | 7 | Normal |
+| 10 | Broadcast audiences: "vendors only" must reach vendors only; a way to email vendors | 10 | Normal: needed for the vendor community email |
+| 11 | Skip the "REJECTED" WhatsApp when only a spare copy of a shop is removed | 9 | Normal |
+| 12 | A notification log for admins, and paging on the WhatsApp history | 9, 10 | Normal |
+| 13 | The Active users totals fail (`GET /admin/activity/summary` gives 500) | 4 | Normal |
+| 14 | Add `active_listings` to the admin overview | 3 | Normal |
+| 15 | Small email tidy-ups (direct links, logo description) | 5 | Low |
+
+## What is already done in the app (live on 15 December)
+
+So you know what the app does today, and what it expects from the server:
+
+- **Shared links show what they are.** WhatsApp, Facebook, X and Telegram previews are built from live data by nginx (`og.js`, nginx's JavaScript module): "Someone in Aroje needs: White T shirt", "For sale in Under G: Milo, ₦7,000", a shop's name, area and photo, a product's price, and invite links. People still get the app as before. Nothing is needed from the server, but smaller photos (section 2) let WhatsApp show the item's own photo.
+- **Requests go under the category the shops use.** When someone posts, the app picks the copy of the category that most shops are in (Fashion becomes Fashion & Beauty). This works around the duplicate categories until they are merged.
+- **One shop per account (app side).** Every screen creates a shop through one guarded step, and a build check stops any new way of creating one. The server rule in section 8 is still needed.
+- **Admin tools:** People to call, Add their photo, spare copies of a shop (see and reject), and Vendor community (invite every approved vendor to the WhatsApp community, automatically on approval).
+- **Quotes:** customers have "Chat about this quote". Vendors now see "Message the customer" after sending a quote (section 10).
+- **Connect Points:** checked on 15 December. Balance, level, streak, league, rewards, limits and the daily check-in all work.
 
 ## Section 2. Photos are too big (checked 14 December)
 
@@ -132,6 +154,6 @@ The app's side is done (14 December): every screen now creates a shop through on
 - The admin page **Vendor community** sends the invite to every approved vendor through `/admin/whatsapp/send`, one by one. New vendors get it automatically when an admin approves them, and vendors see a Join card on their dashboard.
 
 **Please:**
-5. **Broadcast audiences look wrong.** `GET /admin/broadcasts/audience-estimates` returns 61 for CUSTOMER, VENDOR, ARTISAN and PROVIDER alike, so a "vendors only" broadcast seems to reach everyone. Please filter by role, so vendors-only really means vendors only.
-6. **Email.** Admins have no way to email one person or only vendors. Please either add the community link to the PROVIDER_APPROVED email, or fix item 5 so that an EMAIL broadcast to VENDOR is safe.
-7. **WhatsApp history.** `GET /admin/whatsapp-logs` ignores `page` and always returns the latest 100. Please support paging (and `?q=` search), so admins can check who was sent what.
+1. **Broadcast audiences look wrong.** `GET /admin/broadcasts/audience-estimates` returns 61 for CUSTOMER, VENDOR, ARTISAN and PROVIDER alike, so a "vendors only" broadcast seems to reach everyone. Please filter by role, so vendors-only really means vendors only.
+2. **Email.** Admins have no way to email one person or only vendors. Please either add the community link to the PROVIDER_APPROVED email, or fix the broadcast audiences above, so that an EMAIL broadcast to VENDOR is safe.
+3. **WhatsApp history.** `GET /admin/whatsapp-logs` ignores `page` and always returns the latest 100. Please support paging (and `?q=` search), so admins can check who was sent what.
