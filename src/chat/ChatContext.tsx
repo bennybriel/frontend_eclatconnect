@@ -34,7 +34,7 @@ interface ChatContextValue {
   takePendingChat: () => string | null;
   setPendingChat: (id: string) => void;
   /** Chat now: opens the chat, or sends a visitor to sign in first */
-  openChat: (target: StartChat, opts?: { returnTo?: string; onToast?: Toast }) => Promise<void>;
+  openChat: (target: StartChat, opts?: { returnTo?: string; onToast?: Toast; onError?: (err: any) => void }) => Promise<void>;
   /** For Call and other signed-in-only actions: sends a visitor to sign in */
   requireSignIn: (opts?: { returnTo?: string; onToast?: Toast; message?: string }) => boolean;
   /** App registers its page navigation here so any button can move between pages */
@@ -161,6 +161,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await startChat(target);
       navRef.current?.('Messages');
     } catch (err: any) {
+      if (opts.onError) return opts.onError(err);
       const status = err?.status;
       (opts.onToast || toastRef.current)?.(
         status === 403

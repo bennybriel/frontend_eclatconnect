@@ -114,3 +114,24 @@ The app's side is done (14 December): every screen now creates a shop through on
 4. **New quote:** add an email and a phone push, and name the shop in the WhatsApp message ("Ruby Beauty Studio sent you a quote for White T shirt: ₦3,000").
 5. **A notification log for admins:** who was told about what, on which channel, and whether it was delivered or failed (`GET /admin/notification-log?request_id=`). Then the admin can check this without asking the developer.
 6. **When a copy of a shop is rejected,** WhatsApp sends "Your vendor application status is now REJECTED". For a duplicate copy, please skip the message, or say "An extra copy of your shop was removed".
+
+## Section 10. Chat from a quote, and the vendor community (15 December)
+
+**Chat from a quote (owner's request: vendor and customer can chat from a quote, both ways).**
+- The customer side works today: "Chat about this quote" starts `POST /conversations { about_type: "QUOTE", about_id, provider_id }`.
+- The vendor side cannot start it. The server only lets the customer start a quote chat, and the vendor never learns who the customer is.
+- After a vendor sends a quote, the app now shows **Message the customer**, which calls `POST /conversations { about_type: "QUOTE", about_id: <response id>, provider_id }` as the vendor. Until the server allows it, the vendor sees "The customer can chat with you from your quote".
+
+**Please:**
+1. **Return the new response's `id` from `POST /responses`.** The app needs it for the button.
+2. **When the quoting vendor calls `POST /conversations` about their own QUOTE,** make the request owner the other member (buyer = request owner, seller = the vendor).
+3. **Better still: create the quote conversation automatically when a quote is sent,** with the quote as its first message (kind `OFFER`: price and message). Both people then see it in Messages straight away and can reply. The alert to the customer should link to it: `/messages?chat=<id>`.
+4. **Vendors need a list of the quotes they sent,** for example `GET /me/sent-responses`, with the request, the price, and whether the customer has replied.
+
+**Vendor community on WhatsApp.**
+- The admin page **Vendor community** sends the invite to every approved vendor through `/admin/whatsapp/send`, one by one. New vendors get it automatically when an admin approves them, and vendors see a Join card on their dashboard.
+
+**Please:**
+5. **Broadcast audiences look wrong.** `GET /admin/broadcasts/audience-estimates` returns 61 for CUSTOMER, VENDOR, ARTISAN and PROVIDER alike, so a "vendors only" broadcast seems to reach everyone. Please filter by role, so vendors-only really means vendors only.
+6. **Email.** Admins have no way to email one person or only vendors. Please either add the community link to the PROVIDER_APPROVED email, or fix item 5 so that an EMAIL broadcast to VENDOR is safe.
+7. **WhatsApp history.** `GET /admin/whatsapp-logs` ignores `page` and always returns the latest 100. Please support paging (and `?q=` search), so admins can check who was sent what.

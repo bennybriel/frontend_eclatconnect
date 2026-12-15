@@ -1,11 +1,12 @@
 import { placeOf } from '../utils/areas';
 import React, { useEffect, useState } from 'react';
-import { Clock, Hourglass, Lock, MapPin, MessageSquareQuote, Plus, Send, Store, Tag } from 'lucide-react';
+import { CheckCircle2, Clock, Hourglass, Lock, MapPin, MessageCircle, MessageSquareQuote, Plus, Send, Store, Tag } from 'lucide-react';
 import { Provider, ServiceRequest } from '../types';
 import { request } from '../api/client';
 import { Pop, PpField, PpNotice } from '../components/PopShell';
 import { naira, timeAgo } from '../utils/time';
 import { hideContacts } from '../chat/offPlatform';
+import { useChat } from '../chat/ChatContext';
 
 interface RespondModalProps {
   serviceRequest: ServiceRequest;
@@ -37,6 +38,10 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<{ field: 'profile' | 'message'; msg: string } | null>(null);
+  // After sending: the quote's id, so the vendor can start the chat with the customer from it
+  const [sent, setSent] = useState<{ id: string } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const { openChat } = useChat();
 
   const canQuote = approved.length > 0;
   const budget = serviceRequest.budget ? Number(serviceRequest.budget) : 0;
@@ -56,14 +61,16 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
 
     setSubmitting(true);
     try {
-      await request('/responses', 'POST', {
+      const res: any = await request('/responses', 'POST', {
         request_id: serviceRequest.id,
         provider_id: providerId,
         price: price ? Number(price) : undefined,
         message: message.trim(),
       });
       onToast('Your quote has been sent to the customer.', 'success');
-      onSuccess();
+      const id = res?.id || res?.response?.id || res?.data?.id;
+      if (id) setSent({ id: String(id) });
+      else onSuccess();
     } catch (err: any) {
       onToast(err.message, 'error');
     } finally {
@@ -84,6 +91,43 @@ export const RespondModal: React.FC<RespondModalProps> = ({ serviceRequest, myPr
   };
 
   const chosen = myProviders.find(p => p.id === providerId);
+
+  // Start the chat with the customer about this quote. If the server does not allow a vendor to
+  // start it, say how the customer will reach them instead of showing an error.
+  const messageCustomer = async () => {
+    if (!sent) return;
+    setOpening(true);
+    let refused = false;
+    await openChat(
+      { about_type: 'QUOTE', about_id: sent.id, provider_id: providerId },
+      { onError: () => (refused = true) }
+    );
+    setOpening(false);
+    if (refused) onToast('The customer can now chat with you from your quote. Their messages will arrive in Messages.', 'info');
+    onSuccess();
+  };
+
+  if (sent)
+    return (
+      <Pop
+        icon={<CheckCircle2 size={24} />}
+        title="Quote sent"
+        sub={`The customer has your quote for "${serviceRequest.title}". Start the conversation now, or wait for them to message you.`}
+        onClose={onSuccess}
+        footer={
+          <>
+            <button type="button" className="pp-btn pp-btn-quiet" onClick={onSuccess} disabled={opening}>
+              Done
+            </button>
+            <button type="button" className="pp-btn pp-btn-main" onClick={messageCustomer} disabled={opening}>
+              <MessageCircle size={16} aria-hidden="true" /> {opening ? 'Opening the chat…' : 'Message the customer'}
+            </button>
+          </>
+        }
+      >
+        <PpNotice tone="good" icon={<MessageCircle size={18} />}>Replies come to your Messages, and you get a notification when the customer writes.</PpNotice>
+      </Pop>
+    );
 
   return (
     <Pop

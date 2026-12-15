@@ -341,3 +341,54 @@
   margin: 0;
   color: #55505a;
 }
+
+/* Vendor community */
+.fu-list-title {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+.fu-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border: 1px solid #ece8ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.fu-item > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fu-item b {
+  overflow-wrap: anywhere;
+}
+.fu-done {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #2f6b12;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.fu-results {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.fu-results li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fu-note a {
+  color: #4c016a;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

@@ -60,6 +60,7 @@ import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 import { AdminNotificationTemplatesTab } from './AdminNotificationTemplatesTab';
 import { AdminBroadcastTab } from './AdminBroadcastTab';
 import { AdminOverview } from './AdminOverview';
+import { AdminCommunityTab } from './AdminCommunityTab';
 import { AdminFollowUpTab } from './AdminFollowUpTab';
 import { followUps, loadReminderPrefs } from './followUps';
 import { isDeleted } from './AccountActionDialog';
@@ -105,6 +106,7 @@ export type AdminTab =
   | 'reviews'
   | 'ambassadors'
   | 'points'
+  | 'community'
   | 'analytics'
   | 'backend';
 
@@ -125,6 +127,7 @@ const TITLE: Record<AdminTab, string> = {
   reviews: 'Hide a post or review',
   ambassadors: 'Ambassadors',
   points: 'Connect Points',
+  community: 'Vendor community',
   analytics: 'Active users',
   backend: 'For the developer',
 };
@@ -144,6 +147,7 @@ const SUB: Partial<Record<AdminTab, string>> = {
   reviews: 'Take listings, requests and reviews off the marketplace. Every action is saved in the audit log.',
   emails: 'Preview the emails the platform sends, and send yourself a test.',
   ambassadors: 'Applications, ambassadors and their payouts, activation requests and the leaderboard.',
+  community: 'Bring every vendor and artisan into the WhatsApp community, for help, ideas and announcements.',
   points: 'Points given and redeemed, deal checks, earning rules, the rewards catalogue and rewards to send.',
   analytics: 'Who uses ECLAT CONNECT, who comes back, and who needs a follow-up.',
   backend: 'For the developer: which server features are finished.',
@@ -166,6 +170,7 @@ const VALID_TABS: AdminTab[] = [
   'reviews',
   'ambassadors',
   'points',
+  'community',
   'analytics',
   'backend',
 ];
@@ -374,6 +379,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Shops and artisans">
           <NavBtn t="approvals" type="ALL" icon={<ShieldCheck size={19} />} label="Applications to review" count={pendingCount} alert />
           <NavBtn t="followups" icon={<PhoneCall size={19} />} label="People to call" count={callCount} alert />
+          <NavBtn t="community" icon={<Users size={19} />} label="Vendor community" />
           <NavBtn t="approvals" type="BUSINESS" icon={<Store size={19} />} label="Businesses" count={businessCount} />
           <NavBtn t="approvals" type="PROFESSIONAL" icon={<Wrench size={19} />} label="Artisans" count={proCount} />
         </nav>
@@ -575,6 +581,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     />
                   )}
                   {tab === 'messages' && <AdminChatReportsTab onToast={onToast} />}
+              {tab === 'community' && <AdminCommunityTab shops={shops} onToast={onToast} />}
               {tab === 'followups' && (
                 <AdminFollowUpTab
                   shops={shops}

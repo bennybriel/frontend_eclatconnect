@@ -6,6 +6,7 @@ import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
 import { AdminPhotoDialog } from './AdminPhotoDialog';
 import { AdminCopiesDialog } from './AdminCopiesDialog';
+import { communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
@@ -83,10 +84,21 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         reason: reason || `Application ${newStatus} by administrator`,
       });
       if (newStatus === 'APPROVED') {
-        onToast(
-          res?.message || 'Approval successful! The provider is now active and an approval email has been sent.',
-          'success'
-        );
+        // New vendors join the vendor community: the invite goes out on WhatsApp as they are approved
+        let invite = '';
+        const approved = allRows.find(p => p.id === providerId);
+        if (approved && communityReady() && vendorPhone(approved)) {
+          try {
+            const already = await invitedPhones();
+            if (!already.has(vendorPhone(approved))) {
+              await sendCommunityInvite(approved);
+              invite = ' The vendor community invite was sent on WhatsApp.';
+            }
+          } catch {
+            invite = ' The community invite could not be sent: send it from Vendor community.';
+          }
+        }
+        onToast((res?.message || 'Approved. The shop is now live and an approval email has been sent.') + invite, 'success');
       } else {
         onToast(res?.message || `Provider status updated to ${newStatus}`, 'success');
       }
@@ -572,7 +584,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           }
           text={
             confirmAction.kind === 'APPROVE'
-              ? `They go live on ECLAT CONNECT and get an approval email.${warn}`
+              ? `They go live on ECLAT CONNECT and get an approval email${communityReady() ? ", plus the vendor community invite on WhatsApp" : ""}.${warn}`
               : confirmAction.kind === 'VERIFY_ON'
               ? 'Only grant the Verified badge after completing identity/business checks. Customers see this trust mark on their profile and listings.'
               : 'Their Verified trust mark will be hidden across the marketplace until granted again.'

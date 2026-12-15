@@ -91,15 +91,22 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
   const { user, isAuthenticated } = useAuth();
   const [me, setMe] = useState<Load<PointsMe>>({ state: 'loading' });
   const [tab, setTab] = useState<Tab>('earn');
+  // Which sign-in state the answer in `me` belongs to, so a signed-in person never sees
+  // the "switching on soon" page meant for an answer that is not theirs yet
+  const [meFor, setMeFor] = useState<boolean | null>(null);
 
   const load = async () => {
-    if (!isAuthenticated) return setMe({ state: 'none' });
+    if (!isAuthenticated) {
+      setMeFor(false);
+      return setMe({ state: 'none' });
+    }
     try {
       const r = await pointsApi.me();
       setMe(r && typeof r.balance === 'number' ? { state: 'ok', data: r } : { state: 'none' });
     } catch (err: any) {
       setMe(err?.status >= 500 || !err?.status ? { state: 'error' } : { state: 'none' });
     }
+    setMeFor(true);
   };
 
   useEffect(() => {
@@ -113,7 +120,7 @@ export const RewardsPage: React.FC<Props> = ({ onNavigate, onToast }) => {
   };
 
   if (!isAuthenticated) return <Intro onNavigate={onNavigate} signedOut />;
-  if (me.state === 'loading')
+  if (me.state === 'loading' || meFor !== true)
     return (
       <div className="rw rw-center" aria-live="polite">
         <span className="rw-spinner" aria-hidden="true" />
