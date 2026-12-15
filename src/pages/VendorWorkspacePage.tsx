@@ -1,4 +1,5 @@
 import { roleNamesOf } from '../utils/userRoles';
+import { CommunityCard } from '../components/CommunityCard';
 import { addressToSave, keptLocationId, placeOf } from '../utils/areas';
 import React, { useState, useEffect } from 'react';
 import {
@@ -978,6 +979,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           {/* ======================================================== */}
           {/* OVERVIEW                                                 */}
           {/* ======================================================== */}
+          {activeTab === 'dashboard' && isApproved && <CommunityCard />}
           {activeTab === 'dashboard' && primaryProvider && (
             <ProfileFixes provider={primaryProvider} ownerName={user?.name} onEditField={editField} />
           )}
