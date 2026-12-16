@@ -15,6 +15,7 @@ import { SITE_ORIGIN, absoluteUrl, breadcrumbs, cleanText, setSeo } from '../seo
 import '../styles/shop.css';
 import { hideContacts } from '../chat/offPlatform';
 
+import { sized, PHOTO } from '../utils/media';
 /* A listing's own page, /listing/<id>: a product, service or past work, with the seller, chat and
    call, and more from the same shop. From the backend's public data:
      GET /public/listings          the listing (by id) and others from the shop or category
@@ -192,7 +193,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
     return (
       <li className="sp-card">
         <a className="sp-card-link" href={listingPath(l.id)} onClick={e => go(e, listingPath(l.id))}>
-          <span className="sp-card-img">{img ? <img src={img} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}</span>
+          <span className="sp-card-img">{img ? <img src={sized(img, PHOTO.card)} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}</span>
           <span className="sp-card-body">
             <strong>{l.name || l.title}</strong>
             <span className="sp-card-price">{p > 0 ? naira(p) : 'Price on request'}</span>
@@ -222,7 +223,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
           }}
         >
           {photos.length ? (
-            <img src={photos[photo]} alt={`${item.name}, photo ${photo + 1} of ${photos.length}`} />
+            <img src={sized(photos[photo], PHOTO.full)} alt={`${item.name}, photo ${photo + 1} of ${photos.length}`} />
           ) : (
             <span className="lp-noimg">
               <Package size={46} aria-hidden="true" />
@@ -240,7 +241,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
               <div className="lp-thumbs" role="tablist" aria-label="Photos">
                 {photos.map((src, i) => (
                   <button key={src} type="button" role="tab" aria-selected={i === photo} className={i === photo ? 'is-on' : ''} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}>
-                    <img src={src} alt="" loading="lazy" />
+                    <img src={sized(src, PHOTO.thumb)} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>
@@ -305,7 +306,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
           {/* ---------- Seller ---------- */}
           {item.provider_id && (
             <a className="lp-seller" href={shopPath(item.provider_id)} onClick={e => go(e, shopPath(item.provider_id))}>
-              <span className="sp-avatar is-small">{sellerPhoto ? <img src={sellerPhoto} alt="" /> : <span>{(sellerName || 'E').charAt(0).toUpperCase()}</span>}</span>
+              <span className="sp-avatar is-small">{sellerPhoto ? <img src={sized(sellerPhoto, PHOTO.avatar)} alt="" /> : <span>{(sellerName || 'E').charAt(0).toUpperCase()}</span>}</span>
               <span className="lp-seller-text">
                 <small>Posted by</small>
                 <strong>

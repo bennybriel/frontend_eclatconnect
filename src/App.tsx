@@ -362,7 +362,8 @@ export const App: React.FC = () => {
           request('/admin/reports').catch(() => []),
         ]);
         setAdminOverview(overview);
-        setAdminProviders(provs);
+        // A deleted shop (a spare copy an admin removed) is kept by the server for its history only
+        setAdminProviders(Array.isArray(provs) ? provs.filter((p: any) => p?.status !== 'DELETED') : provs);
         setAdminUsers(us);
         setAdminRoles(rls);
         setAdminPermissions(perms);

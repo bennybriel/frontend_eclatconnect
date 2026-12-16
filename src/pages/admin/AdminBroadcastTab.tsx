@@ -25,6 +25,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
   const [targetAudience, setTargetAudience] = useState<string>('ALL');
   const [channelInApp, setChannelInApp] = useState(true);
   const [channelWhatsApp, setChannelWhatsApp] = useState(true);
+  // Email is off by default: an email to everyone is easy to send by mistake
+  const [channelEmail, setChannelEmail] = useState(false);
   const [actionUrl, setActionUrl] = useState('');
   const [previewTab, setPreviewTab] = useState<'WHATSAPP' | 'IN_APP'>('WHATSAPP');
 
@@ -85,8 +87,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
       onToast('Please enter a message body', 'error');
       return;
     }
-    if (!channelInApp && !channelWhatsApp) {
-      onToast('Select at least one delivery channel (In-App or WhatsApp)', 'error');
+    if (!channelInApp && !channelWhatsApp && !channelEmail) {
+      onToast('Select at least one delivery channel (In-App, WhatsApp or Email)', 'error');
       return;
     }
     setShowConfirmModal(true);
@@ -99,6 +101,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
     const channels: string[] = [];
     if (channelInApp) channels.push('IN_APP');
     if (channelWhatsApp) channels.push('WHATSAPP');
+    if (channelEmail) channels.push('EMAIL');
 
     try {
       const res = await request<any>('/admin/broadcasts', 'POST', {
@@ -177,6 +180,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                 <option value="WHATSAPP_ONLY">WhatsApp Users Only (Registered Phones &amp; Inbound Leads)</option>
                 <option value="WEB_ONLY">Web Accounts Only (All Active Registered Accounts)</option>
                 <option value="PROVIDERS">Vendors &amp; Artisans Only (Verified Service Providers)</option>
+                <option value="VENDORS">Business Vendors Only (Shops, no artisans)</option>
+                <option value="ARTISANS">Artisans Only (Skilled Professionals)</option>
                 <option value="CUSTOMERS">Customers Only (Non-Vendor Registered Users)</option>
               </select>
 
@@ -203,6 +208,10 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                 <label className="adm-check-pill">
                   <input type="checkbox" checked={channelWhatsApp} onChange={e => setChannelWhatsApp(e.target.checked)} />
                   <span>WhatsApp Cloud API</span>
+                </label>
+                <label className="adm-check-pill">
+                  <input type="checkbox" checked={channelEmail} onChange={e => setChannelEmail(e.target.checked)} />
+                  <span>Email</span>
                 </label>
               </div>
             </div>
@@ -256,7 +265,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
             <button
               type="submit"
               className="vd-btn vd-btn-lime vd-btn-block"
-              disabled={broadcasting || (!channelInApp && !channelWhatsApp) || !title.trim() || !message.trim()}
+              disabled={broadcasting || (!channelInApp && !channelWhatsApp && !channelEmail) || !title.trim() || !message.trim()}
             >
               <Send size={16} aria-hidden="true" />
               {broadcasting ? 'Dispatching broadcast…' : 'Review & send broadcast'}
@@ -389,6 +398,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
                       <div className="adm-app-tags">
                         {b.channels.includes('IN_APP') && <span className="adm-type">In-App</span>}
                         {b.channels.includes('WHATSAPP') && <span className="adm-pill is-approved">WhatsApp</span>}
+                        {b.channels.includes('EMAIL') && <span className="adm-type">Email</span>}
                       </div>
                     </td>
                     <td data-label="Delivery">
@@ -442,7 +452,8 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
               <div style={{ marginBottom: 6 }}>
                 <strong>Channels:</strong>{' '}
                 {channelInApp && <span className="adm-type" style={{ marginRight: 6 }}>In-App</span>}
-                {channelWhatsApp && <span className="adm-pill is-approved">WhatsApp</span>}
+                {channelWhatsApp && <span className="adm-pill is-approved" style={{ marginRight: 6 }}>WhatsApp</span>}
+                {channelEmail && <span className="adm-type">Email</span>}
               </div>
               <div>
                 <strong>Estimated reach:</strong>{' '}

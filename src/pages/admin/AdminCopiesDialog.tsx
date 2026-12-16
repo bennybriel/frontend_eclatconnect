@@ -1,25 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { X, XCircle } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { Provider } from '../../types';
 import { StatusPill, shortDate } from './adminShared';
 
 /* The server can hold several copies of one shop (the owner submitted it more than once).
-   The list shows one; this lists the others so an admin can reject the spare copies.
-   The server has no delete yet, so rejecting is the clean way to take them off the review list. */
+   The list shows one; this lists the others so an admin can delete the spare copies.
+   Deleting is quiet (the owner gets no message) and the server keeps the record for its history. */
 
 interface Props {
   shop: Provider;
   copies: Provider[];
-  onReject: (id: string) => Promise<void> | void;
+  onDelete: (id: string) => Promise<boolean>;
   onClose: () => void;
 }
 
-const open = (p: Provider) => p.status !== 'REJECTED' && p.status !== 'APPROVED' && (p as any).status !== 'DELETED';
+/** A spare copy that can go: never an approved one (it may hold products), never one already gone */
+const removable = (p: Provider) => p.status !== 'APPROVED' && (p as any).status !== 'DELETED';
 
-export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onClose }) => {
+export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onDelete, onClose }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
-  const waiting = copies.filter(open);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const waiting = copies.filter(c => removable(c) && !gone.has(c.id));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
@@ -27,22 +29,25 @@ export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onC
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, onClose]);
 
-  const rejectOne = async (id: string) => {
+  const deleteOne = async (id: string) => {
     setBusy(id);
     try {
-      await onReject(id);
+      if (await onDelete(id)) setGone(prev => new Set(prev).add(id));
     } finally {
       setBusy(null);
     }
   };
-  const rejectAll = async () => {
+  const deleteAll = async () => {
     if (!sure) {
       setSure(true);
       return;
     }
     setBusy('ALL');
     try {
-      for (const c of waiting) await onReject(c.id);
+      for (const c of waiting) {
+        if (!(await onDelete(c.id))) break;
+        setGone(prev => new Set(prev).add(c.id));
+      }
     } finally {
       setBusy(null);
       setSure(false);
@@ -59,8 +64,8 @@ export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onC
           </button>
         </div>
         <p>
-          The owner sent this shop more than once. The main one (shown in the list) is kept. Reject the spare copies to take them off
-          your review list. The owner gets a short note saying their main shop stays live.
+          The owner sent this shop more than once. The main one (shown in the list) is kept. Delete the spare copies to tidy up the
+          lists. The owner gets no message, and their main shop is not touched. Deleting cannot be undone from the app.
         </p>
 
         <div className="adm-copy-main">
@@ -76,12 +81,14 @@ export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onC
                 <StatusPill status={c.status} /> Copy sent {shortDate(c.created_at)}
                 {c.image_url ? ', has a photo' : ''}
               </span>
-              {open(c) ? (
-                <button type="button" className="vd-btn vd-btn-outline" disabled={!!busy} onClick={() => rejectOne(c.id)}>
-                  <XCircle size={15} aria-hidden="true" /> {busy === c.id ? 'Rejecting…' : 'Reject'}
+              {gone.has(c.id) ? (
+                <span className="adm-copy-done">Deleted</span>
+              ) : removable(c) ? (
+                <button type="button" className="vd-btn vd-btn-outline" disabled={!!busy} onClick={() => deleteOne(c.id)}>
+                  <Trash2 size={15} aria-hidden="true" /> {busy === c.id ? 'Deleting…' : 'Delete'}
                 </button>
               ) : (
-                <span className="adm-copy-done">{c.status === 'REJECTED' ? 'Rejected' : 'Leave'}</span>
+                <span className="adm-copy-done" title="Approved copies may hold products, so they are left as they are">Leave</span>
               )}
             </li>
           ))}
@@ -92,8 +99,8 @@ export const AdminCopiesDialog: React.FC<Props> = ({ shop, copies, onReject, onC
             Close
           </button>
           {waiting.length > 1 && (
-            <button type="button" className="vd-btn vd-btn-danger" onClick={rejectAll} disabled={!!busy}>
-              {busy === 'ALL' ? 'Rejecting…' : sure ? `Yes, reject all ${waiting.length}` : `Reject all ${waiting.length} copies`}
+            <button type="button" className="vd-btn vd-btn-danger" onClick={deleteAll} disabled={!!busy}>
+              {busy === 'ALL' ? 'Deleting…' : sure ? `Yes, delete all ${waiting.length}` : `Delete all ${waiting.length} copies`}
             </button>
           )}
         </div>

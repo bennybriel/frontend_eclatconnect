@@ -41,6 +41,7 @@ import { mixAcross, mixByShop, seededRandom, shopCount, shuffle } from '../utils
 import './HomePage.css';
 import { canSaveFavourite } from '../utils/favorites';
 
+import { sized, PHOTO } from '../utils/media';
 interface HomePageProps {
   categories: Category[];
   locations: Location[];
@@ -256,7 +257,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
     <article className={`hx-card${isProfileCard ? ' is-profile' : ''}`}>
       <a className="hx-card-open" href={itemHref(item)} onClick={e => handleLinkClick(e, () => onOpen?.(item))} aria-label={`View ${item.name}`}>
         <div className="hx-card-media">
-          {image ? <img src={image} alt={item.name || ''} loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
+          {image ? <img src={sized(image, PHOTO.card)} alt={item.name || ''} loading="lazy" /> : <Icon className="hx-card-placeholder" size={40} strokeWidth={1.6} aria-hidden="true" />}
           <span className={`hx-card-kind${isPreowned ? ' is-green' : ''}`}>{kindLabel}</span>
         </div>
         <div className="hx-card-body">
@@ -838,7 +839,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {photos.length > 0 ? (
                       <span className="hx-tile-photos" aria-hidden="true">
                         {photos.map(src => (
-                          <img key={src} src={src} alt="" loading="lazy" decoding="async" />
+                          <img key={src} src={sized(src, PHOTO.thumb)} alt="" loading="lazy" decoding="async" />
                         ))}
                       </span>
                     ) : (

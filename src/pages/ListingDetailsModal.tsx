@@ -36,6 +36,7 @@ import { lockScroll } from '../utils/scrollLock';
 import { hideContacts } from '../chat/offPlatform';
 import { canSaveFavourite } from '../utils/favorites';
 
+import { sized, PHOTO } from '../utils/media';
 interface ListingDetailsModalProps {
   item: any;
   onClose: () => void;
@@ -255,7 +256,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
           <div className="ld-gallery">
             <div className="ld-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
               {allImages.length > 0 ? (
-                <img key={allImages[imageIndex]} src={allImages[imageIndex]} alt={name} className="ld-photo" />
+                <img key={allImages[imageIndex]} src={sized(allImages[imageIndex], PHOTO.full)} alt={name} className="ld-photo" />
               ) : (
                 <span className="ld-initial" aria-hidden="true">
                   {/^[a-z]/i.test(name.trim()) && item.type ? name.trim().charAt(0).toUpperCase() : <Package size={84} strokeWidth={1.5} />}
@@ -284,7 +285,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                     aria-label={`Photo ${idx + 1}`}
                     aria-pressed={idx === imageIndex}
                   >
-                    <img src={img} alt="" loading="lazy" />
+                    <img src={sized(img, PHOTO.thumb)} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>
@@ -603,7 +604,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                   <li key={r.id}>
                     <button type="button" className="ld-more-card" onClick={() => onSelectRelated(r)}>
                       <span className="ld-more-media">
-                        {rImg ? <img src={rImg} alt="" loading="lazy" /> : <span>{rName.trim().charAt(0).toUpperCase()}</span>}
+                        {rImg ? <img src={sized(rImg, PHOTO.avatar)} alt="" loading="lazy" /> : <span>{rName.trim().charAt(0).toUpperCase()}</span>}
                       </span>
                       <span className="ld-more-name">{rName}</span>
                       <span className="ld-more-meta">

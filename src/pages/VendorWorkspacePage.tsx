@@ -115,7 +115,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 }) => {
   const { user, logout, isAdmin } = useAuth();
   // In-app messages, once the backend has them
-  const { available: chatAvailable, unread: chatUnread } = useChat();
+  const { available: chatAvailable, unread: chatUnread, setPendingChat, openChat } = useChat();
   const chatLive = chatAvailable !== undefined; // always offered: chat is how customers reach providers
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
@@ -148,6 +148,22 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       .then(d => setQuotesReceived(Array.isArray(d) ? d.length : 0))
       .catch(() => setQuotesReceived(0));
   }, []);
+  // Quotes this shop sent, with their chat and whether the customer replied
+  const [sentQuotes, setSentQuotes] = useState<SentQuote[]>([]);
+  useEffect(() => {
+    request<any[]>('/me/sent-responses')
+      .then(d => setSentQuotes(Array.isArray(d) ? d.map(toSentQuote) : []))
+      .catch(() => setSentQuotes([]));
+  }, []);
+  const quoteByRequest = new Map(sentQuotes.filter(q => q.requestId).map(q => [q.requestId as string, q]));
+  const openQuoteChat = async (q: SentQuote) => {
+    if (q.conversationId) {
+      setPendingChat(q.conversationId);
+      goPage('Messages');
+      return;
+    }
+    await openChat({ about_type: 'QUOTE', about_id: q.id, recipient_id: q.customerId || null }, { onToast });
+  };
   const mySales = myRequests.filter(r => r.request_type === 'PREOWNED_SALE' && r.status !== 'REMOVED');
   const reloadMyRequests = () =>
     request<ServiceRequest[]>('/me/requests')
@@ -1367,9 +1383,15 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                         <span className="vd-lead-label">Budget</span>
                         <strong>{lead.budget ? `₦${Number(lead.budget).toLocaleString('en-NG')}` : 'Open to offers'}</strong>
                       </div>
-                      <button type="button" className="vd-btn vd-btn-lime" onClick={() => onRespondToRequest(lead)}>
-                        Send a quote <ArrowRight size={16} aria-hidden="true" />
-                      </button>
+                      {quoteByRequest.has(lead.id) ? (
+                        <button type="button" className="vd-btn vd-btn-outline" onClick={() => openQuoteChat(quoteByRequest.get(lead.id)!)}>
+                          <MessagesSquare size={16} aria-hidden="true" /> Quote sent, open chat
+                        </button>
+                      ) : (
+                        <button type="button" className="vd-btn vd-btn-lime" onClick={() => onRespondToRequest(lead)}>
+                          Send a quote <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -1383,6 +1405,38 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setOnlyMatchingLeads(false)}>See all requests</button>
                 )}
               </div>
+            )}
+
+            {sentQuotes.length > 0 && (
+              <section className="vd-sent" aria-labelledby="vd-sent-title">
+                <h2 id="vd-sent-title" className="vd-sent-title">
+                  Quotes you sent <span>{sentQuotes.length}</span>
+                </h2>
+                <ul className="vd-leads">
+                  {sentQuotes.map(q => (
+                    <li key={q.id} className="vd-lead">
+                      <div className="vd-lead-top">
+                        <span className={`vd-tag${q.replied ? ' is-match' : ' is-open'}`}>{q.replied ? 'Customer replied' : 'Waiting for a reply'}</span>
+                      </div>
+                      <h3>{q.title}</h3>
+                      {q.message && <p className="vd-lead-desc">{q.message}</p>}
+                      <p className="vd-lead-meta">
+                        {q.customer && <span><UserRound size={14} aria-hidden="true" /> {q.customer}</span>}
+                        {q.when && <span>Sent {new Date(q.when).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>}
+                      </p>
+                      <div className="vd-lead-foot">
+                        <div>
+                          <span className="vd-lead-label">Your price</span>
+                          <strong>{q.price != null ? `₦${Number(q.price).toLocaleString('en-NG')}` : 'Not given'}</strong>
+                        </div>
+                        <button type="button" className={`vd-btn ${q.replied ? 'vd-btn-lime' : 'vd-btn-outline'}`} onClick={() => openQuoteChat(q)}>
+                          <MessagesSquare size={16} aria-hidden="true" /> Open chat
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
         )}
@@ -2061,3 +2115,34 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     </div>
   );
 };
+
+/** A quote this shop sent, from GET /me/sent-responses (field names read loosely) */
+interface SentQuote {
+  id: string;
+  requestId: string | null;
+  title: string;
+  price: number | null;
+  message: string;
+  when: string | null;
+  conversationId: string | null;
+  replied: boolean;
+  customer: string;
+  customerId: string | null;
+}
+
+function toSentQuote(r: any): SentQuote {
+  const req = r?.request || {};
+  const price = r?.price ?? r?.amount ?? r?.quote_amount;
+  return {
+    id: String(r?.id ?? r?.response_id ?? ''),
+    requestId: r?.request_id ?? req.id ?? null,
+    title: r?.request_title || req.title || 'A customer request',
+    price: price != null && price !== '' && !Number.isNaN(Number(price)) ? Number(price) : null,
+    message: String(r?.message || r?.note || ''),
+    when: r?.created_at || r?.sent_at || null,
+    conversationId: r?.conversation_id || null,
+    replied: Boolean(r?.customer_replied ?? r?.has_customer_reply ?? r?.replied ?? r?.customer_has_replied),
+    customer: r?.customer_name || req.customer_name || '',
+    customerId: r?.customer_id || req.customer_id || req.user_id || null,
+  };
+}

@@ -41,6 +41,7 @@ import './DirectoryPage.css';
 import { hideContacts } from '../chat/offPlatform';
 import { canSaveFavourite } from '../utils/favorites';
 
+import { sized, PHOTO } from '../utils/media';
 interface DirectoryPageProps {
   pageTitle: string;
   items: any[];
@@ -211,7 +212,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
     <li className={`dx-card${isSold ? ' is-sold' : ''}`} style={{ '--dx-i': Math.min(index, 11) } as React.CSSProperties}>
       <div className="dx-card-media">
         {image ? (
-          <img src={image} alt={name || ''} loading="lazy" decoding="async" />
+          <img src={sized(image, PHOTO.card)} alt={name || ''} loading="lazy" decoding="async" />
         ) : (
           /* No photo: the first letter on a brand tile, so every card has a face */
           <span className="dx-card-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
@@ -620,7 +621,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                 <li key={r.id}>
                   <button type="button" className="dx-recent-item" onClick={() => onSelectItem(r)}>
                     <span className="dx-recent-media">
-                      {rImg ? <img src={rImg} alt="" loading="lazy" /> : rName.trim().charAt(0).toUpperCase()}
+                      {rImg ? <img src={sized(rImg, PHOTO.avatar)} alt="" loading="lazy" /> : rName.trim().charAt(0).toUpperCase()}
                     </span>
                     <span className="dx-recent-text">
                       <span className="dx-recent-name">{rName}</span>

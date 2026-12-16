@@ -136,6 +136,19 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   };
 
   // Hide an approved shop from customers. It stays approved; Make visible brings it back.
+  /** Delete a spare copy of a shop (quiet: the owner gets no message). True when it worked. */
+  const handleDeleteCopy = async (id: string): Promise<boolean> => {
+    try {
+      await request(`/admin/providers/${id}`, 'DELETE');
+      onToast('Spare copy deleted.', 'success');
+      return true;
+    } catch (err: any) {
+      const code = Number(err?.status || err?.response?.status);
+      onToast(code === 403 || code === 404 || code === 405 ? 'The server did not let this copy be deleted.' : err?.message || 'Could not delete the copy.', 'error');
+      return false;
+    }
+  };
+
   const handleHide = async (provider: Provider) => {
     setBusyId(provider.id);
     try {
@@ -595,8 +608,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         <AdminCopiesDialog
           shop={copiesFor}
           copies={copiesOf.get(copiesFor.id) || []}
-          onReject={id => handleUpdateStatus(id, 'REJECTED', 'An extra copy of your shop was removed. Your main shop stays live and nothing changes for you.')}
-          onClose={() => setCopiesFor(null)}
+          onDelete={handleDeleteCopy}
+          onClose={() => {
+            setCopiesFor(null);
+            onRefresh();
+          }}
         />
       )}
       {hideFor && (

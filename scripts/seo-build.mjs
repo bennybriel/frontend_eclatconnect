@@ -36,7 +36,9 @@ const clean = (s, max) => {
   const t = String(s || '').replace(/\s+/g, ' ').trim();
   return t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : t;
 };
-const abs = u => (!u ? DEFAULT_IMAGE : /^https?:\/\//i.test(u) ? u : `${ORIGIN}${u.startsWith('/') ? '' : '/'}${u}`);
+// Our own uploads get a 1200-wide copy: small enough for WhatsApp to show the preview photo
+const sizedMedia = u => (/^\/api\/public\/media\/[A-Za-z0-9-]+$/.test(u) ? `${u}?w=1200` : u);
+const abs = u => (!u ? DEFAULT_IMAGE : /^https?:\/\//i.test(u) ? u : `${ORIGIN}${sizedMedia(u.startsWith('/') ? u : '/' + u)}`);
 const naira = n => `₦${Number(n).toLocaleString('en-NG')}`;
 const safeId = id => /^[A-Za-z0-9_-]{1,80}$/.test(String(id ?? ''));
 const listOf = d => (Array.isArray(d) ? d : Array.isArray(d?.content) ? d.content : Array.isArray(d?.data) ? d.data : []);
