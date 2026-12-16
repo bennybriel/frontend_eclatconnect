@@ -3,6 +3,7 @@ import { ArrowUpRight, Search } from 'lucide-react';
 import { request } from '../api/client';
 import { itemPath } from '../utils/share';
 
+import { sized, PHOTO } from '../utils/media';
 /* Before someone posts a request, show what is already on ECLAT CONNECT that matches it
    (GET /public/listings/match-request). They can open a match and skip waiting for quotes,
    or carry on posting. Nothing shows while the server has no matches or no such route. */
@@ -58,7 +59,7 @@ export const RequestMatches: React.FC<Props> = ({ title, description, categoryId
         {matches.map(m => (
           <li key={String(m.id)}>
             <a href={itemPath(m)} target="_blank" rel="noopener noreferrer">
-              {m.image_url ? <img src={m.image_url} alt="" loading="lazy" /> : <span className="pw-matches-ph" aria-hidden="true" />}
+              {m.image_url ? <img src={sized(m.image_url, PHOTO.thumb)} alt="" loading="lazy" /> : <span className="pw-matches-ph" aria-hidden="true" />}
               <span className="pw-matches-text">
                 <strong>{nameOf(m)}</strong>
                 <span>{[sellerOf(m), priceOf(m)].filter(Boolean).join(' · ')}</span>

@@ -32,6 +32,7 @@ import { request } from '../api/client';
 import { shopPath } from '../routing';
 import { hideContacts } from '../chat/offPlatform';
 
+import { sized, PHOTO } from '../utils/media';
 interface RequestsPageProps {
   requests: ServiceRequest[];
   categories: Category[];
@@ -498,7 +499,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
                 </h3>
                 {req.description && <p className="rq-desc">{hideContacts(req.description)}</p>}
 
-                {req.image_url && <img className="rq-img" src={req.image_url} alt="" loading="lazy" />}
+                {req.image_url && <img className="rq-img" src={sized(req.image_url, PHOTO.wide)} alt="" loading="lazy" />}
 
                 <div className="rq-meta">
                   {area && (
@@ -636,7 +637,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
               {photos.length > 0 && (
                 <div className="rq-photos">
                   {photos.slice(0, 5).map(src => (
-                    <img key={src} src={src} alt="" loading="lazy" />
+                    <img key={src} src={sized(src, PHOTO.wide)} alt="" loading="lazy" />
                   ))}
                 </div>
               )}

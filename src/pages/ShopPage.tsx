@@ -16,6 +16,7 @@ import { firstPhoto, listOf, monthYear, Stars } from './shopShared';
 import '../styles/shop.css';
 import { hideContacts } from '../chat/offPlatform';
 
+import { sized, PHOTO } from '../utils/media';
 /* A shop's own page, /shop/<id>: like a small website for each business or artisan, with a link
    they can post on WhatsApp, Instagram or a flyer. Everything comes from the backend's public data:
      GET /public/providers/{id}            the shop
@@ -180,7 +181,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
       <header className="sp-head">
         <div className="sp-cover" aria-hidden="true" />
         <div className="sp-head-body">
-          <span className="sp-avatar">{photo ? <img src={photo} alt="" /> : <span>{(shop.name || 'E').charAt(0).toUpperCase()}</span>}</span>
+          <span className="sp-avatar">{photo ? <img src={sized(photo, PHOTO.avatar)} alt="" /> : <span>{(shop.name || 'E').charAt(0).toUpperCase()}</span>}</span>
           <div className="sp-head-text">
             <span className={`sp-type${isArtisan ? ' is-artisan' : ''}`}>
               {isArtisan ? <Wrench size={13} aria-hidden="true" /> : <Store size={13} aria-hidden="true" />}
@@ -315,7 +316,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
                           onNavigate(listingPath(l.id));
                         }}
                       >
-                        <span className="sp-card-img">{img ? <img src={img} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}</span>
+                        <span className="sp-card-img">{img ? <img src={sized(img, PHOTO.card)} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}</span>
                         <span className="sp-card-body">
                           <strong>{l.name || l.title}</strong>
                           <span className="sp-card-price">{price > 0 ? naira(price) : 'Price on request'}</span>

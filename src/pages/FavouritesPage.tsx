@@ -6,6 +6,7 @@ import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { ApEmpty, ApHead, ApSkeleton } from '../components/AccountShell';
 import { naira } from '../utils/time';
 
+import { sized, PHOTO } from '../utils/media';
 interface FavouritesPageProps {
   favorites: Favorite[];
   onRemoveFavorite: (itemId: string) => void;
@@ -85,7 +86,7 @@ export const FavouritesPage: React.FC<FavouritesPageProps> = ({ favorites, onRem
             return (
               <article key={fav.id || fav.item_id} className="ap-card ap-fav">
                 <button type="button" className="ap-fav-media" onClick={() => onSelectItem(modalItem)} aria-label={`Open ${title}`}>
-                  {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : typeIcon(fav.item_type)}
+                  {imageUrl ? <img src={sized(imageUrl, PHOTO.thumb)} alt="" loading="lazy" /> : typeIcon(fav.item_type)}
                 </button>
                 {availability && (
                   <span className="ap-fav-badge">
