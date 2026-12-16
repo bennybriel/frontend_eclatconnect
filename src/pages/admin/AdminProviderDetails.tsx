@@ -7,6 +7,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   HelpCircle,
   Mail,
@@ -43,6 +44,8 @@ interface Props {
   onReject: () => void;
   onReactivate: () => void;
   onMakeVisible: () => void;
+  /** Hide an approved shop from the public (it stays approved) */
+  onHide: () => void;
   onCac: () => void;
 }
 
@@ -57,7 +60,7 @@ const Row: React.FC<{ icon: React.ComponentType<any>; label: string; children: R
 
 const Missing: React.FC<{ text?: string }> = ({ text = 'Not given' }) => <span className="adm-pd-none">{text}</span>;
 
-export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClose, onApprove, onMoreInfo, onAskFix, onReject, onReactivate, onMakeVisible, onCac }) => {
+export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClose, onApprove, onMoreInfo, onAskFix, onReject, onReactivate, onMakeVisible, onHide, onCac }) => {
   const [bigPhoto, setBigPhoto] = useState<string | null>(null);
   const x = p as Provider & Record<string, any>;
   const isArtisan = p.type === 'PROFESSIONAL';
@@ -281,6 +284,11 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
           {hidden && (
             <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={onMakeVisible}>
               <Eye size={16} aria-hidden="true" /> Make visible
+            </button>
+          )}
+          {p.status === 'APPROVED' && !hidden && (
+            <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={onHide}>
+              <EyeOff size={16} aria-hidden="true" /> Hide from the public
             </button>
           )}
           {suspended && (

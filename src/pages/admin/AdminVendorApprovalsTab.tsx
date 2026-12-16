@@ -1,12 +1,12 @@
 import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, AlertTriangle, BadgeCheck, Eye, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, EyeOff, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
 import { AdminPhotoDialog } from './AdminPhotoDialog';
 import { AdminCopiesDialog } from './AdminCopiesDialog';
-import { communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
+import { communityKind, communityName, communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
@@ -48,6 +48,8 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [photoFor, setPhotoFor] = useState<Provider | null>(null);
   const [copiesFor, setCopiesFor] = useState<Provider | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
+  // Hide an approved shop from the public (for example an admin's own shop): it stays approved, nothing is deleted
+  const [hideFor, setHideFor] = useState<Provider | null>(null);
 
   // A suspended (missed the 14-day deadline) account back to Draft. Free for now; the note goes to the audit log
   const handleReactivate = async (provider: Provider, paymentReference: string) => {
@@ -87,12 +89,12 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         // New vendors join the vendor community: the invite goes out on WhatsApp as they are approved
         let invite = '';
         const approved = allRows.find(p => p.id === providerId);
-        if (approved && communityReady() && vendorPhone(approved)) {
+        if (approved && communityReady(communityKind(approved)) && vendorPhone(approved)) {
           try {
             const already = await invitedPhones();
             if (!already.has(vendorPhone(approved))) {
               await sendCommunityInvite(approved);
-              invite = ' The vendor community invite was sent on WhatsApp.';
+              invite = ` The ${communityName(communityKind(approved))} invite was sent on WhatsApp.`;
             }
           } catch {
             invite = ' The community invite could not be sent: send it from Vendor community.';
@@ -125,6 +127,25 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
       onRefresh();
     } catch (err: any) {
       onToast(err?.message || 'Could not make this shop visible.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Hide an approved shop from customers. It stays approved; Make visible brings it back.
+  const handleHide = async (provider: Provider) => {
+    setBusyId(provider.id);
+    try {
+      await request(`/admin/providers/${provider.id}/active`, 'PATCH', { active: false });
+      onToast(`${provider.name} is hidden from the public. Make visible brings it back.`, 'success');
+      onRefresh();
+    } catch (err: any) {
+      onToast(
+        err?.status === 404 || err?.status === 405 || err?.status === 403
+          ? 'The server does not let admins hide a shop yet.'
+          : err?.message || 'Could not hide this shop.',
+        'error'
+      );
     } finally {
       setBusyId(null);
     }
@@ -264,6 +285,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             onReject={then(() => setDialog({ provider: dp, kind: 'REJECTED' }))}
             onReactivate={then(() => setDialog({ provider: dp, kind: 'REACTIVATE' }))}
             onMakeVisible={() => handleMakeVisible(dp)}
+            onHide={then(() => setHideFor(dp))}
             onCac={() => handleCac(dp)}
           />
         );
@@ -479,6 +501,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <Eye size={16} aria-hidden="true" /> Make visible
                     </button>
                   )}
+                  {p.status === 'APPROVED' && !hidden && (
+                    <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={() => setHideFor(p)}>
+                      <EyeOff size={16} aria-hidden="true" /> Hide from the public
+                    </button>
+                  )}
                   {suspendedIncomplete && (
                     <button type="button" className="vd-btn vd-btn-royal" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'REACTIVATE' })}>
                       <PlayCircle size={16} aria-hidden="true" /> Reactivate
@@ -564,6 +591,20 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           onClose={() => setCopiesFor(null)}
         />
       )}
+      {hideFor && (
+        <ConfirmDialog
+          title={`Hide ${hideFor.name} from the public?`}
+          text={`Customers stop seeing this ${hideFor.type === 'PROFESSIONAL' ? 'artisan' : 'shop'} on ECLAT CONNECT: in search, the shop lists and its page. Nothing is deleted, and the account and its admin rights stay as they are. Make visible brings it back at any time.`}
+          confirmLabel="Hide from the public"
+          tone="royal"
+          onConfirm={async () => {
+            const p = hideFor;
+            setHideFor(null);
+            await handleHide(p);
+          }}
+          onCancel={() => setHideFor(null)}
+        />
+      )}
       {photoFor && <AdminPhotoDialog provider={photoFor} onDone={onRefresh} onClose={() => setPhotoFor(null)} onToast={onToast} />}
       {confirmAction && (() => {
         // Approving a profile that still fails the check puts an incomplete shop in front of customers
@@ -584,7 +625,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           }
           text={
             confirmAction.kind === 'APPROVE'
-              ? `They go live on ECLAT CONNECT and get an approval email${communityReady() ? ", plus the vendor community invite on WhatsApp" : ""}.${warn}`
+              ? `They go live on ECLAT CONNECT and get an approval email${communityReady(communityKind(confirmAction.provider)) && vendorPhone(confirmAction.provider) ? `, plus the ${communityName(communityKind(confirmAction.provider))} invite on WhatsApp` : ''}.${warn}`
               : confirmAction.kind === 'VERIFY_ON'
               ? 'Only grant the Verified badge after completing identity/business checks. Customers see this trust mark on their profile and listings.'
               : 'Their Verified trust mark will be hidden across the marketplace until granted again.'

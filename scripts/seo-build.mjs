@@ -249,7 +249,7 @@ for (const l of listings) {
         ]),
       ],
       noscript: `<h1>${esc(l.name)}</h1><p>${esc(`${price > 0 ? `${naira(price)}. ` : ''}${description}`)}</p>${
-        seller && safeId(l.provider_id) ? `<p>Sold by <a href="/shop/${esc(l.provider_id)}">${esc(seller)}</a></p>` : ''
+        seller && safeId(l.provider_id) ? `<p>Posted by <a href="/shop/${esc(l.provider_id)}">${esc(seller)}</a></p>` : ''
       }${nav}`,
     }),
   );
