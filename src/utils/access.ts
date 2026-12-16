@@ -15,7 +15,9 @@ export type Access =
   /** Show the "Become a provider" page in place of the page */
   | { kind: 'become-provider' }
   /** Go somewhere else, with an optional notice */
-  | { kind: 'redirect'; to: string; notice?: string };
+  | { kind: 'redirect'; to: string; notice?: string }
+  /** Not decided yet (for example an admin's shops are still loading): show nothing for a moment */
+  | { kind: 'wait' };
 
 export function roleOf(user: User | null | undefined): Role {
   if (!user) return 'VISITOR';
@@ -54,7 +56,11 @@ const NEEDS_ACCOUNT: Record<string, { title: string; text: string }> = {
 
 const POST_PAGES = ['Post What I Need', 'Post Pre-owned Request', 'Post Product Request', 'Post Service Request', 'Sell Pre-owned Item'];
 
-export function accessFor(page: string, role: Role): Access {
+/**
+ * @param ownShop for admins only: do they own a shop (one that is not rejected)?
+ *   null while their shops are still loading. Admins with a shop can switch to their vendor page.
+ */
+export function accessFor(page: string, role: Role, ownShop?: boolean | null): Access {
   // Signing up as a provider: one page that explains the options, never a dead end
   if (page === 'Provider Application') {
     if (role === 'VISITOR' || role === 'CUSTOMER') return { kind: 'become-provider' };
@@ -70,7 +76,12 @@ export function accessFor(page: string, role: Role): Access {
 
   if (page === 'Vendor Workspace' || page === 'Vendor Dashboard' || page === 'New Listing') {
     if (role === 'CUSTOMER') return { kind: 'become-provider' };
-    if (role === 'ADMIN') return { kind: 'redirect', to: 'Admin', notice: 'The dashboard is for vendors and artisans. Review providers from the console.' };
+    if (role === 'ADMIN') {
+      // An admin who also runs a shop switches between the console and their vendor page
+      if (ownShop === null) return { kind: 'wait' };
+      if (ownShop) return { kind: 'ok' };
+      return { kind: 'redirect', to: 'Admin', notice: 'The dashboard is for vendors and artisans. Review providers from the console.' };
+    }
   }
 
   // Admins moderate; they do not post requests or items

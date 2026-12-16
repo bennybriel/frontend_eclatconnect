@@ -153,6 +153,12 @@
   white-space: nowrap;
 }
 
+/* A shop owned by an admin account */
+.adm-type-admin {
+  background: var(--brand-charcoal, #1e1d1b);
+  color: var(--brand-lime, #baf80f);
+}
+
 /* Approval queue on the overview */
 .adm-queue-list,
 .adm-acts,

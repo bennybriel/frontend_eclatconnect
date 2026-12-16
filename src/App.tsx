@@ -587,13 +587,16 @@ export const App: React.FC = () => {
   if (authEntryRef.current.page !== page) {
     authEntryRef.current = { page, state: user ? 'in' : authResolving ? 'loading' : 'out' };
   }
+  // Admins who also run a shop may open their vendor page (null while their shops load)
+  const adminOwnShop: boolean | null | undefined =
+    role !== 'ADMIN' ? undefined : !myProvidersLoaded ? null : myProviders.some(p => !['REJECTED', 'DELETED'].includes(String(p.status)));
   const access: Access = authResolving
     ? { kind: 'ok' }
     : page === 'Auth'
       ? user && authEntryRef.current.state !== 'out'
         ? { kind: 'redirect', to: homeFor(role) }
         : { kind: 'ok' }
-      : accessFor(page, role);
+      : accessFor(page, role, adminOwnShop);
   useEffect(() => {
     if (access.kind !== 'redirect') return;
     if (access.notice) showToast(access.notice, 'info');

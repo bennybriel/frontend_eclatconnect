@@ -288,7 +288,6 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { label: 'Buy pre-owned item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
     { label: 'Sell pre-owned item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
     { label: 'Messages', icon: <MessageSquareQuote size={22} />, run: () => onNavigate('Messages') },
-    { label: isArtisan ? 'Enquiries & bookings' : 'View enquiries', icon: <Bell size={22} />, run: () => onTab('enquiries'), soon: true },
   ];
 
   const orderedActions = [...ACTIONS].sort((a, b) => Number(Boolean(a.locked || a.soon)) - Number(Boolean(b.locked || b.soon)));

@@ -20,6 +20,8 @@ interface AdminVendorApprovalsTabProps {
   typeFilter?: 'ALL' | 'BUSINESS' | 'PROFESSIONAL';
   onTypeFilter?: (t: 'ALL' | 'BUSINESS' | 'PROFESSIONAL') => void;
   focusId?: string | null;
+  /** Accounts with an admin role: their shops get an "Admin" label */
+  adminIds?: Set<string>;
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
@@ -33,6 +35,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   typeFilter = 'ALL',
   onTypeFilter,
   focusId,
+  adminIds,
   onRefresh,
   onToast,
 }) => {
@@ -393,6 +396,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     <div className="adm-app-tags">
                       <StatusPill status={p.status} />
                       <span className="adm-type">{typeLabel(p.type)}</span>
+                      {adminIds?.has(String((p as any).owner_id)) && (
+                        <span className="adm-type adm-type-admin" title="This shop belongs to an admin account">
+                          Admin
+                        </span>
+                      )}
                       {(copiesOf.get(p.id)?.length || 0) > 0 && (
                         <button
                           type="button"
