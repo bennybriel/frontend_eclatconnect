@@ -376,7 +376,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               <div className="ld-seller">
                 <span className="ld-seller-avatar" aria-hidden="true">{sellerName.trim().charAt(0).toUpperCase()}</span>
                 <div className="ld-seller-text">
-                  <span className="ld-seller-label">Sold by</span>
+                  <span className="ld-seller-label">Posted by</span>
                   <span className="ld-seller-name">
                     {sellerName}
                     {verified && <BadgeCheck size={16} className="ld-seller-tick" aria-label="Verified" />}

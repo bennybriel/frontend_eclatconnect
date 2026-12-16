@@ -307,7 +307,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
             <a className="lp-seller" href={shopPath(item.provider_id)} onClick={e => go(e, shopPath(item.provider_id))}>
               <span className="sp-avatar is-small">{sellerPhoto ? <img src={sellerPhoto} alt="" /> : <span>{(sellerName || 'E').charAt(0).toUpperCase()}</span>}</span>
               <span className="lp-seller-text">
-                <small>Sold by</small>
+                <small>Posted by</small>
                 <strong>
                   {sellerName || 'View the seller'}
                   {(shop?.verified || item.provider_verified) && <BadgeCheck size={16} className="sp-verified-icon" aria-label="Verified" />}

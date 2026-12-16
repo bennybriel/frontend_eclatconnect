@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Link2, Send, Users, XCircle } from 'lucide
 import { Provider } from '../../types';
 import { ConfirmDialog } from './adminShared';
 import { collapseCopies } from '../../utils/primaryProvider';
-import { VENDOR_COMMUNITY_URL, communityMessage, communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
+import { CommunityKind, communityKind, communityMessage, communityName, communityReady, communityUrl, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
 import './followUps.css';
 
 /* Vendor community: invite every approved vendor and artisan to the WhatsApp community.
@@ -46,8 +46,12 @@ export const AdminCommunityTab: React.FC<{
     return out.sort((a, b) => Number(a.invited) - Number(b.invited) || a.p.name.localeCompare(b.p.name));
   }, [shops, invited]);
 
-  const toSend = rows.filter(r => r.phone && !r.invited);
+  const toSend = rows.filter(r => r.phone && !r.invited && communityReady(communityKind(r.p)));
   const noPhone = rows.filter(r => !r.phone);
+  // One example message of each kind, for the confirm box
+  const samples = (['BUSINESS', 'PROFESSIONAL'] as CommunityKind[])
+    .map(k => toSend.find(r => communityKind(r.p) === k))
+    .filter(Boolean) as Row[];
   const ready = communityReady();
 
   const sendAll = async () => {
@@ -94,19 +98,25 @@ export const AdminCommunityTab: React.FC<{
           <div>
             <h2>The vendor community on WhatsApp</h2>
             <p>
-              Every approved vendor and artisan gets the invite on WhatsApp. New vendors get it automatically the moment you approve them, and every vendor sees a
-              Join button on their dashboard.
+              There are two communities: businesses join the Business Vendors community, and artisans join the Skilled Professionals community. Each
+              approved shop gets the right invite on WhatsApp. New ones get it automatically the moment you approve them, and each sees a Join button on
+              their dashboard.
             </p>
           </div>
         </div>
-        {ready ? (
-          <p className="fu-note">
-            <Link2 size={15} aria-hidden="true" /> Community link: <a href={VENDOR_COMMUNITY_URL} target="_blank" rel="noopener noreferrer">{VENDOR_COMMUNITY_URL}</a>
-          </p>
-        ) : (
-          <p className="fu-note">
-            <AlertTriangle size={15} aria-hidden="true" /> The community link is not set yet, so nothing can be sent. Ask the developer to add it.
-          </p>
+        {(['BUSINESS', 'PROFESSIONAL'] as CommunityKind[]).map(k =>
+          communityReady(k) ? (
+            <p className="fu-note" key={k}>
+              <Link2 size={15} aria-hidden="true" /> {communityName(k)}:{' '}
+              <a href={communityUrl(k)} target="_blank" rel="noopener noreferrer">
+                {communityUrl(k)}
+              </a>
+            </p>
+          ) : (
+            <p className="fu-note" key={k}>
+              <AlertTriangle size={15} aria-hidden="true" /> The {communityName(k)} link is not set yet, so nothing can be sent to them.
+            </p>
+          )
         )}
       </section>
 
@@ -155,14 +165,18 @@ export const AdminCommunityTab: React.FC<{
             <li key={r.p.id} className="fu-item">
               <div>
                 <b>{r.p.name}</b>
-                <span className="fu-small">{(r.p as any).owner_name || ''}{r.phone ? ` · ${r.phone}` : ' · no WhatsApp number'}</span>
+                <span className="fu-small">
+                  {communityKind(r.p) === 'PROFESSIONAL' ? 'Artisan' : 'Business'}
+                  {(r.p as any).owner_name ? ` · ${(r.p as any).owner_name}` : ''}
+                  {r.phone ? ` · ${r.phone}` : ' · no WhatsApp number'}
+                </span>
               </div>
               {r.invited ? (
                 <span className="fu-done">
                   <CheckCircle2 size={15} aria-hidden="true" /> Invited
                 </span>
               ) : r.phone ? (
-                <button type="button" className="vd-btn vd-btn-outline" disabled={!ready || !!sending} onClick={() => sendOne(r)}>
+                <button type="button" className="vd-btn vd-btn-outline" disabled={!communityReady(communityKind(r.p)) || !!sending} onClick={() => sendOne(r)}>
                   Send invite
                 </button>
               ) : (
@@ -176,7 +190,9 @@ export const AdminCommunityTab: React.FC<{
       {confirm && toSend[0] && (
         <ConfirmDialog
           title={`Send the community invite to ${toSend.length} vendor${toSend.length === 1 ? '' : 's'}?`}
-          text={`Each one gets this on WhatsApp, with their own name:\n\n${communityMessage(toSend[0].p)}`}
+          text={`Each one gets the message for their kind of shop on WhatsApp, with their own name.\n\n${samples
+            .map(r => `${communityKind(r.p) === 'PROFESSIONAL' ? 'ARTISANS' : 'BUSINESSES'} get:\n\n${communityMessage(r.p)}`)
+            .join('\n\n----------\n\n')}`}
           confirmLabel="Send the invites"
           onConfirm={sendAll}
           onCancel={() => setConfirm(false)}
