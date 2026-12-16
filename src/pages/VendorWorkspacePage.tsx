@@ -113,7 +113,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   onRespondToRequest,
   onToast,
 }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   // In-app messages, once the backend has them
   const { available: chatAvailable, unread: chatUnread } = useChat();
   const chatLive = chatAvailable !== undefined; // always offered: chat is how customers reach providers
@@ -220,6 +220,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
             title: 'Your shop is hidden for now',
             badge: 'Inactive',
             text: 'Your shop is approved, but it was hidden because it was not used for 30 days. It shows to customers again as soon as you are active.',
+          }
+        : primaryProvider?.inactive_reason === 'ADMIN'
+        ? {
+            title: 'Hidden by the ECLAT CONNECT team',
+            badge: 'Hidden',
+            text: 'Your shop is approved, but our team has hidden it from customers for now. Contact support@eclatconnect.com if you think this is a mistake.',
           }
         : {
             title: 'Approved, not visible yet',
@@ -855,20 +861,19 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <p className="vd-side-label">Customers</p>
         <nav aria-label="Customers">
           <NavBtn tab="leads" icon={<Megaphone size={19} />} label="Customer requests" count={matchingLeadCount} />
-          <NavBtn tab="enquiries" icon={<Inbox size={19} />} label={isArtisan ? 'Bookings' : 'Enquiries'} soon />
           {chatLive ? (
             <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="Messages" count={chatUnread} />
           ) : (
             <NavBtn tab="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
           )}
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
-          <NavBtn tab="insights" icon={<BarChart3 size={19} />} label="Insights" soon />
           <NavBtn tab="rewards" icon={<Gift size={19} />} label="Sponsor a reward" />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
         </nav>
 
         <div className="vd-side-foot">
           <nav aria-label="More">
+            {isAdmin && <NavBtn page="Admin" icon={<ShieldCheck size={19} />} label="Admin console" />}
             <NavBtn page="Home" icon={<Globe size={19} />} label="Back to marketplace" />
             <NavBtn tab="help" icon={<LifeBuoy size={19} />} label="Help & support" />
             <NavBtn page="Account" icon={<Settings size={19} />} label="Account settings" />

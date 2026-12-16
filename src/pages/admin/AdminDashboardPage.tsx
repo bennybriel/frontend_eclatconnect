@@ -42,7 +42,7 @@ import { Provider, User, Role, Permission, ActivityLog, WhatsAppLog, Category, L
 import { useAuth } from '../../context/AuthContext';
 import { EclatLogo } from '../../components/EclatLogo';
 import { collapseCopies } from '../../utils/primaryProvider';
-import { roleLabel, roleNamesOf } from '../../utils/userRoles';
+import { isAdminRoleName, roleLabel, roleNamesOf } from '../../utils/userRoles';
 import { AdminVendorApprovalsTab } from './AdminVendorApprovalsTab';
 import { AdminUserRolesTab } from './AdminUserRolesTab';
 import { AdminRolesPermissionsTab } from './AdminRolesPermissionsTab';
@@ -217,6 +217,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onToast,
 }) => {
   const { user, logout } = useAuth();
+  // This admin's own shop, if they run one: a one-tap switch to their vendor page
+  // Accounts with an admin role, so their shops can be labelled (and hidden from the public if wanted)
+  const adminIds = useMemo(() => new Set(allUsers.filter(u => roleNamesOf(u).some(isAdminRoleName)).map(u => u.id)), [allUsers]);
+  const ownShop = useMemo(
+    () => providers.find(p => (p as any).owner_id === user?.id && !['REJECTED', 'DELETED'].includes(String(p.status))) || null,
+    [providers, user?.id]
+  );
   const { unread: chatUnread } = useChat();
   const [tab, setTab] = useState<AdminTab>(() => readUrlTab().tab);
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'BUSINESS' | 'PROFESSIONAL'>(() => readUrlTab().type);
@@ -416,6 +423,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
         <div className="vd-side-foot">
           <nav aria-label="More">
+            {ownShop && <NavBtn page="Vendor Workspace" icon={<Store size={19} />} label={ownShop.type === 'PROFESSIONAL' ? 'My artisan page' : 'My shop'} />}
             <NavBtn page="Home" icon={<Globe size={19} />} label="Back to marketplace" />
             <NavBtn page="Account" icon={<UserCog size={19} />} label="My account" />
             <button
@@ -548,6 +556,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       typeFilter={typeFilter}
                       onTypeFilter={changeTypeFilter}
                       focusId={focusId}
+                      adminIds={adminIds}
                       onRefresh={onRefresh}
                       onToast={onToast}
                     />
@@ -581,7 +590,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     />
                   )}
                   {tab === 'messages' && <AdminChatReportsTab onToast={onToast} />}
-              {tab === 'community' && <AdminCommunityTab shops={shops} onToast={onToast} />}
+              {tab === 'community' && <AdminCommunityTab shops={shops} adminIds={adminIds} onToast={onToast} />}
               {tab === 'followups' && (
                 <AdminFollowUpTab
                   shops={shops}

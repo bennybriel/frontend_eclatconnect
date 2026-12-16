@@ -818,7 +818,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                                 </div>
                               ) : null;
                             })()}
-                            {m.kind === 'OFFER' && <p className="ch-offer-note">Offer (coming soon to the app)</p>}
+                            {m.kind === 'OFFER' && (
+                              <p className="ch-offer-note">
+                                {conv.about.type === 'QUOTE' ? 'Quote' : 'Offer'}
+                                {naira(m.price ?? (m as any).amount ?? (conv.about.type === 'QUOTE' ? conv.about.price : null)) &&
+                                  `: ${naira(m.price ?? (m as any).amount ?? conv.about.price)}`}
+                              </p>
+                            )}
                             {m.body && <MessageBody body={m.body} mine={mine} onToast={onToast} />}
                             <span className="ch-meta">
                               {time(m.created_at)}

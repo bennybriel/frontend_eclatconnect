@@ -51,6 +51,8 @@ export interface ChatMessage {
   status?: MessageStatus;
   /** Echo of the id the sender gave, so this device can match its pending copy */
   client_id?: string | null;
+  /** OFFER messages: the price offered, when the server sends it */
+  price?: number | null;
   /** CALL messages: how the call went */
   call?: { status: 'COMPLETED' | 'MISSED' | 'DECLINED' | 'CANCELLED' | 'FAILED'; duration_seconds?: number; caller_id?: string } | null;
 }

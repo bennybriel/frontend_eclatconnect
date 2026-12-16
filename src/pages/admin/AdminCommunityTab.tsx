@@ -16,8 +16,10 @@ const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export const AdminCommunityTab: React.FC<{
   shops: Provider[];
+  /** Admin accounts: their own shops are not invited */
+  adminIds?: Set<string>;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
-}> = ({ shops, onToast }) => {
+}> = ({ shops, adminIds, onToast }) => {
   const [invited, setInvited] = useState<Set<string> | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [sending, setSending] = useState<{ done: number; total: number } | null>(null);
@@ -33,7 +35,10 @@ export const AdminCommunityTab: React.FC<{
 
   // One row per owner: approved shops only, spare copies of a shop left out
   const rows: Row[] = useMemo(() => {
-    const approved = collapseCopies(shops.filter(s => s.status === 'APPROVED')).map(g => g.provider);
+    // Approved shops only; not the ones an admin hid, and not admins' own shops
+    const approved = collapseCopies(
+      shops.filter(s => s.status === 'APPROVED' && (s as any).inactive_reason !== 'ADMIN' && !adminIds?.has(String((s as any).owner_id)))
+    ).map(g => g.provider);
     const seen = new Set<string>();
     const out: Row[] = [];
     for (const p of approved) {
@@ -44,7 +49,7 @@ export const AdminCommunityTab: React.FC<{
       out.push({ p, phone, invited: !!phone && !!invited?.has(phone) });
     }
     return out.sort((a, b) => Number(a.invited) - Number(b.invited) || a.p.name.localeCompare(b.p.name));
-  }, [shops, invited]);
+  }, [shops, invited, adminIds]);
 
   const toSend = rows.filter(r => r.phone && !r.invited && communityReady(communityKind(r.p)));
   const noPhone = rows.filter(r => !r.phone);
