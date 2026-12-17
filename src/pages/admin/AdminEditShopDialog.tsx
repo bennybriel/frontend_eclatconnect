@@ -3,6 +3,7 @@ import { Check, Sparkles, Store, Wrench, X } from 'lucide-react';
 import { request } from '../../api/client';
 import { Category, Provider } from '../../types';
 import { isArtisanType, placeholderName, suggestCategory } from './shopCategory';
+import { roleNamesOf } from '../../utils/userRoles';
 
 /* Tidy a shop for its owner: put it in the right category, switch it between business vendor and
    artisan, or replace a placeholder name. For owners who picked the wrong option at sign-up.
@@ -62,7 +63,12 @@ export const AdminEditShopDialog: React.FC<Props> = ({ provider: p, ownerIsAdmin
       let roleNote = '';
       if (changes.type && !ownerIsAdmin && (p as any).owner_id) {
         try {
-          await request(`/admin/users/${(p as any).owner_id}/roles`, 'PATCH', { roles: [kind === 'PROFESSIONAL' ? 'ARTISAN' : 'VENDOR'] });
+          // Swap only VENDOR and ARTISAN; any other role they hold (ambassador, for example) stays
+          const owner: any = await request(`/admin/users/${(p as any).owner_id}`).catch(() => null);
+          const now = owner ? roleNamesOf(owner) : [];
+          const want = kind === 'PROFESSIONAL' ? 'ARTISAN' : 'VENDOR';
+          const roles = [want, ...now.filter(r => r !== 'VENDOR' && r !== 'ARTISAN' && r !== 'CUSTOMER' && r !== want)];
+          await request(`/admin/users/${(p as any).owner_id}/roles`, 'PATCH', { roles });
         } catch {
           roleNote = ' Their account role did not change: change it under Who can do what.';
         }
