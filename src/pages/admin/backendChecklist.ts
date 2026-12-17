@@ -89,4 +89,16 @@ export const CHECKLIST: CheckGroup[] = [
       { id: 'amb-board', title: 'Ambassador leaderboard', doc: 'AMBASSADOR-BACKEND.md §4', probe: '/admin/ambassadors/leaderboard?period=week' },
     ],
   },
+  {
+    title: 'Parts 8 and 9 (17 December)',
+    priority: 'Normal',
+    items: [
+      { id: 'p9-hide-person', title: 'Hide a person from the public (public_hidden)', doc: 'BACKEND-NOTE-PARTS-8-9.md §2', probe: '/admin/users', field: 'public_hidden' },
+      { id: 'p9-fulfilled', title: 'Finished requests keep fulfilled_at', doc: 'BACKEND-NOTE-PARTS-8-9.md §9', how: 'Mark a test request as found. It must show under Done through ECLAT CONNECT on the Requests page, with its date.' },
+      { id: 'p9-email-edit', title: 'Admins can change an email (subject and content)', doc: 'BACKEND-NOTE-PARTS-8-9.md §10', probe: '/admin/email-templates/AUTH_VERIFY_EMAIL', field: 'html' },
+      { id: 'p9-insights', title: 'Vendor insights: views and taps per shop', doc: 'BACKEND-NOTE-PARTS-8-9.md §4', how: 'Open a shop as a visitor and tap Chat. In that shop\'s dashboard, Insights must count the view and the tap.' },
+      { id: 'p9-ask-again', title: '"Ask again" sends the message every time', doc: 'BACKEND-NOTE-PARTS-8-9.md §8', how: 'Ask a test vendor for more information twice, 2 hours apart. Both messages must arrive.' },
+      { id: 'p9-deal', title: 'Chats carry the deal state for Connect Points', doc: 'BACKEND-NOTE-PARTS-8-9.md §4', probe: '/conversations?limit=1', field: 'deal' },
+    ],
+  },
 ];

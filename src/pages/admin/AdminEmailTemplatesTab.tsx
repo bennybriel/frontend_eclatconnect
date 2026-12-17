@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, CheckCircle2, KeyRound, Mail, MailCheck, Monitor, RefreshCw, Send, Smartphone, Store, TriangleAlert, UserCheck } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, KeyRound, Mail, MailCheck, Monitor, PencilLine, RefreshCw, RotateCcw, Send, Smartphone, Store, TriangleAlert, UserCheck } from 'lucide-react';
 import { request } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -7,7 +7,9 @@ import { useAuth } from '../../context/AuthContext';
    and send a real test to yourself, to check that emails go out.
      GET  /admin/email-templates
      GET  /admin/email-templates/{eventKey}/preview
-     POST /admin/email-templates/{eventKey}/send-test  { to_email, to_name } */
+     POST /admin/email-templates/{eventKey}/send-test  { to_email, to_name }
+   And change one: GET /admin/email-templates/{eventKey} -> { subject, html, customized },
+   PUT the same with { subject, html }, DELETE to go back to the built-in email. */
 
 interface Template {
   key: string;
@@ -59,10 +61,18 @@ export const AdminEmailTemplatesTab: React.FC<{ onToast: (msg: string, type?: 'i
   const [toName, setToName] = useState(user?.name?.split(' ')[0] || '');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ key: string; to: string; at: string } | null>(null);
+  // Editing: the saved version, the draft, and whether this email was changed from the built-in one
+  const [edit, setEdit] = useState<{ key: string; subject: string; html: string; customized: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ subject: string; html: string } | null>(null);
+  const [editStep, setEditStep] = useState<'idle' | 'loading' | 'confirm' | 'saving' | 'confirm-reset'>('idle');
+  const [canEdit, setCanEdit] = useState(true);
 
   const open = useCallback(
     async (key: string) => {
       setSelected(key);
+      setEdit(null);
+      setDraft(null);
+      setEditStep('idle');
       setPreview(null);
       setPreviewing(true);
       try {
@@ -122,8 +132,59 @@ export const AdminEmailTemplatesTab: React.FC<{ onToast: (msg: string, type?: 'i
     }
   };
 
+  const startEdit = async () => {
+    if (!selected) return;
+    setEditStep('loading');
+    try {
+      const r: any = await request(`/admin/email-templates/${encodeURIComponent(selected)}`);
+      const saved = { key: selected, subject: String(r?.subject || ''), html: String(r?.html || ''), customized: Boolean(r?.customized) };
+      setEdit(saved);
+      setDraft({ subject: saved.subject, html: saved.html });
+      setEditStep('idle');
+    } catch (err: any) {
+      setEditStep('idle');
+      if (err?.status === 404 || err?.status === 405) {
+        setCanEdit(false);
+        onToast('Changing emails is not available on the server yet.', 'error');
+      } else onToast(err?.message || 'Could not open this email for editing.', 'error');
+    }
+  };
+  const changed = Boolean(edit && draft && (draft.subject !== edit.subject || draft.html !== edit.html));
+  const saveEdit = async () => {
+    if (!edit || !draft) return;
+    if (!draft.subject.trim() || !draft.html.trim()) {
+      onToast('An email needs a subject and some content.', 'error');
+      return;
+    }
+    if (editStep !== 'confirm') return setEditStep('confirm');
+    setEditStep('saving');
+    try {
+      await request(`/admin/email-templates/${encodeURIComponent(edit.key)}`, 'PUT', { subject: draft.subject.trim(), html: draft.html });
+      onToast('Email saved. From now on, everyone gets this version.', 'success');
+      await open(edit.key);
+    } catch (err: any) {
+      setEditStep('idle');
+      onToast(err?.message || 'The email could not be saved.', 'error');
+    }
+  };
+  const resetEdit = async () => {
+    if (!edit) return;
+    if (editStep !== 'confirm-reset') return setEditStep('confirm-reset');
+    setEditStep('saving');
+    try {
+      await request(`/admin/email-templates/${encodeURIComponent(edit.key)}`, 'DELETE');
+      onToast('Back to the original email.', 'success');
+      await open(edit.key);
+    } catch (err: any) {
+      setEditStep('idle');
+      onToast(err?.message || 'The email could not be reset.', 'error');
+    }
+  };
+
   const current = templates?.find(t => t.key === selected);
-  const subject = preview?.subject || current?.subject;
+  const subject = (draft && draft.subject) || preview?.subject || current?.subject;
+  // While editing, the preview shows the draft (placeholders such as {{name}} stay as they are)
+  const shownHtml = draft ? draft.html : preview?.html;
 
   return (
     <div className="adm-stack">
@@ -202,6 +263,53 @@ export const AdminEmailTemplatesTab: React.FC<{ onToast: (msg: string, type?: 'i
               )}
             </form>
 
+            {draft && edit ? (
+              <div className="adm-email-edit">
+                <p className="adm-note" style={{ margin: 0 }}>
+                  <TriangleAlert size={15} aria-hidden="true" /> Changes go to real people as soon as you save. Keep the words in double curly
+                  brackets, such as {'{{name}}'}: the server fills them in. Send yourself a test after saving.
+                </p>
+                <label>
+                  <span>Subject</span>
+                  <input className="vd-input" value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} maxLength={200} />
+                </label>
+                <label>
+                  <span>Email content (HTML)</span>
+                  <textarea className="vd-input adm-email-code" value={draft.html} onChange={e => setDraft({ ...draft, html: e.target.value })} spellCheck={false} rows={12} />
+                </label>
+                <div className="adm-email-edit-foot">
+                  <button type="button" className={`vd-btn ${editStep === 'confirm' ? 'vd-btn-danger' : 'vd-btn-royal'}`} onClick={saveEdit} disabled={!changed || editStep === 'saving'}>
+                    {editStep === 'saving' ? 'Saving…' : editStep === 'confirm' ? 'Yes, save for everyone' : 'Save changes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="vd-btn vd-btn-outline"
+                    onClick={() => {
+                      setDraft(null);
+                      setEdit(null);
+                      setEditStep('idle');
+                    }}
+                    disabled={editStep === 'saving'}
+                  >
+                    Cancel
+                  </button>
+                  {edit.customized && (
+                    <button type="button" className={`vd-btn ${editStep === 'confirm-reset' ? 'vd-btn-danger' : 'vd-btn-outline'}`} onClick={resetEdit} disabled={editStep === 'saving'}>
+                      <RotateCcw size={15} aria-hidden="true" /> {editStep === 'confirm-reset' ? 'Yes, go back to the original' : 'Back to the original'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              canEdit && (
+                <div className="adm-email-edit-open">
+                  <button type="button" className="vd-btn vd-btn-outline" onClick={startEdit} disabled={!selected || editStep === 'loading'}>
+                    <PencilLine size={15} aria-hidden="true" /> {editStep === 'loading' ? 'Opening…' : 'Edit this email'}
+                  </button>
+                </div>
+              )
+            )}
+
             <div className="adm-email-bar">
               <div className="adm-email-device" role="group" aria-label="Preview size">
                 <button type="button" className={device === 'desktop' ? 'is-on' : ''} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>
@@ -226,8 +334,8 @@ export const AdminEmailTemplatesTab: React.FC<{ onToast: (msg: string, type?: 'i
                 </div>
                 {previewing ? (
                   <p className="adm-email-loading">Loading the preview…</p>
-                ) : preview?.html ? (
-                  <iframe className="adm-email-frame" title={`Preview of ${current?.name}`} sandbox="allow-same-origin" srcDoc={preview.html} />
+                ) : shownHtml ? (
+                  <iframe className="adm-email-frame" title={`Preview of ${current?.name}`} sandbox="" srcDoc={shownHtml} />
                 ) : (
                   <p className="adm-email-loading">No preview came back for this email.</p>
                 )}

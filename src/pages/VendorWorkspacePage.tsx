@@ -52,6 +52,7 @@ import {
 import { RegType, joinRegistration, registrationProblem, splitRegistration } from '../utils/registration';
 import { VendorOverview } from './vendor/VendorOverview';
 import { VendorRewards } from './vendor/VendorRewards';
+import { VendorInsights } from './vendor/VendorInsights';
 import '../styles/vendor.css';
 import { Provider, Listing, ServiceRequest, Category, Location, ListingKind, Review, AvailabilityStatus, NotificationItem } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -885,6 +886,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           {/* Messages are live: always open them (the Messages page explains if the server refuses) */}
           <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="Messages" count={chatUnread} />
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
+          <NavBtn tab="insights" icon={<BarChart3 size={19} />} label="Insights" />
           <NavBtn tab="rewards" icon={<Gift size={19} />} label="Sponsor a reward" />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
         </nav>
@@ -1851,7 +1853,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         {/* ======================================================== */}
         {/* COMING SOON: needs new backend work                      */}
         {/* ======================================================== */}
-        {(activeTab === 'enquiries' || activeTab === 'insights') && (() => {
+        {activeTab === 'enquiries' && (() => {
           const soon = {
             enquiries: {
               icon: <Inbox size={30} />,
@@ -1860,12 +1862,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 ? 'You will get an inbox of customer enquiries and booking requests here, and accept, decline or ask for more details in one tap.'
                 : 'You will get an inbox of customer enquiries about your business and products here, and mark each one Contacted or Resolved.',
             },
-            insights: {
-              icon: <BarChart3 size={30} />,
-              title: 'Insights are coming soon',
-              text: `You will see how many people viewed your profile and ${isArtisan ? 'services' : 'products'}, and how many tapped Chat now or Call, over the last 7, 30 and 90 days.`,
-            },
-          }[activeTab as 'enquiries' | 'insights'];
+          }[activeTab as 'enquiries'];
           return (
             <div className="vd-empty-card vd-soon">
               <span className="vd-empty-icon" aria-hidden="true">{soon.icon}</span>
@@ -1884,6 +1881,16 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         {/* ======================================================== */}
         {/* HELP AND SUPPORT                                         */}
         {/* ======================================================== */}
+        {activeTab === 'insights' && (
+          <VendorInsights
+            providerId={primaryProvider.id}
+            isArtisan={isArtisan}
+            isApproved={isApproved}
+            onOpenPublicPage={openPublicProfile}
+            onAddItem={() => onAdd(isArtisan ? 'SERVICE' : 'PRODUCT')}
+          />
+        )}
+
         {activeTab === 'rewards' && <VendorRewards shopName={primaryProvider.name} isApproved={isApproved} onToast={onToast} />}
 
         {activeTab === 'help' && (

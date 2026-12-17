@@ -5,24 +5,28 @@ This page lists what is left and how to pick it up. Start with the main `README.
 
 ## 1. State of the backend
 
-The frontend uses 35 backend features. On 17 December, 33 were live on the server (checked with
-the admin **Backend checklist** tab, which anyone can rerun). The API description downloaded that
-day is `docs/api/api-docs.json`.
+On the evening of 17 December, Mr. Gabriel (the senior backend developer) finished the Parts 8 and 9 note.
+The API description of that version is `docs/api/api-docs.json` (219 operations). New that day:
 
-The open requests to the backend developer are in **`BACKEND-NOTE-PARTS-8-9.md`** (Word copy:
-`ECLAT-CONNECT-Backend-Note-Parts-8-and-9.docx`), sections 1 to 10. Earlier parts (4 to 7) are done.
+| Endpoint | What the app does with it |
+| --- | --- |
+| `GET /me/providers/{id}/insights?days=7\|30\|90` | Vendor dashboard > **Insights** (`src/pages/vendor/VendorInsights.tsx`) |
+| `POST /public/providers/{id}/tap { type: CHAT\|CALL }` | Sent by every Chat now and Call button (`src/utils/insights.ts`) |
+| `GET /public/providers/{id}` counts a shop view | Asked once per visit when a shop is opened, also in the pop-up (`countView`) |
+| `PATCH /admin/users/{id}/public { hidden }` | Admin > People > a person > **Hide from the public**; read back before trusting it |
+| `GET / PUT / DELETE /admin/email-templates/{key}` | Admin > Emails > **Edit this email** and **Back to the original** |
 
-## 2. Waiting on the backend, then a frontend step
+The emails already use the new layout (`docs/email-design/eclat-email-layout.html`).
+The admin **Backend checklist** tab tests every item against the live server; rerun it after each backend release.
 
-| What | Backend part | Frontend part once the backend is ready |
-| --- | --- | --- |
-| **Vendor insights**: views and taps per shop | Not built (`/me/insights` answers 404). Note Parts 8-9, section 4 | Build the Insights screen in the vendor dashboard. A "coming soon" placeholder is in `VendorWorkspacePage.tsx` (tab `insights`); add it to the menu. About half a day. |
-| **Deal state on chats** (confirms a deal so it can earn Connect Points) | Chats do not return `deal` yet | Nothing: the deal bar switches on by itself when `deal` appears. Check it on the practice server with `MOCK_PTS=1`. |
-| **Price on quote and offer messages** | Section 4 | Nothing: shown as soon as `price` is sent. |
-| **Ask again** sends the message every time | Section 8 | Nothing: the button already returns every 2 hours. |
-| **Keep finished requests** (`fulfilled_at`) | Section 9 | Nothing: they show under "Done through ECLAT CONNECT" on the Requests page, and sold pre-owned items show as Sold. |
-| **New email layout** | Section 10, design in `docs/email-design/eclat-email-layout.html` | Nothing. |
-| **Customer enquiries inbox** (tab `enquiries`) | Not requested yet | A placeholder exists; only worth building if the owner wants it. Requests and chats cover it today. |
+## 2. Still open
+
+| What | Where it stands |
+| --- | --- |
+| **Deal state on chats** (`deal` on each conversation) | Could not be checked from an admin account with no chats. The app switches it on by itself; try it on the practice server with `MOCK_PTS=1`. |
+| **Listing views** | The app asks `GET /public/listings/{id}` once per visit when a product or service is opened. Confirm with the backend that this counts a listing view. |
+| **"Ask again" sends every time** | Check by asking a test vendor twice, 2 hours apart. |
+| **Customer enquiries inbox** (vendor tab `enquiries`) | Not requested. A placeholder exists; requests and chats cover it today. |
 
 ## 3. For the owner (no code)
 
