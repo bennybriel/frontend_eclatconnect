@@ -1359,3 +1359,6 @@
     transform: none;
   }
 }
+
+/* A sold pre-owned item: kept as a record of a sale, clearly not for sale */
+.dx-card.is-sold .dx-card-media img { filter: grayscale(0.7); opacity: 0.8; }

@@ -403,6 +403,9 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
     else if (sort === 'rating') sorted.sort((a, b) => ratingOf(b) - ratingOf(a));
     else if (sort === 'name') sorted.sort((a, b) => String(a.name || a.title || '').localeCompare(String(b.name || b.title || '')));
     else sorted.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)) || ratingOf(b) - ratingOf(a) || dateOf(b) - dateOf(a));
+    // Sold items stay as a record of sales made here, after the ones still for sale
+    const sold = (x: any) => Number(String(x.availability_status || '').toUpperCase() === 'SOLD');
+    sorted.sort((a, b) => sold(a) - sold(b));
     return sorted;
   }, [items, isPreownedPage, availabilityFilter, sort]);
 
