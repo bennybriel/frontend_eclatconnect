@@ -42,6 +42,7 @@ import { RespondModal } from './pages/RespondModal';
 import { ReportModal } from './pages/ReportModal';
 import { ReviewModal, ReviewTarget } from './pages/ReviewModal';
 import { canSaveFavourite } from './utils/favorites';
+import { soldIfMet } from './utils/requestState';
 
 // Pages most visitors never open on their first visit load on demand, so the first page arrives sooner
 const MyRequestsPage = lazyPage(() => import('./pages/MyRequestsPage').then(m => ({ default: m.MyRequestsPage })));
@@ -304,7 +305,7 @@ export const App: React.FC = () => {
           request<any[]>(`/public/requests?request_type=PREOWNED_SALE${qs ? `&${params.toString()}` : ''}`).catch(() => []),
           request<any[]>(`/public/listings?kind=PRODUCT&q=used${activeCat ? `&category_id=${activeCat}` : ''}`).catch(() => []),
         ]);
-        setItems(byArea([...preownedReqs, ...usedListings]));
+        setItems(byArea([...(Array.isArray(preownedReqs) ? preownedReqs : []).map(soldIfMet), ...usedListings]));
       } else if (page === 'Services') {
         params.set('kind', 'SERVICE');
         const data = await request(`/public/listings?${params.toString()}`);

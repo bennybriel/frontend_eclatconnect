@@ -34,10 +34,10 @@ import { shopPath } from '../routing';
 import { hideContacts } from '../chat/offPlatform';
 
 import { sized, PHOTO } from '../utils/media';
+import { isMet } from '../utils/requestState';
 
 /** A request whose need was met: found by the owner, or a pre-owned item sold */
-const isDone = (r: ServiceRequest) =>
-  ['FULFILLED', 'FOUND', 'COMPLETED', 'CLOSED'].includes(String(r.status || '').toUpperCase()) || String(r.availability_status || '').toUpperCase() === 'SOLD';
+const isDone = (r: ServiceRequest) => isMet(r);
 const doneDate = (r: ServiceRequest) => {
   const x = r as ServiceRequest & Record<string, any>;
   const t = Date.parse(x.fulfilled_at || x.closed_at || x.sold_at || x.updated_at || x.created_at || '');

@@ -40,6 +40,7 @@ import { isFillerDescription } from '../utils/profileQuality';
 import { mixAcross, mixByShop, seededRandom, shopCount, shuffle } from '../utils/mixShops';
 import './HomePage.css';
 import { canSaveFavourite } from '../utils/favorites';
+import { isMet, soldIfMet } from '../utils/requestState';
 
 import { sized, PHOTO } from '../utils/media';
 interface HomePageProps {
@@ -410,7 +411,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       }));
 
       // Customer requests and pre-owned items posted by users
-      const normalizedRequests = (Array.isArray(requestsData) ? requestsData : []).map(req => ({
+      // A need that was already met is not shown as wanted (it is on the Requests page as done)
+      const normalizedRequests = (Array.isArray(requestsData) ? requestsData : [])
+        .filter(req => req.request_type === 'PREOWNED_SALE' || !isMet(req))
+        .map(req => ({
         ...req,
         id: req.id,
         name: req.title || req.name,
@@ -427,7 +431,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         image_url: req.image_url || (req.images ? req.images.split(',')[0].trim() : null),
         images: req.images,
         description: req.description,
-        availability_status: req.availability_status || 'AVAILABLE',
+        availability_status: soldIfMet(req).availability_status || 'AVAILABLE',
       }));
 
       // Business and artisan profiles
