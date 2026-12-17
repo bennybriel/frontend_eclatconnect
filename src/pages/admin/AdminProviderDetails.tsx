@@ -22,6 +22,7 @@ import {
   UserRound,
   X,
   XCircle,
+  PencilLine,
 } from 'lucide-react';
 import { Provider } from '../../types';
 import { StatusPill, shortDate, typeLabel } from './adminShared';
@@ -47,6 +48,10 @@ interface Props {
   /** Hide an approved shop from the public (it stays approved) */
   onHide: () => void;
   onCac: () => void;
+  /** Tidy the shop: category, business or artisan, name */
+  onEdit?: () => void;
+  /** Waiting for their answer: when Ask again is allowed (null = now) */
+  askAgainAt?: number | null;
 }
 
 const Row: React.FC<{ icon: React.ComponentType<any>; label: string; children: React.ReactNode }> = ({ icon: Icon, label, children }) => (
@@ -60,7 +65,7 @@ const Row: React.FC<{ icon: React.ComponentType<any>; label: string; children: R
 
 const Missing: React.FC<{ text?: string }> = ({ text = 'Not given' }) => <span className="adm-pd-none">{text}</span>;
 
-export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClose, onApprove, onMoreInfo, onAskFix, onReject, onReactivate, onMakeVisible, onHide, onCac }) => {
+export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClose, onApprove, onMoreInfo, onAskFix, onReject, onReactivate, onMakeVisible, onHide, onCac, onEdit, askAgainAt }) => {
   const [bigPhoto, setBigPhoto] = useState<string | null>(null);
   const x = p as Provider & Record<string, any>;
   const isArtisan = p.type === 'PROFESSIONAL';
@@ -281,6 +286,11 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
         </div>
 
         <footer className="adm-pd-actions">
+          {onEdit && (
+            <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={onEdit}>
+              <PencilLine size={16} aria-hidden="true" /> Tidy shop
+            </button>
+          )}
           {hidden && (
             <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={onMakeVisible}>
               <Eye size={16} aria-hidden="true" /> Make visible
@@ -301,9 +311,14 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
               <Check size={16} aria-hidden="true" /> Approve
             </button>
           )}
-          {p.status !== 'MORE_INFO' && (
+          {p.status !== 'MORE_INFO' ? (
             <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={onMoreInfo}>
               <HelpCircle size={16} aria-hidden="true" /> Ask for more info
+            </button>
+          ) : (
+            <button type="button" className="vd-btn vd-btn-outline" disabled={busy || !!askAgainAt} onClick={onMoreInfo}>
+              <HelpCircle size={16} aria-hidden="true" />{' '}
+              {askAgainAt ? `Ask again at ${new Date(askAgainAt).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true })}` : 'Ask again'}
             </button>
           )}
           {p.status !== 'REJECTED' && (

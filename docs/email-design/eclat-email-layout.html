@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>7 days left to finish your ECLAT CONNECT profile</title>
+<!--
+  ECLAT CONNECT email layout, proposed 17 December 2026 (frontend team, for the backend).
+  One layout for every transactional email. Per email, only these change (sample text shown below):
+  preview text, badge (e.g. "7 days left", "Approved"), title, first name, the body lines,
+  button text and link, the note box (optional), and the subject.
+
+  Why it is built this way:
+  - Tables and inline styles: Gmail (app and web), Outlook and iPhone Mail ignore most <style> rules.
+  - 600px wide on a computer, full width on a phone (the outer table is 100%, the card max 600px).
+  - The logo is the light emblem on a Royal band, at its real shape (168 x 144 file, shown 47 x 40).
+    The old header squeezed a 674 x 578 logo into a 40 x 40 square on white, so it looked pasted on.
+  - The wordmark is live text, so the header still reads "ECLAT CONNECT" when images are blocked.
+  - The button is a table cell with a link, so it shows as a button in every mail app.
+  - Brand: Royal #4C016A, Lime #BAF80F, Charcoal #1E1D1B, Sage #F3FED6. No emoji.
+-->
+<style>
+  /* Only for mail apps that read <style>: tighter padding on small screens */
+  @media only screen and (max-width: 480px) {
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .h1 { font-size: 24px !important; line-height: 30px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#F3F2EE;-webkit-text-size-adjust:100%;">
+  <!-- Preview text (the grey line next to the subject in the inbox) -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F3F2EE;">A few items are still missing, so your profile cannot be reviewed yet.</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F2EE;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#FFFFFF;border-radius:18px;overflow:hidden;">
+
+          <!-- Header: emblem and wordmark on Royal -->
+          <tr>
+            <td class="px" style="background:#4C016A;padding:22px 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:12px;">
+                    <img src="https://frontend.eclatconnect.com/logo-light.png" width="47" height="40" alt="" style="display:block;border:0;width:47px;height:40px;">
+                  </td>
+                  <td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;line-height:18px;">
+                    <span style="display:block;font-size:18px;font-weight:800;letter-spacing:1px;color:#FFFFFF;">ECLAT</span>
+                    <span style="display:block;font-size:12px;font-weight:700;letter-spacing:3px;color:#BAF80F;">CONNECT</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Title band -->
+          <tr>
+            <td class="px" style="background:#4C016A;padding:4px 32px 28px;">
+              <span style="display:inline-block;background:#BAF80F;color:#1E1D1B;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:999px;">7 days left</span>
+              <h1 class="h1" style="margin:14px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:800;color:#FFFFFF;">Tunde Electricals is not ready for review yet</h1>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td class="px" style="padding:28px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#1E1D1B;">
+              <p style="margin:0 0 14px;">Hi Tunde,</p>
+              <p style="margin:0 0 14px;">Our team cannot review your profile until these are added:</p>
+
+              <!-- Checklist: one row each, so it lines up on every phone -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+                <tr>
+                  <td width="28" valign="top" style="padding:6px 0;"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:#F3FED6;border:2px solid #4C016A;"></span></td>
+                  <td style="padding:6px 0;font-weight:700;">Profile photo or business logo</td>
+                </tr>
+                <tr>
+                  <td width="28" valign="top" style="padding:6px 0;"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:#F3FED6;border:2px solid #4C016A;"></span></td>
+                  <td style="padding:6px 0;font-weight:700;">Nearest campus landmark</td>
+                </tr>
+                <tr>
+                  <td width="28" valign="top" style="padding:6px 0;"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:#F3FED6;border:2px solid #4C016A;"></span></td>
+                  <td style="padding:6px 0;font-weight:700;">Active WhatsApp number</td>
+                </tr>
+              </table>
+
+              <!-- Button -->
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="border-radius:999px;background:#BAF80F;">
+                    <a href="https://frontend.eclatconnect.com/workspace" style="display:inline-block;padding:15px 30px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:800;color:#1E1D1B;text-decoration:none;border-radius:999px;">Finish my profile</a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Deadline note -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+                <tr>
+                  <td style="background:#F3FED6;border-left:4px solid #4C016A;border-radius:10px;padding:14px 16px;font-size:15px;line-height:23px;color:#1E1D1B;">
+                    Complete it by <strong>31 December 2026</strong>. After that date, unfinished accounts are suspended.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 24px;color:#4A4A48;">It takes about 5 minutes. Customers trust a complete profile with a photo far more, so it also brings you more calls.</p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td class="px" style="padding:20px 32px 28px;border-top:1px solid #ECEAE4;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6B6A66;">
+              Need help? Reply to this email or write to <a href="mailto:support@eclatconnect.com" style="color:#4C016A;font-weight:700;">support@eclatconnect.com</a>.<br>
+              ECLAT CONNECT, the local marketplace for LAUTECH and Ogbomoso.<br>
+              <a href="https://frontend.eclatconnect.com" style="color:#4C016A;">eclatconnect.com</a>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { CalendarDays, CheckCircle2, Clock, FileSearch, Hash, Hourglass, Mail, MapPin, Phone, ShieldCheck, Store, UserRound, Wrench, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { request } from '../../api/client';
+import { CalendarDays, CheckCircle2, Clock, Eye, EyeOff, FileSearch, Hash, Hourglass, Mail, MapPin, Phone, ShieldCheck, Store, UserRound, Wrench, X } from 'lucide-react';
 import { Provider, User } from '../../types';
 import { StatusPill, shortDate, typeLabel } from './adminShared';
 import { lockScroll } from '../../utils/scrollLock';
@@ -17,6 +18,9 @@ interface Props {
   onClose: () => void;
   /** Opens the shop's full details in Shop approvals */
   onOpenShop?: (providerId: string) => void;
+  /** For hiding the person from the public (their shops and open requests) */
+  onToast?: (msg: string, type?: 'info' | 'success' | 'error') => void;
+  onRefresh?: () => void;
 }
 
 const Row: React.FC<{ icon: React.ComponentType<any>; label: string; children: React.ReactNode }> = ({ icon: Icon, label, children }) => (
@@ -42,8 +46,63 @@ export function shopsOf(user: User, providers: Provider[]): Provider[] {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
-export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, providers, onClose, onOpenShop }) => {
+export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, providers, onClose, onOpenShop, onToast, onRefresh }) => {
   const shops = shopsOf(u, providers);
+  // Hide the person from everything the public sees: their approved shops, and their open requests
+  const showing = shops.filter(p => p.status === 'APPROVED' && p.active !== false);
+  const hiddenByAdmin = shops.filter(p => p.status === 'APPROVED' && p.active === false && (p as any).inactive_reason === 'ADMIN');
+  const [hideStep, setHideStep] = useState<'idle' | 'sure' | 'busy'>('idle');
+  const hidePerson = async () => {
+    if (hideStep === 'idle') return setHideStep('sure');
+    setHideStep('busy');
+    let shopsDone = 0;
+    let postsDone = 0;
+    let failed = 0;
+    for (const p of showing) {
+      try {
+        await request(`/admin/providers/${p.id}/active`, 'PATCH', { active: false });
+        shopsDone++;
+      } catch {
+        failed++;
+      }
+    }
+    try {
+      const all: any = await request('/public/requests');
+      const list: any[] = Array.isArray(all) ? all : all?.content || [];
+      for (const r of list.filter(r => r.customer_id === u.id && r.status === 'OPEN')) {
+        try {
+          await request(`/admin/moderate/requests/${encodeURIComponent(r.id)}`, 'PATCH', { status: 'REMOVED', reason: 'Hidden from the public by an administrator' });
+          postsDone++;
+        } catch {
+          failed++;
+        }
+      }
+    } catch {
+      failed++;
+    }
+    setHideStep('idle');
+    const parts = [shopsDone ? `${shopsDone} shop${shopsDone === 1 ? '' : 's'}` : '', postsDone ? `${postsDone} request${postsDone === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+    onToast?.(
+      failed ? `Hid ${parts || 'nothing'}; ${failed} could not be hidden. Try again or tell the developer.` : parts ? `${u.name || 'This person'} is hidden from the public (${parts}).` : 'Nothing of theirs was public.',
+      failed ? 'error' : 'success'
+    );
+    onRefresh?.();
+  };
+  const showPerson = async () => {
+    setHideStep('busy');
+    let done = 0;
+    for (const p of hiddenByAdmin) {
+      try {
+        await request(`/admin/providers/${p.id}/active`, 'PATCH', { active: true });
+        done++;
+      } catch {
+        // reported below
+      }
+    }
+    setHideStep('idle');
+    onToast?.(done === hiddenByAdmin.length ? 'Their shops are visible again. Requests that were taken down stay down.' : 'Some shops could not be shown again. Try again.', done === hiddenByAdmin.length ? 'success' : 'error');
+    onRefresh?.();
+  };
   const x = u as User & Record<string, any>;
   const lastSeen = x.last_active_at || x.last_login_at || x.last_seen_at;
 
@@ -154,6 +213,32 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
               </ul>
             )}
           </section>
+
+          {onToast && (
+            <section className="adm-pd-sec">
+              <h3>What the public sees</h3>
+              <p className="adm-pd-note">
+                {showing.length
+                  ? `${showing.length} shop${showing.length === 1 ? ' is' : 's are'} public. Hiding takes their shops off the marketplace and takes down their open requests. Their account still works; to stop them signing in, use Suspend.`
+                  : 'None of their shops are public now. Hiding still takes down any open requests they posted.'}
+              </p>
+              <div className="adm-person-hide">
+                <button type="button" className={`vd-btn ${hideStep === 'sure' ? 'vd-btn-danger' : 'vd-btn-outline'}`} disabled={hideStep === 'busy'} onClick={hidePerson}>
+                  <EyeOff size={16} aria-hidden="true" /> {hideStep === 'busy' ? 'Hiding…' : hideStep === 'sure' ? 'Yes, hide them from the public' : 'Hide from the public'}
+                </button>
+                {hideStep === 'sure' && (
+                  <button type="button" className="vd-btn vd-btn-outline" onClick={() => setHideStep('idle')}>
+                    Cancel
+                  </button>
+                )}
+                {hiddenByAdmin.length > 0 && hideStep === 'idle' && (
+                  <button type="button" className="vd-btn vd-btn-lime" onClick={showPerson}>
+                    <Eye size={16} aria-hidden="true" /> Make their shops visible
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

@@ -411,6 +411,8 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: all
           user={person}
           roleLabel={roleLabel(mainRole(person))}
           providers={providers}
+          onToast={onToast}
+          onRefresh={onRefresh}
           onClose={() => setPersonId(null)}
           onOpenShop={
             onOpenShop
