@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
   Copy,
@@ -33,6 +34,15 @@ import { shopPath } from '../routing';
 import { hideContacts } from '../chat/offPlatform';
 
 import { sized, PHOTO } from '../utils/media';
+
+/** A request whose need was met: found by the owner, or a pre-owned item sold */
+const isDone = (r: ServiceRequest) =>
+  ['FULFILLED', 'FOUND', 'COMPLETED', 'CLOSED'].includes(String(r.status || '').toUpperCase()) || String(r.availability_status || '').toUpperCase() === 'SOLD';
+const doneDate = (r: ServiceRequest) => {
+  const x = r as ServiceRequest & Record<string, any>;
+  const t = Date.parse(x.fulfilled_at || x.closed_at || x.sold_at || x.updated_at || x.created_at || '');
+  return Number.isNaN(t) ? 0 : t;
+};
 interface RequestsPageProps {
   requests: ServiceRequest[];
   categories: Category[];
@@ -206,8 +216,10 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
     else searchTimer.current = window.setTimeout(() => onFilterSubmit({ q: value }), 400);
   };
 
+  // Needs met through ECLAT CONNECT come off the open list and are kept as a record of what was done
+  const done = useMemo(() => requests.filter(isDone).sort((a, b) => doneDate(b) - doneDate(a)), [requests]);
   const shown = useMemo(() => {
-    const list = requests.filter(r => type === 'ALL' || typeOf(r) === type);
+    const list = requests.filter(r => !isDone(r) && (type === 'ALL' || typeOf(r) === type));
     const sorted = [...list];
     if (sort === 'budget') sorted.sort((a, b) => Number(b.budget || 0) - Number(a.budget || 0) || dateOf(b) - dateOf(a));
     else if (sort === 'unanswered') sorted.sort((a, b) => (a.response_count || 0) - (b.response_count || 0) || dateOf(b) - dateOf(a));
@@ -216,7 +228,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
   }, [requests, type, sort]);
   useEffect(() => setVisible(PAGE_SIZE), [requests, type, sort]);
 
-  const unanswered = requests.filter(r => !r.response_count).length;
+  const unanswered = requests.filter(r => !isDone(r) && !r.response_count).length;
   const isProvider = Boolean(user && (isVendor || isAdmin));
   const areaName = areas.find(a => a.id === locationFilter)?.area;
   const categoryName = categories.find(c => c.id === categoryFilter)?.name;
@@ -558,6 +570,41 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
             Show more <ChevronDown size={17} aria-hidden="true" />
           </button>
         </div>
+      )}
+
+      {/* Done through ECLAT CONNECT: needs that were met, kept as a record that builds trust */}
+      {!loading && done.length > 0 && (
+        <section className="rq-done" aria-labelledby="rq-done-title">
+          <div className="rq-done-head">
+            <span className="rq-done-icon" aria-hidden="true">
+              <CheckCircle2 size={22} />
+            </span>
+            <div>
+              <h2 id="rq-done-title">Done through ECLAT CONNECT</h2>
+              <p>
+                {done.length} {done.length === 1 ? 'need was' : 'needs were'} met by people around LAUTECH and Ogbomoso. When yours is met, mark it as found and it joins this list.
+              </p>
+            </div>
+          </div>
+          <ul className="rq-done-list">
+            {done.slice(0, 12).map(r => {
+              const cat = r.custom_category || r.category || r.category_name;
+              const area = placeOf(r).line;
+              const sold = String(r.availability_status || '').toUpperCase() === 'SOLD';
+              const when = doneDate(r);
+              return (
+                <li key={r.id} className="rq-done-item">
+                  <span className="rq-done-tag">{sold ? 'Sold' : 'Found'}</span>
+                  <strong>{r.title}</strong>
+                  <span className="rq-done-meta">
+                    {[cat, area].filter(Boolean).join(' · ')}
+                    {when ? ` · ${new Date(when).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {/* Empty */}

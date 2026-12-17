@@ -29,8 +29,26 @@ interface Item {
 const linkTo = (item: any, id: string) => `${pathFor(sectionPageFor(item))}?open=${encodeURIComponent(id)}`;
 
 const TABLE: Record<Kind, string> = { listings: 'listings', requests: 'requests', reviews: 'reviews' };
-/** The status a restored item goes back to (confirm with the backend) */
-const RESTORE_STATUS: Record<Kind, string> = { listings: 'ACTIVE', requests: 'OPEN', reviews: 'APPROVED' };
+/* Each kind of post has its own status words on the server. "HIDDEN" only exists for listings:
+   a request is taken down with REMOVED (the word the owner's own Remove uses). Sending HIDDEN for
+   a request made the server answer 409 (16-17 December). Reviews have no public status yet, so a
+   few likely words are tried in turn. */
+const HIDE_STATUS: Record<Kind, string[]> = { listings: ['HIDDEN'], requests: ['REMOVED'], reviews: ['HIDDEN', 'REMOVED', 'REJECTED'] };
+const RESTORE_STATUS: Record<Kind, string[]> = { listings: ['ACTIVE'], requests: ['OPEN'], reviews: ['APPROVED', 'PUBLISHED', 'ACTIVE'] };
+
+/** Send the first status word the server accepts; a 400 or 409 means "not that word" */
+async function moderate(kind: Kind, id: string, words: string[], reason: string) {
+  let last: any = null;
+  for (const status of words) {
+    try {
+      return await request(`/admin/moderate/${TABLE[kind]}/${encodeURIComponent(id)}`, 'PATCH', { status, reason });
+    } catch (err: any) {
+      last = err;
+      if (err?.status !== 400 && err?.status !== 409 && err?.status !== 422) throw err;
+    }
+  }
+  throw last;
+}
 const KIND_LABEL: Record<Kind, string> = { listings: 'Listing', requests: 'Request', reviews: 'Review' };
 
 /** `images` may be a list, a JSON list in a string, or comma-separated URLs */
@@ -138,22 +156,24 @@ export const AdminContentTab: React.FC<Props> = ({ providers, onToast, focus }) 
 
   const hide = async (item: Item, reason: string) => {
     try {
-      await request(`/admin/moderate/${TABLE[item.kind]}/${encodeURIComponent(item.id)}`, 'PATCH', { status: 'HIDDEN', reason });
+      await moderate(item.kind, item.id, HIDE_STATUS[item.kind], reason);
       setHidden(h => [{ ...item, reason }, ...h]);
       onToast(`${KIND_LABEL[item.kind]} hidden from the marketplace.`, 'success');
       setToHide(null);
     } catch (err: any) {
-      onToast(err?.message || 'Could not hide it. Please try again.', 'error');
+      onToast(
+        err?.status === 409 || err?.status === 400
+          ? `The server would not hide this ${KIND_LABEL[item.kind].toLowerCase()}. This is with the developer.`
+          : err?.message || 'Could not hide it. Please try again.',
+        'error'
+      );
     }
   };
 
   const restore = async (item: Item) => {
     setRestoring(item.id);
     try {
-      await request(`/admin/moderate/${TABLE[item.kind]}/${encodeURIComponent(item.id)}`, 'PATCH', {
-        status: RESTORE_STATUS[item.kind],
-        reason: 'Restored by an administrator',
-      });
+      await moderate(item.kind, item.id, RESTORE_STATUS[item.kind], 'Restored by an administrator');
       setHidden(h => h.filter(x => !(x.kind === item.kind && x.id === item.id)));
       onToast(`${KIND_LABEL[item.kind]} is back on the marketplace.`, 'success');
     } catch (err: any) {

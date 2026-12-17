@@ -1,11 +1,14 @@
 import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, AlertTriangle, BadgeCheck, Eye, EyeOff, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2 } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, EyeOff, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2, PencilLine, Sparkles, RotateCw } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
 import { AdminPhotoDialog } from './AdminPhotoDialog';
 import { AdminCopiesDialog } from './AdminCopiesDialog';
+import { AdminEditShopDialog } from './AdminEditShopDialog';
+import { clock, nextAskAt, noteAsked } from './askAgain';
+import { inOthers, placeholderName, suggestCategory } from './shopCategory';
 import { communityKind, communityName, communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
 import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
@@ -49,6 +52,15 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [bulkOpen, setBulkOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [photoFor, setPhotoFor] = useState<Provider | null>(null);
+  // Tidy a shop's category, type or placeholder name; and a view of the shops sitting in "Others"
+  const [editFor, setEditFor] = useState<Provider | null>(null);
+  const [othersOnly, setOthersOnly] = useState(false);
+  // Re-check every minute, so "Ask again" comes back on its own 2 hours after the last ask
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => window.clearInterval(t);
+  }, []);
   const [copiesFor, setCopiesFor] = useState<Provider | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ provider: Provider; kind: 'APPROVE' | 'VERIFY_ON' | 'VERIFY_OFF' } | null>(null);
   // Hide an approved shop from the public (for example an admin's own shop): it stays approved, nothing is deleted
@@ -104,6 +116,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           }
         }
         onToast((res?.message || 'Approved. The shop is now live and an approval email has been sent.') + invite, 'success');
+      } else if (newStatus === 'MORE_INFO') {
+        noteAsked(providerId);
+        onToast('Request sent. You can ask again in 2 hours if they have not answered.', 'success');
       } else {
         onToast(res?.message || `Provider status updated to ${newStatus}`, 'success');
       }
@@ -203,7 +218,10 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   // Approved, but hidden from customers by the backend's active flag
   const inactive = providers.filter(p => p.status === 'APPROVED' && p.active === false);
   const rejected = providers.filter(p => p.status === 'REJECTED' || p.status === 'SUSPENDED');
-  const shown = (status === 'WAITING' ? waiting : status === 'DRAFT' ? drafts : status === 'APPROVED' ? approved : status === 'INACTIVE' ? inactive : status === 'REJECTED' ? rejected : providers)
+  const listed = status === 'WAITING' ? waiting : status === 'DRAFT' ? drafts : status === 'APPROVED' ? approved : status === 'INACTIVE' ? inactive : status === 'REJECTED' ? rejected : providers;
+  const othersHere = listed.filter(inOthers);
+  const shown = listed
+    .filter(p => !othersOnly || inOthers(p))
     .slice()
     .sort((a, b) =>
       status === 'DRAFT'
@@ -212,12 +230,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     );
 
   // Automatic check: waiting applications with details missing that stop approval
-  const needFix = waiting.filter(p => p.status === 'PENDING' && blockingIssues(checkProfile(p)).length > 0);
+  const needFix = waiting.filter(
+    p =>
+      (p.status === 'PENDING' && blockingIssues(checkProfile(p)).length > 0) ||
+      // Asked before and still not answered: ask again, once the 2 hours have passed
+      (p.status === 'MORE_INFO' && !nextAskAt(p, now))
+  );
+  const askAgainCount = needFix.filter(p => p.status === 'MORE_INFO').length;
+  const askedRecently = waiting.filter(p => p.status === 'MORE_INFO' && nextAskAt(p, now));
+  const soonest = askedRecently.map(p => nextAskAt(p, now) as number).sort((a, b) => a - b)[0];
+  const messageFor = (p: Provider) =>
+    blockingIssues(checkProfile(p)).length > 0 ? fixRequestMessage(p, checkProfile(p)) : (p as any).more_info_reason || (p as any).status_reason || fixRequestMessage(p, checkProfile(p));
   const sendFixRequests = async () => {
     let sent = 0;
     for (const p of needFix) {
       try {
-        await request(`/admin/providers/${p.id}/status`, 'PATCH', { status: 'MORE_INFO', reason: fixRequestMessage(p, checkProfile(p)) });
+        await request(`/admin/providers/${p.id}/status`, 'PATCH', { status: 'MORE_INFO', reason: messageFor(p) });
+        noteAsked(p.id);
         sent++;
       } catch {
         // keep going; the rest still get their message
@@ -296,13 +325,15 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             busy={busyId === dp.id}
             onClose={() => setDetailId(null)}
             onApprove={then(() => setConfirmAction({ provider: dp, kind: 'APPROVE' }))}
-            onMoreInfo={then(() => setDialog({ provider: dp, kind: 'MORE_INFO' }))}
+            onMoreInfo={then(() => setDialog({ provider: dp, kind: 'MORE_INFO', text: dp.status === 'MORE_INFO' ? messageFor(dp) : undefined }))}
+            askAgainAt={dp.status === 'MORE_INFO' ? nextAskAt(dp, now) : null}
             onAskFix={then(() => setDialog({ provider: dp, kind: 'MORE_INFO', text: fixRequestMessage(dp, checkProfile(dp)) }))}
             onReject={then(() => setDialog({ provider: dp, kind: 'REJECTED' }))}
             onReactivate={then(() => setDialog({ provider: dp, kind: 'REACTIVATE' }))}
             onMakeVisible={() => handleMakeVisible(dp)}
             onHide={then(() => setHideFor(dp))}
             onCac={() => handleCac(dp)}
+            onEdit={then(() => setEditFor(dp))}
           />
         );
       })()}
@@ -323,14 +354,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           <ShieldAlert size={22} aria-hidden="true" />
           <div>
             <b>
-              {needFix.length} application{needFix.length === 1 ? ' is' : 's are'} missing details we need to approve
+              {needFix.length} application{needFix.length === 1 ? ' needs' : 's need'} a request to fix their profile
+              {askAgainCount > 0 ? ` (${askAgainCount} asked before, no answer yet)` : ''}
             </b>
-            <p>The automatic check found problems such as no logo, the owner's name used as the shop name, or no real description. Send each vendor a request to fix them. They get a notification, and their dashboard lists exactly what to fix.</p>
+            <p>
+              Missing details such as no logo, the owner's name used as the shop name, or no real description. Each vendor gets a notification, and their dashboard lists exactly what to fix. Vendors who
+              have not answered can be asked again every 2 hours.
+            </p>
           </div>
           <button type="button" className="vd-btn vd-btn-royal" onClick={() => setBulkOpen(true)}>
             <Wand2 size={16} aria-hidden="true" /> Ask {needFix.length === 1 ? 'them' : `all ${needFix.length}`} to fix
           </button>
         </section>
+      )}
+      {status === 'WAITING' && needFix.length === 0 && askedRecently.length > 0 && soonest && (
+        <p className="adm-askwait" role="status">
+          <Clock size={15} aria-hidden="true" /> All {askedRecently.length} vendor{askedRecently.length === 1 ? ' was' : 's were'} asked in the last 2 hours. The button comes back at {clock(soonest)}.
+        </p>
       )}
       {bulkOpen && (
         <ConfirmDialog
@@ -344,6 +384,24 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           onCancel={() => setBulkOpen(false)}
         />
       )}
+
+      {(() => {
+        const live = othersHere;
+        if (!live.length && !othersOnly) return null;
+        return (
+          <div className="adm-others-bar" role="status">
+            <Sparkles size={16} aria-hidden="true" />
+            <span>
+              {othersOnly
+                ? `Showing the ${live.length} shop${live.length === 1 ? '' : 's'} in Others. Use Tidy shop to move each one to its real category.`
+                : `${live.length} shop${live.length === 1 ? ' is' : 's are'} in Others. Many belong in a real category, so customers find them.`}
+            </span>
+            <button type="button" className="vd-btn vd-btn-outline" onClick={() => setOthersOnly(v => !v)} aria-pressed={othersOnly}>
+              {othersOnly ? 'Show all shops' : 'Show them'}
+            </button>
+          </div>
+        );
+      })()}
 
       {shown.length === 0 ? (
         <section className="vd-card adm-soon">
@@ -510,12 +568,28 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   )}
                 </div>
 
+                {(() => {
+                  const sug = inOthers(p) ? suggestCategory(p) : null;
+                  const badName = placeholderName(p.name);
+                  if (!sug && !badName) return null;
+                  return (
+                    <button type="button" className="adm-tidy-hint" onClick={() => setEditFor(p)}>
+                      <Sparkles size={14} aria-hidden="true" />
+                      {sug ? <>In Others, but what they sell points to <b>{sug}</b>.</> : null}
+                      {badName ? <> The shop name "{p.name}" is a placeholder.</> : null} Tidy it
+                    </button>
+                  );
+                })()}
+
                 <div className="adm-app-actions">
                   <button type="button" className="vd-btn vd-btn-royal" onClick={() => setDetailId(p.id)}>
                     <FileSearch size={16} aria-hidden="true" /> Full details
                   </button>
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setPhotoFor(p)}>
                     <ImagePlus size={16} aria-hidden="true" /> {p.image_url ? 'Change their photo' : 'Add their photo'}
+                  </button>
+                  <button type="button" className="vd-btn vd-btn-outline" onClick={() => setEditFor(p)} title="Category, business or artisan, shop name">
+                    <PencilLine size={16} aria-hidden="true" /> Tidy shop
                   </button>
                   {hidden && (
                     <button type="button" className="vd-btn vd-btn-lime" disabled={busy} onClick={() => handleMakeVisible(p)}>
@@ -537,10 +611,25 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <Check size={16} aria-hidden="true" /> Approve
                     </button>
                   )}
-                  {p.status !== 'MORE_INFO' && (
+                  {p.status !== 'MORE_INFO' ? (
                     <button type="button" className="vd-btn vd-btn-outline" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'MORE_INFO' })}>
                       <HelpCircle size={16} aria-hidden="true" /> Ask for more info
                     </button>
+                  ) : (
+                    (() => {
+                      const wait = nextAskAt(p, now);
+                      return (
+                        <button
+                          type="button"
+                          className="vd-btn vd-btn-outline"
+                          disabled={busy || !!wait}
+                          title={wait ? `Asked in the last 2 hours. You can ask again at ${clock(wait)}.` : 'They have not answered yet: send the request again'}
+                          onClick={() => setDialog({ provider: p, kind: 'MORE_INFO', text: messageFor(p) })}
+                        >
+                          <RotateCw size={16} aria-hidden="true" /> {wait ? `Ask again at ${clock(wait)}` : 'Ask again'}
+                        </button>
+                      );
+                    })()
                   )}
                   {p.status !== 'REJECTED' && (
                     <button type="button" className="vd-btn vd-btn-outline adm-danger" disabled={busy} onClick={() => setDialog({ provider: p, kind: 'REJECTED' })}>
@@ -627,6 +716,15 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
             await handleHide(p);
           }}
           onCancel={() => setHideFor(null)}
+        />
+      )}
+      {editFor && (
+        <AdminEditShopDialog
+          provider={editFor}
+          ownerIsAdmin={adminIds?.has(String((editFor as any).owner_id))}
+          onDone={onRefresh}
+          onClose={() => setEditFor(null)}
+          onToast={onToast}
         />
       )}
       {photoFor && <AdminPhotoDialog provider={photoFor} onDone={onRefresh} onClose={() => setPhotoFor(null)} onToast={onToast} />}
