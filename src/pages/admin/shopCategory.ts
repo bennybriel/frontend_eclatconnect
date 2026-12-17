@@ -6,6 +6,8 @@ import { Provider } from '../../types';
 const RULES: { category: string; words: RegExp }[] = [
   // First: "liquid soap for washing clothes" is cleaning, not fashion (a tie goes to the earlier rule)
   { category: 'Cleaning', words: /\b(liquid soap|soaps?|detergents?|cleaning|wash(ing)?|disinfectant|bleach|laundry)\b/i },
+  // Before fashion: a hairdresser who also sells wigs is a hairdresser
+  { category: 'Hairdressing', words: /\b(hair ?(dresser|dressing|stylist|styling|do)?|braid(s|ing|er)?|weav(e|es|ing)|didi|cornrows?|barb(er|ers|ing)|locs)\b/i },
   {
     category: 'Fashion & Beauty',
     words:
