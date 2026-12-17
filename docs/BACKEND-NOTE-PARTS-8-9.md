@@ -11,7 +11,7 @@ Parts 8 and 9 in one list, in order of importance. The section number says where
 | # | Item | Section | Priority |
 |---|---|---|---|
 | 1 | Hiding a request fails with 409: accept a hide on every kind of post | 6 | High: the owner could not hide a post on 17 December |
-| 2 | Let admins correct a shop: category, business or artisan, name, photo | 7 | High: many shops sit in "Others" |
+| 2 | Admins correcting a shop works now, thank you: please check two follow-ups | 7 | Normal |
 | 3 | "Ask again": send the more-information message again when an admin asks | 8 | High: the owner's request |
 | 4 | Check that the community invite reaches people on WhatsApp (free text or an approved template) | 3 | High: the owner sends it to every approved vendor this week |
 | 5 | Keep a shop an admin hid hidden (signing in or posting must not show it again) | 2 | High: the owner's request, 16 December |
@@ -125,10 +125,10 @@ Requests only allow `OPEN`, `FULFILLED`, `EXPIRED`, `REMOVED`, so `HIDDEN` break
 
 Many shops chose "Others" at sign-up, though what they sell has a category: of the 15 shops in Others, Lydia luxe, Leah allure, Omaira Collections, Dodoz Collections and Mikun Essentials sell fashion and beauty. One artisan, "General user" (owner Oluwakemi Comfort Abiola), makes and sells liquid soap and is really a business vendor.
 
-The app's **Tidy shop** sends `PATCH /providers/{id}` with only what changed, for example `{ "category_id": "..." }`, `{ "type": "ARTISAN" }` or `{ "name": "..." }`. On 15 December this answered **403** for an admin (part 7, item 9; see also section 5). **Please:**
-1. **Let admins use `PATCH /providers/{id}`** on any shop, for `category_id`, `type`, `name` and `image_url`, recorded in the audit log with the admin.
+The app's **Tidy shop** sends `PATCH /providers/{id}` with only what changed, for example `{ "category_id": "..." }`, `{ "type": "BUSINESS" }` or `{ "name": "..." }`. On 15 December this answered 403 for an admin; **on 17 December it worked, thank you.** The owner moved 12 shops out of Others (each kept its approval and visibility), and switched the liquid soap seller to a business vendor in Cleaning: the shop's `type` became BUSINESS and the owner's role VENDOR. **Please check:**
+1. **Admin edits in the audit log**: that each one records the admin who made it.
 2. **When the type changes, everything follows**: the public page, search filters (`type=BUSINESS|ARTISAN`), the shop's products and services, and reminders. The app also switches the owner's role; please confirm `PATCH /admin/users/{id}/roles { "roles": ["VENDOR"] }` replaces the role rather than adding to it.
-3. **Shops named "General user".** Two shops have this name (the liquid soap seller, and Temmy Tope's sunglasses shop). The app never sends that name, so it seems to be a default on the server. Please do not default a shop name; ask for it, or use the owner's name until they set one.
+3. **Shops named "General user".** Two shops have this name (the liquid soap seller, and a hairdresser waiting for approval). The app never sends that name, so it seems to be a default on the server. Please do not default a shop name; ask for it, or use the owner's name until they set one.
 
 ## Section 8. "Ask again" for more information (the owner's request, 17 December)
 

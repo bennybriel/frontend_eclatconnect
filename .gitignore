@@ -1,0 +1,20 @@
+# Installed packages and the build: GitHub Actions makes both fresh on every deploy
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Settings with secrets stay on each computer (the example shows what is needed)
+.env
+.env.*
+!.env.example
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
+
+# Large videos and recordings kept at the project root (share them outside git)
+/*.mp4
+
+# Personal editor and assistant settings
+.claude/settings.local.json

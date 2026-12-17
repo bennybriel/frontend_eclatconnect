@@ -115,8 +115,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
 }) => {
   const { user, logout, isAdmin } = useAuth();
   // In-app messages, once the backend has them
-  const { available: chatAvailable, unread: chatUnread, setPendingChat, openChat } = useChat();
-  const chatLive = chatAvailable !== undefined; // always offered: chat is how customers reach providers
+  const { unread: chatUnread, setPendingChat, openChat } = useChat();
 
   // Portal Navigation Tabs: Dashboard is the primary portal home
   const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'services' | 'projects' | 'upload' | 'leads' | 'reviews' | 'settings' | 'preowned' | 'enquiries' | 'insights' | 'messages' | 'help' | 'rewards'>(() => {
@@ -766,6 +765,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     setDrawerOpen(false);
   };
   const goTab = (tab: typeof activeTab) => {
+    // Old links to the dashboard's Messages tab open the real Messages page
+    if (tab === 'messages') {
+      setDrawerOpen(false);
+      onNavigate('Messages');
+      return;
+    }
     setActiveTab(tab);
     setDrawerOpen(false);
     window.scrollTo({ top: 0 });
@@ -877,11 +882,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <p className="vd-side-label">Customers</p>
         <nav aria-label="Customers">
           <NavBtn tab="leads" icon={<Megaphone size={19} />} label="Customer requests" count={matchingLeadCount} />
-          {chatLive ? (
-            <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="Messages" count={chatUnread} />
-          ) : (
-            <NavBtn tab="messages" icon={<MessagesSquare size={19} />} label="Messages" soon />
-          )}
+          {/* Messages are live: always open them (the Messages page explains if the server refuses) */}
+          <NavBtn page="Messages" icon={<MessagesSquare size={19} />} label="Messages" count={chatUnread} />
           <NavBtn tab="reviews" icon={<Star size={19} />} label="Reviews & ratings" count={totalReviewsCount} />
           <NavBtn tab="rewards" icon={<Gift size={19} />} label="Sponsor a reward" />
           <NavBtn page="Notifications" icon={<Bell size={19} />} label="Notifications" count={unreadCount} />
@@ -1849,7 +1851,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         {/* ======================================================== */}
         {/* COMING SOON: needs new backend work                      */}
         {/* ======================================================== */}
-        {(activeTab === 'enquiries' || activeTab === 'insights' || activeTab === 'messages') && (() => {
+        {(activeTab === 'enquiries' || activeTab === 'insights') && (() => {
           const soon = {
             enquiries: {
               icon: <Inbox size={30} />,
@@ -1863,12 +1865,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               title: 'Insights are coming soon',
               text: `You will see how many people viewed your profile and ${isArtisan ? 'services' : 'products'}, and how many tapped Chat now or Call, over the last 7, 30 and 90 days.`,
             },
-            messages: {
-              icon: <MessagesSquare size={30} />,
-              title: 'Messages are coming soon',
-              text: 'ECLAT CONNECT is getting its own private messaging, so customers can reach you without leaving the app. You will chat, share photos and links, and block or report users here.',
-            },
-          }[activeTab as 'enquiries' | 'insights' | 'messages'];
+          }[activeTab as 'enquiries' | 'insights'];
           return (
             <div className="vd-empty-card vd-soon">
               <span className="vd-empty-icon" aria-hidden="true">{soon.icon}</span>
