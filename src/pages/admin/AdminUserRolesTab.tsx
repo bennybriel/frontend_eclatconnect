@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Crown,
   Hourglass,
+  EyeOff,
   KeyRound,
   Mail,
   MoreHorizontal,
@@ -285,6 +286,11 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: all
                     ) : (
                       <span className="adm-ul-state is-active">
                         <span className="adm-ul-dot" aria-hidden="true" /> Active
+                      </span>
+                    )}
+                    {(u as any).public_hidden && (
+                      <span className="adm-ul-state is-pending" title="Their shop, listings, pre-owned items and reviewer name are not shown to the public">
+                        <EyeOff size={13} aria-hidden="true" /> Hidden
                       </span>
                     )}
                   </div>

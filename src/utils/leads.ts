@@ -1,5 +1,6 @@
 import { request } from '../api/client';
 import { isPreownedSale } from './trust';
+import { countTap } from './insights';
 
 /* Lead counting: when someone taps Chat or Call on a shop or listing, tell the server
    (POST /whatsapp/track-click) so sellers can later see how many people contacted them.
@@ -17,4 +18,6 @@ export function trackContact(item: any, action: 'CHAT' | 'CALL'): void {
     source: typeof window !== 'undefined' ? window.location.pathname : '',
   };
   request('/whatsapp/track-click', 'POST', body).catch(() => undefined);
+  // The shop's own Insights count (vendor dashboard)
+  countTap(item, action);
 }

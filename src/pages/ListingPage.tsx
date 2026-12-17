@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, Flag, Heart, MapPin, Navigation, Package, Share2, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { countView } from '../utils/insights';
 import { ChatCta } from '../chat/ChatCta';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { listingPath, routeId, shopPath } from '../routing';
@@ -56,6 +57,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
         }
         setItem(found);
         setState('ready');
+        countView(found, user?.id);
         if (found.provider_id) {
           const raw = await request<any>(`/public/providers/${encodeURIComponent(found.provider_id)}`).catch(() => null);
           if (live && raw) setShop(raw.provider || raw);

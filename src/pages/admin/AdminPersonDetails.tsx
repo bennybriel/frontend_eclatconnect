@@ -52,11 +52,58 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
   const showing = shops.filter(p => p.status === 'APPROVED' && p.active !== false);
   const hiddenByAdmin = shops.filter(p => p.status === 'APPROVED' && p.active === false && (p as any).inactive_reason === 'ADMIN');
   const [hideStep, setHideStep] = useState<'idle' | 'sure' | 'busy'>('idle');
+  // The server's own switch (PATCH /admin/users/{id}/public): hides their shop, listings, pre-owned
+  // items and reviewer name, now and for anything they post later. Their sign-in is not affected.
+  const [publicHidden, setPublicHidden] = useState<boolean>(Boolean((u as any).public_hidden));
+  const setServerHidden = async (hidden: boolean): Promise<boolean> => {
+    try {
+      await request(`/admin/users/${encodeURIComponent(u.id)}/public`, 'PATCH', { hidden, public_hidden: hidden });
+      // Read it back: only trust the switch if the server kept it
+      const fresh: any = await request(`/admin/users/${encodeURIComponent(u.id)}`);
+      return Boolean((fresh?.user || fresh)?.public_hidden) === hidden;
+    } catch {
+      return false;
+    }
+  };
+  // Their open "wanted" requests: the switch covers shops and pre-owned items, so these are taken down
+  const takeDownRequests = async () => {
+    let done = 0;
+    let failed = 0;
+    try {
+      const all: any = await request('/public/requests');
+      const list: any[] = Array.isArray(all) ? all : all?.content || [];
+      for (const r of list.filter(r => r.customer_id === u.id && r.status === 'OPEN' && r.request_type !== 'PREOWNED_SALE')) {
+        try {
+          await request(`/admin/moderate/requests/${encodeURIComponent(r.id)}`, 'PATCH', { status: 'REMOVED', reason: 'Hidden from the public by an administrator' });
+          done++;
+        } catch {
+          failed++;
+        }
+      }
+    } catch {
+      failed++;
+    }
+    return { done, failed };
+  };
   const hidePerson = async () => {
     if (hideStep === 'idle') return setHideStep('sure');
     setHideStep('busy');
+    const who = u.name || 'This person';
+    if (await setServerHidden(true)) {
+      setPublicHidden(true);
+      const { done, failed } = await takeDownRequests();
+      setHideStep('idle');
+      onToast?.(
+        failed
+          ? `${who} is hidden from the public, but ${failed} of their requests could not be taken down. Try again.`
+          : `${who} is hidden from the public: their shop, listings and pre-owned items${done ? `, and ${done} open request${done === 1 ? '' : 's'}` : ''}. Anything they post later stays hidden too.`,
+        failed ? 'error' : 'success'
+      );
+      onRefresh?.();
+      return;
+    }
+    // The server switch did not take: hide what is public now, one by one
     let shopsDone = 0;
-    let postsDone = 0;
     let failed = 0;
     for (const p of showing) {
       try {
@@ -66,41 +113,34 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
         failed++;
       }
     }
-    try {
-      const all: any = await request('/public/requests');
-      const list: any[] = Array.isArray(all) ? all : all?.content || [];
-      for (const r of list.filter(r => r.customer_id === u.id && r.status === 'OPEN')) {
-        try {
-          await request(`/admin/moderate/requests/${encodeURIComponent(r.id)}`, 'PATCH', { status: 'REMOVED', reason: 'Hidden from the public by an administrator' });
-          postsDone++;
-        } catch {
-          failed++;
-        }
-      }
-    } catch {
-      failed++;
-    }
+    const req = await takeDownRequests();
+    failed += req.failed;
     setHideStep('idle');
-    const parts = [shopsDone ? `${shopsDone} shop${shopsDone === 1 ? '' : 's'}` : '', postsDone ? `${postsDone} request${postsDone === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+    const parts = [shopsDone ? `${shopsDone} shop${shopsDone === 1 ? '' : 's'}` : '', req.done ? `${req.done} request${req.done === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
     onToast?.(
-      failed ? `Hid ${parts || 'nothing'}; ${failed} could not be hidden. Try again or tell the developer.` : parts ? `${u.name || 'This person'} is hidden from the public (${parts}).` : 'Nothing of theirs was public.',
+      failed ? `Hid ${parts || 'nothing'}; ${failed} could not be hidden. Try again or tell the developer.` : parts ? `${who} is hidden from the public (${parts}).` : 'Nothing of theirs was public.',
       failed ? 'error' : 'success'
     );
     onRefresh?.();
   };
   const showPerson = async () => {
     setHideStep('busy');
+    let ok = true;
+    if (publicHidden) {
+      ok = await setServerHidden(false);
+      if (ok) setPublicHidden(false);
+    }
     let done = 0;
     for (const p of hiddenByAdmin) {
       try {
         await request(`/admin/providers/${p.id}/active`, 'PATCH', { active: true });
         done++;
       } catch {
-        // reported below
+        ok = false;
       }
     }
     setHideStep('idle');
-    onToast?.(done === hiddenByAdmin.length ? 'Their shops are visible again. Requests that were taken down stay down.' : 'Some shops could not be shown again. Try again.', done === hiddenByAdmin.length ? 'success' : 'error');
+    onToast?.(ok ? `${u.name || 'This person'} is visible to the public again. Requests that were taken down stay down.` : 'Some of it could not be shown again. Try again.', ok ? 'success' : 'error');
     onRefresh?.();
   };
   const x = u as User & Record<string, any>;
@@ -218,22 +258,26 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
             <section className="adm-pd-sec">
               <h3>What the public sees</h3>
               <p className="adm-pd-note">
-                {showing.length
+                {publicHidden
+                  ? 'Hidden from the public: their shop, listings, pre-owned items and reviewer name are not shown, including anything they post later. Their account still works.'
+                  : showing.length
                   ? `${showing.length} shop${showing.length === 1 ? ' is' : 's are'} public. Hiding takes their shops off the marketplace and takes down their open requests. Their account still works; to stop them signing in, use Suspend.`
                   : 'None of their shops are public now. Hiding still takes down any open requests they posted.'}
               </p>
               <div className="adm-person-hide">
+                {!publicHidden && (
                 <button type="button" className={`vd-btn ${hideStep === 'sure' ? 'vd-btn-danger' : 'vd-btn-outline'}`} disabled={hideStep === 'busy'} onClick={hidePerson}>
                   <EyeOff size={16} aria-hidden="true" /> {hideStep === 'busy' ? 'Hiding…' : hideStep === 'sure' ? 'Yes, hide them from the public' : 'Hide from the public'}
                 </button>
+                )}
                 {hideStep === 'sure' && (
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setHideStep('idle')}>
                     Cancel
                   </button>
                 )}
-                {hiddenByAdmin.length > 0 && hideStep === 'idle' && (
-                  <button type="button" className="vd-btn vd-btn-lime" onClick={showPerson}>
-                    <Eye size={16} aria-hidden="true" /> Make their shops visible
+                {(publicHidden || hiddenByAdmin.length > 0) && hideStep !== 'sure' && (
+                  <button type="button" className="vd-btn vd-btn-lime" onClick={showPerson} disabled={hideStep === 'busy'}>
+                    <Eye size={16} aria-hidden="true" /> {publicHidden ? 'Show them to the public again' : 'Make their shops visible'}
                   </button>
                 )}
               </div>

@@ -3996,3 +3996,10 @@ button.adm-copychip { font: inherit; cursor: pointer; text-decoration: underline
 }
 
 .adm-person-hide { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Editing an email template */
+.adm-email-edit { display: grid; gap: 12px; margin: 14px 0; padding: 14px; border: 1px solid var(--line, #e6e1ea); border-radius: 16px; background: #fbfaf7; }
+.adm-email-edit label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.adm-email-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; min-height: 220px; resize: vertical; white-space: pre; overflow: auto; }
+.adm-email-edit-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-email-edit-open { margin: 12px 0 4px; }

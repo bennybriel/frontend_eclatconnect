@@ -29,6 +29,7 @@ import { copyText, itemPath, listingUrl, shareListing, whatsappShareUrl } from '
 import { shopPath } from '../routing';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { countView } from '../utils/insights';
 import { Review, AvailabilityStatus } from '../types';
 import { parseDescription } from './shopShared';
 import './ListingDetailsModal.css';
@@ -97,6 +98,11 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
       previous?.focus?.();
     };
   }, []);
+
+  // The shop's Insights: one view per shop or listing per visit
+  useEffect(() => {
+    countView(item, user?.id);
+  }, [item.id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening another listing from "More like this" starts at the top
   useEffect(() => {
