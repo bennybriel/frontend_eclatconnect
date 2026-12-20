@@ -1,0 +1,25 @@
+/* ECLAT AI panel and per-application line (admin approvals) */
+.eai-panel { display: grid; gap: 14px; margin-bottom: 16px; border-left: 4px solid var(--brand-royal, #4c016a); }
+.eai-head { display: flex; gap: 12px; align-items: flex-start; color: var(--brand-royal, #4c016a); }
+.eai-head h2 { margin: 0; font-size: 18px; color: var(--brand-charcoal, #1e1d1b); }
+.eai-head p { margin: 2px 0 0; font-size: 13.5px; color: #555; }
+.eai-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.eai-counts span { padding: 6px 12px; border-radius: 999px; font-size: 13px; background: #f4f4f4; color: #1e1d1b; }
+.eai-counts b { font-size: 15px; margin-right: 2px; }
+.eai-counts .is-ready { background: #f3fed6; }
+.eai-counts .is-fix { background: #fff4e0; }
+.eai-counts .is-look { background: #f1e8f6; }
+.eai-panel > .vd-btn { justify-self: start; }
+.eai-learn { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid #eee; font-size: 13.5px; }
+.eai-learn p { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.eai-top { color: #4c016a; font-weight: 600; }
+.eai-note { color: #666; font-size: 12.5px; }
+.eai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+.eai-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; background: #f7f7f7; }
+.eai-line.is-ready { background: #f3fed6; }
+.eai-line.is-fix { background: #fff4e0; }
+.eai-line.is-look { background: #f1e8f6; }
+.eai-chip { display: inline-flex; gap: 5px; align-items: center; font-weight: 700; color: #1e1d1b; }
+.eai-score, .eai-learned { font-weight: 700; color: #4c016a; }
+.eai-reasons { flex-basis: 100%; color: #444; }
