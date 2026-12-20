@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { allPublicListings } from '../../utils/publicShops';
 import { ExternalLink, EyeOff, ImageOff, MessageSquareQuote, Package, RefreshCw, RotateCcw, Search, ShieldCheck, Star } from 'lucide-react';
 import { request } from '../../api/client';
 import { Provider } from '../../types';
@@ -90,7 +91,7 @@ export const AdminContentTab: React.FC<Props> = ({ providers, onToast, focus }) 
       try {
         let rows: Item[] = [];
         if (k === 'listings') {
-          rows = listOf(await request('/public/listings')).map((l: any) => ({
+          rows = listOf(await allPublicListings()).map((l: any) => ({
             kind: 'listings',
             id: l.id,
             title: l.name || l.title || 'Untitled listing',
