@@ -1,6 +1,6 @@
 import { registrationLabel, savedRegistrationProblem, splitRegistration } from '../../utils/registration';
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, AlertTriangle, BadgeCheck, Eye, EyeOff, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2, PencilLine, Sparkles, RotateCw } from 'lucide-react';
+import { AlarmClock, AlertTriangle, BadgeCheck, Eye, EyeOff, Check, CheckCircle2, Clock, HelpCircle, ImagePlus, MapPin, MessageCircle, Phone, PlayCircle, Search, Store, Tag, UserRound, XCircle, FileSearch, ShieldAlert, Wand2, PencilLine, Sparkles, RotateCw, PhoneOff } from 'lucide-react';
 import { Provider } from '../../types';
 import { request } from '../../api/client';
 import { AdminProviderDetails } from './AdminProviderDetails';
@@ -16,6 +16,7 @@ import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/prov
 import { collapseCopies } from '../../utils/primaryProvider';
 import { whatsAppLink } from './followUps';
 import { EclatAiLine, EclatAiPanel } from './EclatAiPanel';
+import { AdminRemoveNumbersDialog, numbersFix } from './AdminRemoveNumbersDialog';
 import { recordDecision } from '../../ai/eclatAi';
 
 /** The request for a brand logo, for shops that used a personal photo as their shop picture */
@@ -59,6 +60,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const [bulkOpen, setBulkOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [photoFor, setPhotoFor] = useState<Provider | null>(null);
+  const [numbersFor, setNumbersFor] = useState<Provider[] | null>(null);
   // Tidy a shop's category, type or placeholder name; and a view of the shops sitting in "Others"
   const [editFor, setEditFor] = useState<Provider | null>(null);
   const [othersOnly, setOthersOnly] = useState(false);
@@ -360,6 +362,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         />
       )}
 
+      {(() => {
+        // Shops (any status) with a phone or WhatsApp number in their description
+        const withNumbers = providers.filter(p => numbersFix(p) !== null);
+        return withNumbers.length > 0 ? (
+          <section className="vd-card adm-fixbar">
+            <PhoneOff size={22} aria-hidden="true" />
+            <div>
+              <b>{withNumbers.length} shop{withNumbers.length === 1 ? ' has' : 's have'} a phone or WhatsApp number in the description</b>
+              <p>Customers do not see it (pages hide it), but the vendor's page reads better without it. Remove them for the vendors, after a look at each one.</p>
+            </div>
+            <button type="button" className="vd-btn vd-btn-royal" onClick={() => setNumbersFor(withNumbers)}>
+              <PhoneOff size={16} aria-hidden="true" /> Remove numbers
+            </button>
+          </section>
+        ) : null;
+      })()}
+
       {status === 'WAITING' && (
         <EclatAiPanel
           waiting={waiting}
@@ -630,6 +649,11 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                       <ImagePlus size={16} aria-hidden="true" /> Ask for a brand logo
                     </button>
                   )}
+                  {numbersFix(p) !== null && (
+                    <button type="button" className="vd-btn vd-btn-outline" onClick={() => setNumbersFor([p])}>
+                      <PhoneOff size={16} aria-hidden="true" /> Remove numbers
+                    </button>
+                  )}
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setEditFor(p)} title="Category, business or artisan, shop name">
                     <PencilLine size={16} aria-hidden="true" /> Tidy shop
                   </button>
@@ -769,6 +793,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           onToast={onToast}
         />
       )}
+      {numbersFor && <AdminRemoveNumbersDialog shops={numbersFor} onDone={onRefresh} onClose={() => setNumbersFor(null)} onToast={onToast} />}
       {photoFor && <AdminPhotoDialog provider={photoFor} onDone={onRefresh} onClose={() => setPhotoFor(null)} onToast={onToast} />}
       {confirmAction && (() => {
         // Approving a profile that still fails the check puts an incomplete shop in front of customers

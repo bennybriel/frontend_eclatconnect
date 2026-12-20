@@ -23,3 +23,12 @@
 .eai-chip { display: inline-flex; gap: 5px; align-items: center; font-weight: 700; color: #1e1d1b; }
 .eai-score, .eai-learned { font-weight: 700; color: #4c016a; }
 .eai-reasons { flex-basis: 100%; color: #444; }
+
+/* Remove numbers dialog */
+.adm-rn { max-width: 640px; }
+.adm-rn h2 { display: flex; gap: 8px; align-items: center; }
+.adm-rn-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; max-height: 50vh; overflow: auto; }
+.adm-rn-list li { display: grid; gap: 4px; padding: 10px; border-radius: 10px; background: #f7f7f7; font-size: 13px; }
+.adm-rn-before { color: #8a8a8a; text-decoration: line-through; white-space: pre-line; }
+.adm-rn-after { color: #1e1d1b; white-space: pre-line; }
+.adm-rn-manual { font-size: 13px; color: #7a4b00; background: #fff4e0; padding: 8px 10px; border-radius: 8px; }
