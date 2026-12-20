@@ -166,3 +166,68 @@ export function numberInTextProblem(...texts: (string | null | undefined)[]): st
   if (!kinds.includes('phone') && !kinds.includes('whatsapp')) return '';
   return 'Please remove the phone or WhatsApp number from your description. Customers reach you with the Chat and Call buttons on your page, so deals stay safe on ECLAT CONNECT.';
 }
+
+// Words that only introduce a number ("Call or WhatsApp:", "reach us on") go with it
+const NUMBER_LEAD =
+  /(?:(?:(?:to|call|whatsapp|whats\s?app|watsapp|wa|w\/app|contact|reach|text|sms|dm|chat|message|order|phone|tel|mobile|line|number|no\.?|or|and|me|us|on|via|at|through|with)\b|📞|📱|☎️?)[\s:;,.\-–/&|]*)*[\s:;,.\-–/&|(]*$/i;
+const WA_LINK = /\b(?:https?:\/\/)?(?:wa\.me|wa\.link|api\.whatsapp\.com)\/\S*/gi;
+
+/** The text with phone and WhatsApp numbers taken out (and the words that only introduced them).
+    `manual` when a number is written in words or broken up, so it cannot be cut out safely. */
+export function removeNumbers(text?: string | null): { text: string; changed: boolean; manual: boolean } {
+  const src = String(text || '');
+  // A WhatsApp link is a number too: handled the same way below
+  let out = src.replace(WA_LINK, ' 08000000000 ');
+  let phones = hits(out).filter(h => h.kind === 'phone');
+  for (let i = phones.length - 1; i >= 0; i--) {
+    const h = phones[i];
+    const pre = out.slice(0, h.start);
+    const post = out.slice(h.end);
+    if (/\[\s*$/.test(pre) && /^\s*\]/.test(post)) out = pre.replace(/\[\s*$/, '') + out.slice(h.start, h.end) + post.replace(/^\s*\]/, '');
+  }
+  phones = hits(out).filter(h => h.kind === 'phone');
+  // Nothing to take out: the owner's text is left exactly as written
+  if (!phones.length) return { text: src, changed: false, manual: findContacts(src).includes('phone') };
+  const MARK = '\u0000';
+  for (let i = phones.length - 1; i >= 0; i--) {
+    const h = phones[i];
+    const before = out.slice(0, h.start);
+    // "(08031234567)" in the middle of a sentence: just the brackets and the number
+    if (/\(\s*$/.test(before) && /^\s*\)/.test(out.slice(h.end)) && !/[:\n]\s*\(\s*$/.test(before)) {
+      out = before.replace(/[ \t]*\(\s*$/, '') + MARK + out.slice(h.end).replace(/^\s*\)/, '');
+      continue;
+    }
+    const lead = before.match(NUMBER_LEAD)?.[0] || '';
+    // Keep a sentence that only happens to end in "on" or "at": take the lead-in words only
+    // when they are short and contact-like
+    const cut = lead.length <= 40 && /call|whats|wa\b|contact|reach|text|sms|dm|chat|message|order|via|phone|tel|mobile|line|number|no\b|[:\-]/i.test(lead) ? lead.length : 0;
+    let end = h.end;
+    let say = '';
+    // "0803… / 0905…": take the joining marks too
+    while (end < out.length && /[ \t)/,|&]/.test(out[end])) end++;
+    // "Contact us on 0803… for bookings." : the rest of that short contact sentence goes too
+    if (cut) {
+      const rest = out.slice(end).match(/^[^.!?\n]*[.!?]?/)?.[0] || '';
+      const short = rest.trim().split(/\s+/).filter(Boolean).length <= 5;
+      PHONE.lastIndex = 0;
+      if (short && !PHONE.test(rest)) end += rest.length;
+      // A longer sentence keeps its meaning: "Call 0803… for your birthday cakes" becomes
+      // "Message us on ECLAT CONNECT for your birthday cakes"
+      else if (!short) say = 'Message us on ECLAT CONNECT';
+      PHONE.lastIndex = 0;
+    }
+    const left = before.slice(0, before.length - cut).replace(/[ \t]+$/, '');
+    const right = out.slice(end).replace(/^[ \t]+/, '');
+    const gap = (a: string, b: string) => (a && b && !/\n$/.test(a) && !/^[\n.,!?;:]/.test(b) ? ' ' : '');
+    out = say ? left + gap(left, 'x') + say + gap('x', right) + right : left + MARK + gap(left, right) + right;
+  }
+  // Lines that held only the number disappear; elsewhere the text stays as the owner wrote it
+  out = out
+    .split('\n')
+    .filter(l => !(l.includes(MARK) && !l.replace(new RegExp(MARK, 'g'), '').trim()))
+    .join('\n')
+    .replace(new RegExp(MARK, 'g'), '')
+    .trim();
+  const manual = findContacts(out).includes('phone');
+  return { text: out, changed: out !== src.trim(), manual };
+}
