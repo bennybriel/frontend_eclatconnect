@@ -1,4 +1,4 @@
-import { request } from '../api/client';
+import { allPublicShops } from './publicShops';
 import type { Category } from '../types';
 
 /**
@@ -28,9 +28,9 @@ const familyOf = (name: string): string => {
 let shopCounts: Promise<Map<string, number>> | null = null;
 const loadShopCounts = (): Promise<Map<string, number>> => {
   if (!shopCounts) {
-    shopCounts = request<any>('/public/providers?size=500')
+    shopCounts = allPublicShops()
       .then(d => {
-        const list: any[] = Array.isArray(d) ? d : d?.content || d?.items || [];
+        const list: any[] = Array.isArray(d) ? d : [];
         const m = new Map<string, number>();
         for (const p of list) if (p?.category_id) m.set(p.category_id, (m.get(p.category_id) || 0) + 1);
         return m;

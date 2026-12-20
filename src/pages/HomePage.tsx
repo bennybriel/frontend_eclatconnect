@@ -1,4 +1,5 @@
 import { placeOf } from '../utils/areas';
+import { allPublicShops } from '../utils/publicShops';
 import { providerCta, roleOf } from '../utils/access';
 import { dedupePublicShops } from '../utils/primaryProvider';
 import { useAuth } from '../context/AuthContext';
@@ -386,7 +387,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     Promise.all([
       request<any[]>('/public/listings').catch(() => []),
       request<any[]>('/public/requests').catch(() => []),
-      request<any[]>('/public/providers').catch(() => []),
+      allPublicShops().catch(() => []),
     ]).then(([listingsData, requestsData, providersData]) => {
       if (!isMounted) return;
 

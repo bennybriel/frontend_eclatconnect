@@ -1,4 +1,5 @@
 import { UpdateNotice } from './components/UpdateNotice';
+import { publicShops } from './utils/publicShops';
 import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
 import { inArea, tidyLocations } from './utils/areas';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
@@ -291,10 +292,10 @@ export const App: React.FC = () => {
       const qs = params.toString() ? `?${params.toString()}` : '';
 
       if (page === 'Businesses') {
-        const data = await request(`/public/providers${qs}`);
+        const data = await publicShops('BUSINESS', params);
         setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'BUSINESS'));
       } else if (page === 'Professionals' || page === 'Artisans') {
-        const data = await request(`/public/providers${qs}`);
+        const data = await publicShops('ARTISAN', params);
         setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'PROFESSIONAL'));
       } else if (page === 'Products') {
         params.set('kind', 'PRODUCT');
