@@ -37,6 +37,17 @@ export const getCategoriesForType = (categories: Category[], listingType: Listin
     const isGeneral = (c.target_type || 'ALL').toUpperCase() === 'ALL';
     if (!seen || ((seen.target_type || 'ALL').toUpperCase() === 'ALL' && !isGeneral)) byName.set(key, c);
   }
+  // Always offer "Others", so someone whose skill or trade is not listed can pick it and type it.
+  // The server has "Others" only for businesses, so artisans (and services) borrow that one until
+  // an "Others" of their own type is added in Admin > Categories and areas (then that one is used).
+  if (listingType !== 'ALL' && !byName.has('others')) {
+    const isOthers = (c: Category) => c.name.trim().toLowerCase() === 'others';
+    const borrowed =
+      categories.find(c => isOthers(c) && (c.target_type || 'ALL').toUpperCase() === 'ALL') ||
+      categories.find(c => isOthers(c) && (c.target_type || '').toUpperCase() === 'BUSINESS') ||
+      categories.find(isOthers);
+    if (borrowed) byName.set('others', borrowed);
+  }
   const unique = Array.from(byName.values());
 
   // Sort: standard alphabetically, with "Others" guaranteed at the very end
