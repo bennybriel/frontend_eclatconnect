@@ -311,8 +311,15 @@ export const App: React.FC = () => {
         const data = await request(`/public/listings?${params.toString()}`);
         setItems(byArea(data));
       } else if (page === 'Requests') {
-        const data = await request(`/public/requests${qs}`);
-        setItems(byArea(data).filter((r: any) => r.request_type !== 'PREOWNED_SALE'));
+        // The default list leaves out met product and service requests, so ask for those as well:
+        // they stay on the board under "Done through ECLAT CONNECT" as proof that deals happen here.
+        const [open, met] = await Promise.all([
+          request<any[]>(`/public/requests${qs}`),
+          request<any[]>(`/public/requests?status=FULFILLED${qs ? `&${params.toString()}` : ''}`).catch(() => []),
+        ]);
+        const seen = new Set<string>();
+        const all = [...(Array.isArray(open) ? open : []), ...(Array.isArray(met) ? met : [])].filter(r => r && !seen.has(r.id) && seen.add(r.id));
+        setItems(byArea(all).filter((r: any) => r.request_type !== 'PREOWNED_SALE'));
       } else if (page === 'My Requests') {
         const data = await request('/me/requests');
         setMyRequests(data);

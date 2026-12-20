@@ -392,3 +392,9 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+
+/* Requests taking too long: the "older than" day picker */
+.fu-days { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.fu-days .fu-outcome { justify-content: center; }
+.vd button.fu-outcome.is-on,
+.vd button.fu-outcome.is-on:hover { background: var(--brand-royal, #4c016a); color: #fff; border-color: var(--brand-royal, #4c016a); }
