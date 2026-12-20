@@ -600,6 +600,11 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({
                     {[cat, area].filter(Boolean).join(' · ')}
                     {when ? ` · ${new Date(when).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}
                   </span>
+                  {!sold && (r.response_count || 0) > 0 && (
+                    <span className="rq-done-quotes">
+                      {r.response_count} {r.response_count === 1 ? 'seller' : 'sellers'} replied
+                    </span>
+                  )}
                 </li>
               );
             })}

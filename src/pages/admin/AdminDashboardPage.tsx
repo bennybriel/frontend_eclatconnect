@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ClipboardList,
   PhoneCall,
+  Hourglass,
   FileClock,
   Flag,
   FolderTree,
@@ -62,6 +63,7 @@ import { AdminBroadcastTab } from './AdminBroadcastTab';
 import { AdminOverview } from './AdminOverview';
 import { AdminCommunityTab } from './AdminCommunityTab';
 import { AdminFollowUpTab } from './AdminFollowUpTab';
+import { AdminSlowRequestsTab } from './AdminSlowRequestsTab';
 import { followUps, loadReminderPrefs } from './followUps';
 import { isDeleted } from './AccountActionDialog';
 import '../../styles/vendor.css';
@@ -93,6 +95,7 @@ export type AdminTab =
   | 'overview'
   | 'approvals'
   | 'followups'
+  | 'slowrequests'
   | 'users'
   | 'roles'
   | 'reports'
@@ -114,6 +117,7 @@ const TITLE: Record<AdminTab, string> = {
   overview: 'Admin overview',
   approvals: 'Applications to review',
   followups: 'People to call',
+  slowrequests: 'Requests taking too long',
   users: 'People and accounts',
   roles: 'Who can do what',
   reports: 'Reports from users',
@@ -134,6 +138,7 @@ const TITLE: Record<AdminTab, string> = {
 
 const SUB: Partial<Record<AdminTab, string>> = {
   approvals: 'New shops and artisans. Open one, check it, then approve it or ask them to fix something.',
+  slowrequests: 'Requests that sellers replied to but are still open after some days. Ask the person what happened, on WhatsApp or in the app.',
   followups: 'People who signed up but have not finished their profile. Send them to your caller with one tap.',
   users: 'Everyone with an account. Tap Manage to change what someone can do, or to switch an account on or off.',
   roles: 'What customers, sellers and admins are each allowed to do.',
@@ -157,6 +162,7 @@ const VALID_TABS: AdminTab[] = [
   'overview',
   'approvals',
   'followups',
+  'slowrequests',
   'users',
   'roles',
   'reports',
@@ -386,6 +392,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Shops and artisans">
           <NavBtn t="approvals" type="ALL" icon={<ShieldCheck size={19} />} label="Applications to review" count={pendingCount} alert />
           <NavBtn t="followups" icon={<PhoneCall size={19} />} label="People to call" count={callCount} alert />
+          <NavBtn t="slowrequests" icon={<Hourglass size={19} />} label="Requests taking too long" />
           <NavBtn t="community" icon={<Users size={19} />} label="Vendor community" />
           <NavBtn t="approvals" type="BUSINESS" icon={<Store size={19} />} label="Businesses" count={businessCount} />
           <NavBtn t="approvals" type="PROFESSIONAL" icon={<Wrench size={19} />} label="Artisans" count={proCount} />
@@ -591,6 +598,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   )}
                   {tab === 'messages' && <AdminChatReportsTab onToast={onToast} />}
               {tab === 'community' && <AdminCommunityTab shops={shops} adminIds={adminIds} onToast={onToast} />}
+              {tab === 'slowrequests' && <AdminSlowRequestsTab users={users} onToast={onToast} />}
               {tab === 'followups' && (
                 <AdminFollowUpTab
                   shops={shops}
