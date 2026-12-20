@@ -15,6 +15,8 @@ import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabe
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 import { collapseCopies } from '../../utils/primaryProvider';
 import { whatsAppLink } from './followUps';
+import { EclatAiLine, EclatAiPanel } from './EclatAiPanel';
+import { recordDecision } from '../../ai/eclatAi';
 
 /** The request for a brand logo, for shops that used a personal photo as their shop picture */
 const logoRequestMessage = (p: Provider) =>
@@ -105,6 +107,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         status: newStatus,
         reason: reason || `Application ${newStatus} by administrator`,
       });
+      // Every decision teaches ECLAT AI (src/ai/eclatAi.ts)
+      const decided = allRows.find(p => p.id === providerId);
+      if (decided && (newStatus === 'APPROVED' || newStatus === 'REJECTED' || newStatus === 'MORE_INFO')) recordDecision(decided as any, newStatus);
       if (newStatus === 'APPROVED') {
         // New vendors join the vendor community: the invite goes out on WhatsApp as they are approved
         let invite = '';
@@ -251,6 +256,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     for (const p of needFix) {
       try {
         await request(`/admin/providers/${p.id}/status`, 'PATCH', { status: 'MORE_INFO', reason: messageFor(p) });
+        recordDecision(p as any, 'MORE_INFO');
         noteAsked(p.id);
         sent++;
       } catch {
@@ -351,6 +357,18 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           tone="danger"
           onConfirm={runDeadlineCheck}
           onCancel={() => setDeadlineOpen(false)}
+        />
+      )}
+
+      {status === 'WAITING' && (
+        <EclatAiPanel
+          waiting={waiting}
+          all={providers}
+          onToast={onToast}
+          onApproveMany={async list => {
+            for (const p of list) await handleUpdateStatus(p.id, 'APPROVED');
+            onToast(`ECLAT AI: ${list.length} shop${list.length === 1 ? '' : 's'} approved.`, 'success');
+          }}
         />
       )}
 
@@ -585,6 +603,8 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                     </button>
                   );
                 })()}
+
+                {(p.status === 'PENDING' || p.status === 'MORE_INFO') && <EclatAiLine provider={p} />}
 
                 <div className="adm-app-actions">
                   <button type="button" className="vd-btn vd-btn-royal" onClick={() => setDetailId(p.id)}>
