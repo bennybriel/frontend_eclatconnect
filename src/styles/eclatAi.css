@@ -32,3 +32,8 @@
 .adm-rn-before { color: #8a8a8a; text-decoration: line-through; white-space: pre-line; }
 .adm-rn-after { color: #1e1d1b; white-space: pre-line; }
 .adm-rn-manual { font-size: 13px; color: #7a4b00; background: #fff4e0; padding: 8px 10px; border-radius: 8px; }
+
+/* Picture check */
+.eai-photo { font-weight: 600; color: #3d5a00; }
+.eai-photo.is-selfie { color: #7a1f1f; }
+.eai-photos { margin: 0; font-size: 13px; color: #4c016a; }

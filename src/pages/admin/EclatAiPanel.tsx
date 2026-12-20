@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { BrainCircuit, CheckCircle2, Download, Eye, GraduationCap, Upload, Wrench } from 'lucide-react';
 import { Provider } from '../../types';
-import { AiResult, FEATURE_LABEL, MIN_EXAMPLES, assess, examples, exportExamples, importExamples, learnFromPast, model, topLessons } from '../../ai/eclatAi';
+import { AiResult, FEATURE_LABEL, MIN_EXAMPLES, assess, examples, exportExamples, importExamples, learnFromPast, model, topLessons, train } from '../../ai/eclatAi';
 import { ConfirmDialog } from './adminShared';
+import { checkPhoto, photoResult, usePhotoChecks } from '../../ai/photoCheck';
 import '../../styles/eclatAi.css';
 
 const VERDICT: Record<AiResult['verdict'], { label: string; icon: React.ElementType; cls: string }> = {
@@ -13,6 +14,7 @@ const VERDICT: Record<AiResult['verdict'], { label: string; icon: React.ElementT
 
 /** One line on each waiting application: ECLAT AI's verdict, score and reasons */
 export const EclatAiLine: React.FC<{ provider: Provider }> = ({ provider }) => {
+  usePhotoChecks([provider.image_url]);
   const r = assess(provider as any);
   const v = VERDICT[r.verdict];
   return (
@@ -21,6 +23,11 @@ export const EclatAiLine: React.FC<{ provider: Provider }> = ({ provider }) => {
         <v.icon size={14} aria-hidden="true" /> ECLAT AI: {v.label}
       </span>
       <span className="eai-score">{r.score}/100</span>
+      {provider.image_url && (
+        <span className={`eai-photo${r.selfie ? ' is-selfie' : ''}`}>
+          {r.selfie === null ? 'Checking picture…' : r.selfie ? 'Picture: personal photo' : 'Picture: logo or work photo'}
+        </span>
+      )}
       {r.learned !== null && <span className="eai-learned">Learned guess: {Math.round(r.learned * 100)}% approve</span>}
       <span className="eai-reasons">{r.reasons.slice(0, 3).join(' · ')}</span>
     </div>
@@ -42,10 +49,14 @@ export const EclatAiPanel: React.FC<Props> = ({ waiting, all, onApproveMany, onT
   const fileRef = useRef<HTMLInputElement>(null);
 
   const pending = waiting.filter(p => p.status === 'PENDING');
+  // Pictures are checked in the background; the counts update as each one finishes
+  usePhotoChecks(pending.map(p => p.image_url));
   const results = pending.map(p => ({ p, r: assess(p as any) }));
   const ready = results.filter(x => x.r.verdict === 'ready').map(x => x.p);
   const fix = results.filter(x => x.r.verdict === 'fix').length;
   const look = results.filter(x => x.r.verdict === 'look').length;
+  const selfies = results.filter(x => x.r.selfie).length;
+  const checking = results.filter(x => x.p.image_url && x.r.selfie === null).length;
   const lessons = examples();
   const fromAdmins = lessons.filter(e => e.source === 'admin').length;
   const m = model();
@@ -75,6 +86,12 @@ export const EclatAiPanel: React.FC<Props> = ({ waiting, all, onApproveMany, onT
         <span className="is-fix"><b>{fix}</b> need fixing</span>
         <span className="is-look"><b>{look}</b> for you to look at</span>
       </div>
+      {(selfies > 0 || checking > 0) && (
+        <p className="eai-photos">
+          {selfies > 0 && `${selfies} use${selfies === 1 ? 's' : ''} a personal photo instead of a logo: use Ask for a brand logo on ${selfies === 1 ? 'it' : 'them'}. `}
+          {checking > 0 && `Checking ${checking} picture${checking === 1 ? '' : 's'} on this device…`}
+        </p>
+      )}
 
       {ready.length > 0 && (
         <button type="button" className="vd-btn vd-btn-royal" onClick={() => setConfirm(true)}>
@@ -103,7 +120,15 @@ export const EclatAiPanel: React.FC<Props> = ({ waiting, all, onApproveMany, onT
             onClick={() => {
               const n = learnFromPast(all as any);
               refresh();
-              onToast(n ? `ECLAT AI learned from ${n} shops decided before.` : 'No past decisions to learn from yet.', 'success');
+              onToast(n ? `ECLAT AI learned from ${n} shops decided before. Checking their pictures to learn from those too…` : 'No past decisions to learn from yet.', 'success');
+              // The pictures of decided shops teach it how this team treats personal photos
+              const pics = (all as any[]).filter(p => (p.status === 'APPROVED' || p.status === 'REJECTED') && p.image_url && !photoResult(p.image_url));
+              if (pics.length)
+                Promise.all(pics.map(p => checkPhoto(p.image_url))).then(() => {
+                  train();
+                  refresh();
+                  onToast(`ECLAT AI checked ${pics.length} more picture${pics.length === 1 ? '' : 's'} and learned from them.`, 'success');
+                });
             }}
           >
             <GraduationCap size={16} aria-hidden="true" /> Learn from past decisions

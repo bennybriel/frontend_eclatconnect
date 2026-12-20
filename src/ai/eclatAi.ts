@@ -12,6 +12,7 @@ import { Provider } from '../types';
 import { blockingIssues, checkProfile, descriptionWords, isFillerDescription } from '../utils/profileQuality';
 import { findContacts } from '../chat/offPlatform';
 import { savedRegistrationProblem } from '../utils/registration';
+import { photoResult } from './photoCheck';
 
 export const MODEL_VERSION = 1;
 
@@ -35,7 +36,10 @@ export const FEATURES = [
   'reg_photo',
   'blocking',
   'is_artisan',
+  // Added with the picture check: filled from photoCheck.ts results, also for older lessons
+  'photo_selfie',
 ] as const;
+const SELFIE_AT = FEATURES.indexOf('photo_selfie');
 export type FeatureName = (typeof FEATURES)[number];
 
 const has = (v: unknown) => Boolean(String(v ?? '').trim());
@@ -65,6 +69,7 @@ export function featuresOf(p: Provider & Record<string, any>): number[] {
     reg_photo: has(p.cac_document_url) ? 1 : 0,
     blocking: Math.min(blockingIssues(issues).length, 5) / 5,
     is_artisan: p.type === 'PROFESSIONAL' ? 1 : 0,
+    photo_selfie: photoResult(p.image_url)?.selfie ? 1 : 0,
   };
   return FEATURES.map(k => f[k]);
 }
@@ -79,6 +84,8 @@ export interface AiResult {
   score: number;
   /** Plain reasons, most important first */
   reasons: string[];
+  /** The picture check: true selfie, false logo or work photo, null not checked (yet) */
+  selfie: boolean | null;
   /** What the learned model thinks: the chance this team approves it (null until it has learned) */
   learned: number | null;
 }
@@ -116,6 +123,14 @@ function ruleCheck(p: Provider & Record<string, any>): { score: number; reasons:
   }
   if (has(p.custom_category) && !has(p.category_id)) reasons.push(`Typed their own category: "${p.custom_category}"`);
 
+  // Picture check (photoCheck.ts): a face filling the picture is a personal photo, not a brand logo
+  const photo = photoResult(p.image_url);
+  if (photo?.selfie) {
+    reasons.unshift('Picture looks like a personal photo (a face), not a logo or photo of their work');
+    score -= 15;
+    worry = true;
+  }
+
   for (const i of issues.filter(x => x.level === 'tip').slice(0, 2)) reasons.push(i.title);
   if (!reasons.length) reasons.push('Everything we check is in place');
 
@@ -132,6 +147,8 @@ export interface Example {
   id: string;
   name: string;
   x: number[];
+  /** The shop picture, so its check result can be added when it finishes (after the decision) */
+  img?: string;
   decision: Decision;
   /** 'admin': decided in this page; 'past': taken from shops decided before ECLAT AI */
   source: 'admin' | 'past';
@@ -162,17 +179,30 @@ const read = <T,>(k: string, d: T): T => {
   }
 };
 
-export const examples = (): Example[] => read<Example[]>(EX_KEY, []).filter(e => e.v === MODEL_VERSION && e.x?.length === FEATURES.length);
+/** Saved lessons, brought up to the current features: lessons saved before the picture check get
+    its result added from the device's picture checks (0 while unknown) */
+export const examples = (): Example[] =>
+  read<Example[]>(EX_KEY, [])
+    .filter(e => e.v === MODEL_VERSION && Array.isArray(e.x) && e.x.length >= SELFIE_AT && e.x.length <= FEATURES.length)
+    .map(e => {
+      const x = [...e.x];
+      while (x.length < FEATURES.length) x.push(0);
+      const photo = photoResult(e.img);
+      if (photo) x[SELFIE_AT] = photo.selfie ? 1 : 0;
+      return { ...e, x };
+    });
 const saveExamples = (list: Example[]) => localStorage.setItem(EX_KEY, JSON.stringify(list.slice(-5000)));
 export const model = (): Model | null => {
   const m = read<Model | null>(MODEL_KEY, null);
-  return m && m.v === MODEL_VERSION && m.w?.length === FEATURES.length ? m : null;
+  if (m && m.v === MODEL_VERSION && m.w?.length === FEATURES.length) return m;
+  // Learned before a feature was added: learn again from the same lessons
+  return m ? train() : null;
 };
 
 /** Saves an admin decision as a lesson. The latest decision on a shop replaces older ones. */
 export function recordDecision(p: Provider & Record<string, any>, decision: Decision, source: Example['source'] = 'admin') {
   const list = examples().filter(e => !(e.id === String(p.id) && (source === 'admin' || e.source === 'past')));
-  list.push({ id: String(p.id), name: String(p.name || ''), x: featuresOf(p), decision, source, at: new Date().toISOString(), v: MODEL_VERSION });
+  list.push({ id: String(p.id), name: String(p.name || ''), x: featuresOf(p), img: p.image_url || undefined, decision, source, at: new Date().toISOString(), v: MODEL_VERSION });
   saveExamples(list);
   train();
 }
@@ -183,7 +213,7 @@ export function learnFromPast(providers: (Provider & Record<string, any>)[]): nu
   const past = providers.filter(p => !known.has(String(p.id)) && (p.status === 'APPROVED' || p.status === 'REJECTED'));
   const list = examples().filter(e => e.source === 'admin');
   for (const p of past)
-    list.push({ id: String(p.id), name: String(p.name || ''), x: featuresOf(p), decision: p.status as Decision, source: 'past', at: new Date().toISOString(), v: MODEL_VERSION });
+    list.push({ id: String(p.id), name: String(p.name || ''), x: featuresOf(p), img: p.image_url || undefined, decision: p.status as Decision, source: 'past', at: new Date().toISOString(), v: MODEL_VERSION });
   saveExamples(list);
   train();
   return past.length;
@@ -263,6 +293,7 @@ export const FEATURE_LABEL: Record<FeatureName, string> = {
   reg_photo: 'a certificate photo',
   blocking: 'missing required details',
   is_artisan: 'being an artisan',
+  photo_selfie: 'a personal photo instead of a logo',
 };
 
 // ---------------------------------------------------------------- Together
@@ -278,7 +309,8 @@ export function assess(p: Provider & Record<string, any>): AiResult {
     verdict = 'look';
     reasons.unshift(`Shops like this were often not approved before (${Math.round(learned * 100)}% chance)`);
   }
-  return { verdict, score: r.score, reasons, learned };
+  const photo = photoResult(p.image_url);
+  return { verdict, score: r.score, reasons, learned, selfie: photo ? photo.selfie : null };
 }
 
 /** All saved lessons as a file, for keeping or moving to the server later */
@@ -292,7 +324,7 @@ export function importExamples(text: string): number {
   if (data?.version !== MODEL_VERSION || !Array.isArray(data.examples)) throw new Error('This is not an ECLAT AI lessons file for this version.');
   const mine = examples();
   const seen = new Set(mine.map(e => `${e.id}|${e.decision}|${e.at}`));
-  const add = (data.examples as Example[]).filter(e => e.x?.length === FEATURES.length && !seen.has(`${e.id}|${e.decision}|${e.at}`));
+  const add = (data.examples as Example[]).filter(e => Array.isArray(e.x) && e.x.length >= SELFIE_AT && e.x.length <= FEATURES.length && !seen.has(`${e.id}|${e.decision}|${e.at}`));
   saveExamples([...mine, ...add]);
   train();
   return add.length;
