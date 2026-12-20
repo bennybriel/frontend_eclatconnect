@@ -26,4 +26,15 @@ The website already reads `customer_id`, `customer_name` and `customer_phone` wh
 With them, the page shows Ask on WhatsApp, Call and Chat in the app for each request.
 The public must never see these fields.
 
+## 3. Shop lists stop at 100 (needed soon)
+
+`GET /public/providers` returns at most 100 shops, newest first, and ignores `page`, `size`,
+`limit` and `offset`. On 20 December there were 107 approved shops (63 businesses, 44 artisans),
+so the 7 oldest disappeared from the website. The website now asks for `?type=BUSINESS` and
+`?type=ARTISAN` separately, which works until either type passes 100.
+
+Please add paging, Sir: `page` and `size` (or `limit` and `offset`) on `/public/providers`,
+`/public/listings` and `/public/requests`, with the total count (for example a `X-Total-Count`
+header or `{ items, total }`). The website will then load every page.
+
 Thank you, Sir.
