@@ -1,4 +1,5 @@
 import { addressToSave } from '../utils/areas';
+import { numberInTextProblem } from '../chat/offPlatform';
 import React, { useEffect, useState } from 'react';
 import { Ban, Hourglass, MapPin, Package, PlusCircle, ShoppingBag, Store, Tag, Wrench } from 'lucide-react';
 import { Category, Location, Provider } from '../types';
@@ -64,6 +65,7 @@ export const NewListingPage: React.FC<NewListingPageProps> = ({ categories, loca
       document.getElementById('ppf-name')?.focus();
       return;
     }
+    { const bad = numberInTextProblem(name, description); if (bad) { setProblem({ field: 'description', msg: bad }); return; } }
 
     setSubmitting(true);
     try {

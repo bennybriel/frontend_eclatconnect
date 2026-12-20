@@ -1,4 +1,5 @@
 import { addressToSave, keptLocationId } from '../utils/areas';
+import { numberInTextProblem } from '../chat/offPlatform';
 import { sortMyProviders } from '../utils/primaryProvider';
 import React, { useState, useEffect } from 'react';
 import { Category, Location, Provider } from '../types';
@@ -68,6 +69,7 @@ export const ProviderApplicationPage: React.FC<ProviderApplicationPageProps> = (
       onToast('Business name, phone and description are required', 'error');
       return;
     }
+    { const bad = numberInTextProblem(name, description); if (bad) { onToast(bad, 'error'); return; } }
 
     setSubmitting(true);
     try {

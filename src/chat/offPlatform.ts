@@ -158,3 +158,11 @@ export function hideContacts(text?: string | null): string {
   // "WhatsApp (use Chat…) (use Chat…)" reads badly: say it once
   return out.replace(new RegExp(`(?:${HIDDEN_PUBLIC.replace(/[()]/g, '\\$&')}[\\s/:,.-]*){2,}`, 'g'), `${HIDDEN_PUBLIC} `).replace(/ {2,}/g, ' ').trim();
 }
+
+/** Shop and listing text may not carry a phone or WhatsApp number: customers reach sellers
+    through Chat and Call, so deals stay on ECLAT CONNECT. Returns the message to show, or ''. */
+export function numberInTextProblem(...texts: (string | null | undefined)[]): string {
+  const kinds = texts.flatMap(t => findContacts(String(t || '')));
+  if (!kinds.includes('phone') && !kinds.includes('whatsapp')) return '';
+  return 'Please remove the phone or WhatsApp number from your description. Customers reach you with the Chat and Call buttons on your page, so deals stay safe on ECLAT CONNECT.';
+}

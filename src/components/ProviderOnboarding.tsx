@@ -1,4 +1,5 @@
 import { tidyLocations } from '../utils/areas';
+import { numberInTextProblem } from '../chat/offPlatform';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -248,6 +249,8 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
     }
     if (n === 3) {
       if (description.trim().length < 30) return fail('desc', 'Write at least a couple of sentences (30 characters or more).');
+      const bad = numberInTextProblem(name, description);
+      if (bad) return fail('desc', bad);
     }
     return true;
   };

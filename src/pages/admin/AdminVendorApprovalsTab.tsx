@@ -14,6 +14,11 @@ import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/pro
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 import { collapseCopies } from '../../utils/primaryProvider';
+import { whatsAppLink } from './followUps';
+
+/** The request for a brand logo, for shops that used a personal photo as their shop picture */
+const logoRequestMessage = (p: Provider) =>
+  `Hello, this is ECLAT CONNECT. Thank you for joining. On your page "${p.name}", please change your picture from a personal photo to your brand logo, or a clear photo of your work or products. It helps customers recognise and trust your ${p.type === 'PROFESSIONAL' ? 'work' : 'shop'}. To change it: open your Dashboard, then ${p.type === 'PROFESSIONAL' ? 'My artisan profile' : 'My shop profile'}, then Logo. Thank you.`;
 
 interface AdminVendorApprovalsTabProps {
   providers: Provider[];
@@ -588,6 +593,23 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setPhotoFor(p)}>
                     <ImagePlus size={16} aria-hidden="true" /> {p.image_url ? 'Change their photo' : 'Add their photo'}
                   </button>
+                  {p.image_url && (
+                    <button
+                      type="button"
+                      className="vd-btn vd-btn-outline"
+                      title="They used a personal photo: ask for their brand logo or a photo of their work"
+                      onClick={() => {
+                        const msg = logoRequestMessage(p);
+                        if (p.status !== 'APPROVED') return setDialog({ provider: p, kind: 'MORE_INFO', text: msg });
+                        // A live shop stays live: the request goes on WhatsApp instead of putting it on hold
+                        const phone = vendorPhone(p);
+                        if (phone) window.open(whatsAppLink(phone, msg), '_blank', 'noopener');
+                        else navigator.clipboard?.writeText(msg).then(() => onToast('No phone on this shop. The message is copied: send it to them.', 'info'));
+                      }}
+                    >
+                      <ImagePlus size={16} aria-hidden="true" /> Ask for a brand logo
+                    </button>
+                  )}
                   <button type="button" className="vd-btn vd-btn-outline" onClick={() => setEditFor(p)} title="Category, business or artisan, shop name">
                     <PencilLine size={16} aria-hidden="true" /> Tidy shop
                   </button>

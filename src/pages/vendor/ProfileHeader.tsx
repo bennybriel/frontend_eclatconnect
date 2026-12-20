@@ -59,7 +59,7 @@ export const ProfileHeader: React.FC<Props> = ({ provider, user, isArtisan, name
           <div className="vd-ph-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
         </div>
         <div className="vd-ph-owner" aria-label="Account owner">
-          <p className="vd-ph-owner-title"><ShieldCheck size={15} aria-hidden="true" /> Account owner <span>Private, not shown to customers</span></p>
+          <p className="vd-ph-owner-title"><ShieldCheck size={15} aria-hidden="true" /> Account owner <span>Only you can see this box. Your shop page is shown to customers.</span></p>
           <ul>
             <li><UserRound size={15} aria-hidden="true" /> {user?.name || (provider as any).owner_name || '—'}</li>
             <li><Mail size={15} aria-hidden="true" /> {user?.email || (provider as any).owner_email || '—'}</li>
