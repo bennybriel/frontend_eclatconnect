@@ -1,4 +1,5 @@
 import { mapLink, placeOf } from '../utils/areas';
+import { allPublicListings } from '../utils/publicShops';
 import { QrButton } from '../components/QrCode';
 import { TrustChecks } from '../components/TrustChecks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,7 +48,7 @@ export const ListingPage: React.FC<Props> = ({ onNavigate, onToast, onReport, is
     setPhoto(0);
     (async () => {
       try {
-        const list = listOf(await request<any>('/public/listings'));
+        const list = listOf(await allPublicListings());
         const found = list.find(l => String(l.id) === id);
         if (!live) return;
         setAll(list);

@@ -1,5 +1,5 @@
 import { UpdateNotice } from './components/UpdateNotice';
-import { publicShops } from './utils/publicShops';
+import { publicShops, publicListings } from './utils/publicShops';
 import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
 import { inArea, tidyLocations } from './utils/areas';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
@@ -298,8 +298,7 @@ export const App: React.FC = () => {
         const data = await publicShops('ARTISAN', params);
         setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'PROFESSIONAL'));
       } else if (page === 'Products') {
-        params.set('kind', 'PRODUCT');
-        const data = await request(`/public/listings?${params.toString()}`);
+        const data = await publicListings('PRODUCT', params);
         setItems(byArea(data));
       } else if (page === 'Pre-owned') {
         const [preownedReqs, usedListings] = await Promise.all([
@@ -308,8 +307,7 @@ export const App: React.FC = () => {
         ]);
         setItems(byArea([...(Array.isArray(preownedReqs) ? preownedReqs : []).map(soldIfMet), ...usedListings]));
       } else if (page === 'Services') {
-        params.set('kind', 'SERVICE');
-        const data = await request(`/public/listings?${params.toString()}`);
+        const data = await publicListings('SERVICE', params);
         setItems(byArea(data));
       } else if (page === 'Requests') {
         // The default list leaves out met product and service requests, so ask for those as well:
@@ -550,11 +548,19 @@ export const App: React.FC = () => {
   };
 
   /** Shows a page and puts its address in the address bar (see routing.ts) */
-  const handleNavigate = (targetPage: string, options: { replace?: boolean } = {}) => {
+  const handleNavigate = (targetPage: string, options: { replace?: boolean; keepFilters?: boolean } = {}) => {
     setSelectedItem(null);
     // A path such as /shop/<id> or /listing/<id> opens that page directly
     const isPath = targetPage.startsWith('/');
-    setPage(isPath ? pageFor(targetPage) : targetPage);
+    const nextPage = isPath ? pageFor(targetPage) : targetPage;
+    // Leaving a list page starts the next one fresh: a category or search picked on Businesses
+    // (say "Others") must not carry over and leave Requests, Artisans or Products looking empty
+    if (!options.keepFilters && FILTER_PAGES.includes(page) && nextPage !== page) {
+      setQ('');
+      setCategoryFilter('');
+      setLocationFilter('');
+    }
+    setPage(nextPage);
     const url = isPath ? targetPage : pathFor(targetPage);
     setPathKey(url.split('?')[0]);
     if (url !== window.location.pathname + window.location.search) {
@@ -583,7 +589,7 @@ export const App: React.FC = () => {
       // Same page: filters may not change, so load the results directly
       loadCatalogData({ q: searchQ, category_id: '', location_id: '' });
     } else {
-      handleNavigate(target);
+      handleNavigate(target, { keepFilters: true });
     }
   };
 

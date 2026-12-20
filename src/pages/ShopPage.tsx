@@ -1,4 +1,5 @@
 import { mapLink, placeOf } from '../utils/areas';
+import { allPublicListings } from '../utils/publicShops';
 import { registrationLabel, splitRegistration } from '../utils/registration';
 import { QrButton } from '../components/QrCode';
 import { TrustChecks } from '../components/TrustChecks';
@@ -56,7 +57,7 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
         setShop(p);
         setState('ready');
         const [all, revs] = await Promise.all([
-          request<any>('/public/listings').catch(() => []),
+          allPublicListings().catch(() => []),
           request<any>(`/public/providers/${encodeURIComponent(p.id)}/reviews`).catch(() => []),
         ]);
         if (!live) return;

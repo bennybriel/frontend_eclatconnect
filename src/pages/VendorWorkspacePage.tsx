@@ -1,4 +1,5 @@
 import { roleNamesOf } from '../utils/userRoles';
+import { numberInTextProblem } from '../chat/offPlatform';
 import { CommunityCard } from '../components/CommunityCard';
 import { communityKind } from './admin/vendorCommunity';
 import { addressToSave, keptLocationId, placeOf } from '../utils/areas';
@@ -498,6 +499,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       onToast('Title is required', 'error');
       return;
     }
+    { const bad = numberInTextProblem(itemName, itemDescription); if (bad) { onToast(bad, 'error'); return; } }
 
     const imageList = itemImages.split(',').map(s => s.trim()).filter(Boolean);
     const primaryImg = imageList[0] || itemImageUrl || undefined;
@@ -548,6 +550,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       onToast('Title is required', 'error');
       return;
     }
+    { const bad = numberInTextProblem(editName, editDescription); if (bad) { onToast(bad, 'error'); return; } }
 
     const editImageList = editImages.split(',').map(s => s.trim()).filter(Boolean);
     const primaryEditImg = editImageList[0] || editImageUrl || undefined;
@@ -656,6 +659,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
       onToast('Store name is required', 'error');
       return;
     }
+    { const bad = numberInTextProblem(profileName, profileDescription); if (bad) { onToast(bad, 'error'); return; } }
     const { value: cac, error: cacError } = joinRegistration(profileRegType, profileCac);
     if (cacError) {
       onToast(cacError, 'error');
@@ -1600,7 +1604,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <header className="vd-psec-head">
                   <span className="vd-psec-icon" aria-hidden="true"><ImagePlus size={20} /></span>
                   <div>
-                    <h2 className="vd-psec-title">{isArtisan ? 'Your photo' : 'Logo or shop photo'} {needMark('photo')}</h2>
+                    <h2 className="vd-psec-title">{isArtisan ? 'Logo or photo of your work' : 'Logo or shop photo'} {needMark('photo')}</h2>
                     <p>The first thing customers see. A real photo builds trust.</p>
                   </div>
                   <span className="vd-psec-n">2</span>

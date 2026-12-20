@@ -38,6 +38,13 @@ export const TrustChecks: React.FC<Props> = ({ facts, rating, isArtisan, aboutSe
       ? { done: true, icon: BadgeCheck, title: 'Verified', text: `Our team checked their ${reg} business registration.` }
       : registered
       ? { done: true, icon: ShieldCheck, title: `${reg} registered`, text: `Their ${reg} number has been checked. The Verified badge is still to come.` }
+      : facts.cac_number
+      ? {
+          done: false,
+          icon: BadgeCheck,
+          title: `${reg} number sent`,
+          text: `They gave their ${reg} number. Our team is checking it; the Verified badge comes after.`,
+        }
       : {
           done: false,
           icon: BadgeCheck,

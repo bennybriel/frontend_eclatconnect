@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { allPublicListings } from '../../utils/publicShops';
 import {
   ArrowRight,
   CheckCircle2,
@@ -77,9 +78,9 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
   useEffect(() => {
     if (overviewData?.active_listings != null) return;
     let alive = true;
-    request<any>('/public/listings')
+    allPublicListings()
       .then(d => {
-        const rows = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : Array.isArray(d?.items) ? d.items : Array.isArray(d?.content) ? d.content : null;
+        const rows = Array.isArray(d) ? d : null;
         if (alive && rows) setPublicListings(rows.length);
       })
       .catch(() => undefined);
