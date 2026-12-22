@@ -1,6 +1,7 @@
 # ECLAT CONNECT: note for Mr. Gabriel, Part 10
 
-Good day, Sir. Two small server items from the owner's review on 20 December 2026.
+Good day, Sir. This note gathers every server item since Parts 8 and 9 (17 December 2026),
+in order of importance within each topic. Items marked "for your information" need nothing.
 
 ## 1. Met requests on the public board (nothing needed, for your information)
 
@@ -62,8 +63,50 @@ is saved on the admin's own device only, and written into the approval reason
 for example `accepted_checks: ["description_short"]` returned on `/admin/providers` and set with
 `PATCH /admin/providers/{id}`, so every admin sees the same thing.
 
-## 7. Security
+## 7. Phone numbers in descriptions (needed)
 
-A separate security note was sent to you privately, Sir. It is not kept in this public repository.
+Since 18 December the website refuses to save a shop, artisan or listing description that contains
+a phone or WhatsApp number (customers must call through the Call button, so deals stay in the app).
+The check is only on the website, so the app or a direct API call can still save one. Please refuse
+it on the server too, on create and update of providers and listings, with the same message:
+"Please remove the phone or WhatsApp number from your description. Customers reach you with the
+Chat and Call buttons on your page, so deals stay safe on ECLAT CONNECT."
+The rule the website uses (src/chat/offPlatform.ts): a Nigerian mobile number, starting with 0,
+234 or +234, then 7, 8 or 9, then 0 or 1, then 8 more digits, with spaces, dots, dashes or brackets
+allowed between digits; and wa.me or api.whatsapp.com links.
+
+## 8. Others category for artisans (for your information)
+
+The server has an Others category only for businesses. The website lets artisans pick it and type
+their skill. The owner will add an artisan Others in Admin, so nothing is needed unless a category
+must match the provider type on the server; if so, please allow it for now.
+
+## 9. ECLAT AI lessons, shared between admins (when convenient)
+
+ECLAT AI (our own checker for shop applications) runs in the admin's browser and learns from each
+approve, reject and ask-for-more. The lessons are kept on each admin's own device. If convenient,
+please add a small store so every admin shares them, for example:
+`GET /admin/ai-lessons` and `POST /admin/ai-lessons` with
+`{ provider_id, decision, features: {..}, created_at }`. Pictures are never sent anywhere.
+
+## 10. Used items that are brand new (for your information)
+
+22 of 25 pre-owned sales were brand new. The website now shows sales whose condition is
+"Brand New" under Products, labelled New, and the section is called "Used items". No change is
+needed; later, a separate `NEW_SALE` request type would be cleaner than reading the condition.
+
+## 11. Remote work (coming next, please plan)
+
+The owner wants freelancers (web developers, designers, writers, video editors, tutors) to offer
+work done online, like Fiverr and Upwork, for artisans and services only. The website will start
+with an "Online / Remote" area. Please add when you can:
+- `works_remotely: boolean` on providers (set on create and `PATCH`, returned on public and admin
+  lists), and a filter `GET /public/providers?remote=true`, so a freelancer can also keep their town
+- Deals are agreed and confirmed in the chat as today. Paying through the app (holding the money
+  until delivery) is for later, with a licensed payment partner.
+
+## 12. Security
+
+A separate security note is sent to you privately, Sir. It is not kept in this public repository.
 
 Thank you, Sir.
