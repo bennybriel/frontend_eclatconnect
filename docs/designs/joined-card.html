@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design: "We just joined ECLAT CONNECT" card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:wght@500;600;700;800;900&display=swap" />
+<style>
+  :root { --royal: #4c016a; --lime: #baf80f; --charcoal: #1e1d1b; --sage: #f3fed6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Montserrat, system-ui, sans-serif; background: #f6f2f8; color: var(--charcoal); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: grid; gap: 28px; grid-template-columns: 340px 1fr; align-items: start; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 22px; color: var(--royal); }
+  h1 small { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; color: #5b5862; }
+  .panel { background: #fff; border-radius: 20px; padding: 20px; display: grid; gap: 14px; border: 1px solid #e6dcef; }
+  label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+  input, select, textarea { font: inherit; font-weight: 500; font-size: 14px; padding: 10px 12px; border: 1.5px solid #ddd3e5; border-radius: 12px; }
+  textarea { min-height: 120px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid #ddd3e5; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .chip.on { border-color: var(--royal); background: #f1e7f6; color: var(--royal); }
+  .btn { border: 0; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 800; cursor: pointer; background: var(--lime); color: var(--royal); }
+  .btn.ghost { background: var(--royal); color: #fff; }
+  .stage { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; display: grid; gap: 8px; }
+  figcaption { font-size: 13px; font-weight: 700; color: #5b5862; }
+  canvas { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 14px 40px rgba(76, 1, 106, 0.18); background: var(--royal); }
+  #post { max-width: 420px; }
+  #status { max-width: 260px; }
+  .note { font-size: 12.5px; color: #5b5862; line-height: 1.5; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shareable card: "We just joined ECLAT CONNECT"
+    <small>Design for review. The shop adds its logo, the app fills in the rest, and they post it on WhatsApp status, Instagram or Facebook.</small>
+  </h1>
+
+  <div class="panel">
+    <div class="row" role="group" aria-label="Who">
+      <button class="chip on" data-who="we" type="button">Business (We)</button>
+      <button class="chip" data-who="i" type="button">Artisan (I)</button>
+    </div>
+    <label>Shop or work name <input id="name" value="Mora Cakes" maxlength="40" /></label>
+    <label>What they do <input id="cat" value="Cakes &amp; Pastries" maxlength="36" /></label>
+    <label>Area <input id="area" value="Under G, Ogbomoso" maxlength="36" /></label>
+    <label>Logo or work photo <input id="logo" type="file" accept="image/*" /></label>
+    <label>Colour
+      <select id="theme">
+        <option value="royal">Royal purple (brand)</option>
+        <option value="lime">Lime (brand)</option>
+        <option value="charcoal">Charcoal</option>
+      </select>
+    </label>
+    <div class="row">
+      <button class="btn" id="dl-post" type="button">Download post</button>
+      <button class="btn ghost" id="dl-status" type="button">Download status</button>
+    </div>
+    <label>Caption to paste with it <textarea id="caption" readonly></textarea></label>
+    <p class="note">In the app the link in the caption carries the shop's own invite code, so Connect Points go to them when someone joins from it.</p>
+  </div>
+
+  <div class="stage">
+    <figure><canvas id="post" width="1080" height="1350"></canvas><figcaption>Post · 1080 × 1350 (Instagram, Facebook, WhatsApp)</figcaption></figure>
+    <figure><canvas id="status" width="1080" height="1920"></canvas><figcaption>Status · 1080 × 1920 (WhatsApp, Instagram stories)</figcaption></figure>
+  </div>
+</div>
+
+<script>
+const LINK = 'frontend.eclatconnect.com';
+const THEMES = {
+  royal: { bg: '#4c016a', bg2: '#5e0b80', ink: '#ffffff', soft: 'rgba(255,255,255,0.82)', accent: '#baf80f', accentInk: '#4c016a', ring: '#baf80f', logo: 'light' },
+  lime: { bg: '#baf80f', bg2: '#c9fb42', ink: '#2c003f', soft: 'rgba(44,0,63,0.78)', accent: '#4c016a', accentInk: '#ffffff', ring: '#4c016a', logo: 'dark' },
+  charcoal: { bg: '#1e1d1b', bg2: '#2a2826', ink: '#ffffff', soft: 'rgba(255,255,255,0.8)', accent: '#baf80f', accentInk: '#1e1d1b', ring: '#baf80f', logo: 'light' },
+};
+let who = 'we';
+let userImg = null;
+const brandLight = new Image(); brandLight.src = '/logo-light.png';
+const brandDark = new Image(); brandDark.src = '/logo-transparent.png';
+const $ = id => document.getElementById(id);
+
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fitText(ctx, text, max, size, weight, family = 'Montserrat') {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${family}`; s -= 2; } while (ctx.measureText(text).width > max && s > 20);
+  return s + 2;
+}
+function initials(n) { return n.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'E'; }
+
+function draw(canvas) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, tall = H > 1500;
+  const t = THEMES[$('theme').value];
+  const name = $('name').value.trim() || 'Your shop';
+  const cat = $('cat').value.trim();
+  const area = $('area').value.trim();
+
+  // Background with soft brand circles
+  ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = t.bg2;
+  ctx.beginPath(); ctx.arc(W * 0.92, H * 0.12, W * 0.42, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W * 0.04, H * 0.9, W * 0.32, 0, Math.PI * 2); ctx.fill();
+  // The brand swoosh, as a lime sweep across the lower part
+  ctx.strokeStyle = t.accent; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-40, H * (tall ? 0.62 : 0.6)); ctx.quadraticCurveTo(W * 0.5, H * (tall ? 0.52 : 0.48), W + 40, H * (tall ? 0.56 : 0.54)); ctx.stroke();
+
+  // Brand row
+  const top = tall ? 140 : 70;
+  const mark = t.logo === 'light' ? brandLight : brandDark;
+  if (mark.complete && mark.naturalWidth) ctx.drawImage(mark, 80, top - 8, 92, 92 * mark.naturalHeight / mark.naturalWidth);
+  ctx.fillStyle = t.ink; ctx.font = '900 40px Montserrat'; ctx.fillText('ECLAT', 190, top + 34);
+  ctx.font = '700 30px Montserrat'; ctx.fillText('CONNECT', 190, top + 72);
+
+  // Pill
+  const pillY = top + (tall ? 200 : 125);
+  ctx.font = '800 30px Montserrat';
+  const pill = 'NEW ON ECLAT CONNECT';
+  const pw = ctx.measureText(pill).width + 64;
+  ctx.fillStyle = t.accent; roundRect(ctx, 80, pillY, pw, 64, 32); ctx.fill();
+  ctx.fillStyle = t.accentInk; ctx.fillText(pill, 112, pillY + 43);
+
+  // Headline
+  const hY = pillY + (tall ? 185 : 150);
+  ctx.fillStyle = t.ink; ctx.font = `900 ${tall ? 96 : 84}px Montserrat`;
+  ctx.fillText(who === 'we' ? 'We just' : 'I just', 80, hY);
+  ctx.fillText('joined', 80, hY + (tall ? 104 : 90));
+  ctx.fillStyle = t.accent; ctx.font = `700 ${tall ? 120 : 104}px Caveat`;
+  ctx.fillText('ECLAT CONNECT!', 80, hY + (tall ? 220 : 190));
+
+  // Logo circle
+  const R = tall ? 230 : 150;
+  const cx = W / 2, cy = hY + (tall ? 560 : 420);
+  ctx.save();
+  ctx.fillStyle = t.ring; ctx.beginPath(); ctx.arc(cx, cy, R + 16, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, R - 8, 0, Math.PI * 2); ctx.clip();
+  if (userImg) {
+    const s = Math.max((2 * R) / userImg.width, (2 * R) / userImg.height);
+    const w = userImg.width * s, h = userImg.height * s;
+    ctx.drawImage(userImg, cx - w / 2, cy - h / 2, w, h);
+  } else {
+    ctx.fillStyle = '#f1e7f6'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    ctx.fillStyle = '#4c016a'; ctx.font = `900 ${R * 0.8}px Montserrat`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(initials(name), cx, cy + 6);
+  }
+  ctx.restore();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+
+  // Name and details
+  const nY = cy + R + (tall ? 120 : 95);
+  ctx.fillStyle = t.ink; fitText(ctx, name, W - 160, tall ? 76 : 64, 900); ctx.fillText(name, cx, nY);
+  ctx.fillStyle = t.soft; ctx.font = `600 ${tall ? 38 : 34}px Montserrat`;
+  ctx.fillText([cat, area].filter(Boolean).join('  ·  '), cx, nY + (tall ? 62 : 56));
+
+  // Bottom card
+  const bH = tall ? 300 : 200, bY = H - bH - (tall ? 110 : 50);
+  ctx.fillStyle = '#ffffff'; roundRect(ctx, 60, bY, W - 120, bH, 36); ctx.fill();
+  ctx.fillStyle = '#4c016a'; ctx.font = `900 ${tall ? 44 : 40}px Montserrat`;
+  ctx.fillText(who === 'we' ? 'Find us, chat with us, order in the app' : 'Find me, chat with me, hire me in the app', cx, bY + (tall ? 92 : 72), W - 180);
+  ctx.fillStyle = '#5b5862'; ctx.font = `600 ${tall ? 32 : 28}px Montserrat`;
+  ctx.fillText('Buy, sell and hire around LAUTECH and Ogbomoso', cx, bY + (tall ? 150 : 120), W - 180);
+  ctx.font = `800 ${tall ? 38 : 34}px Montserrat`;
+  const lw = ctx.measureText(LINK).width + 70;
+  ctx.fillStyle = '#baf80f'; roundRect(ctx, cx - lw / 2, bY + (tall ? 190 : 140), lw, tall ? 70 : 54, 35); ctx.fill();
+  ctx.fillStyle = '#4c016a'; ctx.fillText(LINK, cx, bY + (tall ? 237 : 178));
+  ctx.textAlign = 'left';
+}
+
+function caption() {
+  const name = $('name').value.trim() || 'Your shop';
+  const what = $('cat').value.trim();
+  const me = who === 'we';
+  $('caption').value =
+`${me ? 'We are' : 'I am'} now on ECLAT CONNECT 🎉 ${name}${what ? ` (${what})` : ''}.
+
+Find ${me ? 'us' : 'me'}, see ${me ? 'our' : 'my'} prices and chat with ${me ? 'us' : 'me'} right in the app.
+
+Got a business or a skill around LAUTECH or Ogbomoso? List it free too 👇
+https://${LINK}/list-your-business`;
+}
+
+function render() { draw($('post')); draw($('status')); caption(); }
+document.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => {
+  who = b.dataset.who; document.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b)); render();
+}));
+['name', 'cat', 'area', 'theme'].forEach(id => $(id).addEventListener('input', render));
+$('logo').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { userImg = img; render(); }; img.src = URL.createObjectURL(f);
+});
+const download = (id, file) => { const a = document.createElement('a'); a.download = file; a.href = $(id).toDataURL('image/png'); a.click(); };
+$('dl-post').addEventListener('click', () => download('post', 'eclat-connect-joined-post.png'));
+$('dl-status').addEventListener('click', () => download('status', 'eclat-connect-joined-status.png'));
+brandLight.onload = brandDark.onload = render;
+document.fonts.ready.then(render);
+render();
+</script>
+</body>
+</html>
