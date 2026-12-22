@@ -1,6 +1,7 @@
 import { roleNamesOf } from '../utils/userRoles';
 import { numberInTextProblem } from '../chat/offPlatform';
 import { CommunityCard } from '../components/CommunityCard';
+import { ShareCardPromo } from '../components/ShareCard';
 import { communityKind } from './admin/vendorCommunity';
 import { addressToSave, keptLocationId, placeOf } from '../utils/areas';
 import React, { useState, useEffect } from 'react';
@@ -1010,6 +1011,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           {/* OVERVIEW                                                 */}
           {/* ======================================================== */}
           {activeTab === 'dashboard' && isApproved && <CommunityCard kind={communityKind(primaryProvider)} />}
+          {activeTab === 'dashboard' && isApproved && primaryProvider && <ShareCardPromo provider={primaryProvider} onToast={onToast} />}
           {activeTab === 'dashboard' && primaryProvider && (
             <ProfileFixes provider={primaryProvider} ownerName={user?.name} onEditField={editField} />
           )}

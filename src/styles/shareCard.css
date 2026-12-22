@@ -1,0 +1,210 @@
+/* Share my card (components/ShareCard.tsx) */
+.sc-promo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 18px;
+  background: linear-gradient(120deg, #4c016a 0%, #6a0d92 100%);
+  border-color: #4c016a;
+  color: #fff;
+}
+.sc-promo-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #baf80f;
+  color: #4c016a;
+  flex: none;
+}
+.sc-promo-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.sc-promo-text h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: #fff;
+}
+.sc-promo-text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.85);
+}
+.sc-promo .sc-promo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #baf80f;
+  color: #4c016a;
+  border-color: #baf80f;
+}
+
+.sc-wrap {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 680px) {
+  .sc-wrap {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.sc-preview {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 300px;
+}
+.sc-preview.is-status {
+  max-width: 240px;
+}
+.sc-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: #4c016a;
+  box-shadow: 0 10px 30px rgba(76, 1, 106, 0.18);
+}
+.sc-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+.sc-controls {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.sc-group {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.sc-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e1d1b;
+}
+.sc-note {
+  margin: 0;
+  font-size: 13px;
+  color: #5b5862;
+  line-height: 1.45;
+}
+.sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1.5px solid #ddd3e5;
+  border-radius: 999px;
+  background: #fff;
+  color: #1e1d1b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sc-chip.is-on {
+  border-color: #4c016a;
+  background: #f1e7f6;
+  color: #4c016a;
+}
+.sc-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.sc-lines {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.sc-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid #ddd3e5;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1e1d1b;
+  cursor: pointer;
+}
+.sc-line.is-on {
+  border-color: #4c016a;
+  background: #f1e7f6;
+  color: #4c016a;
+}
+.sc-caption {
+  margin: 0;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f3fed6;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  width: 100%;
+}
+.sc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid #4c016a;
+  border-radius: 999px;
+  background: #fff;
+  color: #4c016a;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sc-btn.is-primary {
+  background: #4c016a;
+  color: #fff;
+}
+.sc-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .sc-btn {
+    flex: 1 1 0;
+  }
+}
