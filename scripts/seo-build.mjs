@@ -263,7 +263,7 @@ for (const l of listings) {
   if (home) {
     const html = template.replace(
       '<!--seo-noscript-->',
-      `<noscript><h1>ECLAT CONNECT: LAUTECH and Ogbomoso local marketplace</h1><p>Find local businesses, artisans, services and pre-owned items around LAUTECH and Ogbomoso. Chat with sellers in the app, or post what you need and get quotes.</p>${nav}</noscript>`,
+      `<noscript><h1>ECLAT CONNECT: LAUTECH and Ogbomoso local marketplace</h1><p>Find local businesses, artisans, services and used items around LAUTECH and Ogbomoso. Chat with sellers in the app, or post what you need and get quotes.</p>${nav}</noscript>`,
     );
     writeFileSync(join(DIST, 'index.html'), html);
   }

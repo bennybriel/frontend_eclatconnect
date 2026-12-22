@@ -1,7 +1,10 @@
 import { PhoneAlertsCard } from '../components/PhoneAlertsCard';
 import { RingtoneCard } from '../components/RingtoneCard';
+import { openInstallCard } from '../components/AppPrompt';
+import { isInstalledApp } from '../utils/notify';
 import React, { useState } from 'react';
 import {
+  Download,
   ArrowRight,
   Bell,
   Check,
@@ -301,6 +304,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       <RingtoneCard kind="callertune" onToast={onToast} />
       <AccountSettings onToast={onToast} />
       <ul className="ac-card ac-list">
+        {!isInstalledApp() && (
+          <li>
+            <button type="button" onClick={openInstallCard}>
+              <Download size={19} aria-hidden="true" /> Install the app <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </li>
+        )}
         <li>
           <a href="mailto:support@eclatconnect.com"><LifeBuoy size={19} aria-hidden="true" /> Help and support <ChevronRight size={18} aria-hidden="true" /></a>
         </li>

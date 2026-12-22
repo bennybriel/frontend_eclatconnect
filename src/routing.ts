@@ -46,7 +46,7 @@ const ROUTES: RouteDef[] = [
   { page: 'Products', path: '/products', title: 'Products', seoTitle: 'Buy products in Ogbomoso and LAUTECH', description: 'Products from local shops around LAUTECH and Ogbomoso, with prices and areas. Chat with the seller in the app before you buy.' },
   { page: 'Artisans', path: '/artisans', aliases: ['/professionals'], title: 'Artisans', seoTitle: 'Artisans in Ogbomoso and LAUTECH: tailors, plumbers, repairers', description: 'Hire skilled artisans near LAUTECH and in Ogbomoso: tailors, hair stylists, plumbers, electricians, phone and laptop repairers. See past work and chat in the app.' },
   { page: 'Services', path: '/services', title: 'Services', seoTitle: 'Everyday services in Ogbomoso and LAUTECH', description: 'Laundry, repairs, printing, cleaning, beauty and more near LAUTECH and in Ogbomoso. Compare providers and chat in the app.' },
-  { page: 'Pre-owned', path: '/pre-owned', title: 'Pre-owned items', seoTitle: 'Used items for sale in Ogbomoso and LAUTECH', description: 'Pre-owned phones, laptops, furniture and more from students and residents around LAUTECH and Ogbomoso. Chat with the seller in the app.' },
+  { page: 'Pre-owned', path: '/pre-owned', aliases: ['/used-items', '/used'], title: 'Used items', seoTitle: 'Used items for sale in Ogbomoso and LAUTECH', description: 'Used phones, laptops, furniture and more from students and residents around LAUTECH and Ogbomoso. Chat with the seller in the app.' },
   { page: 'Requests', path: '/requests', title: 'Requests', seoTitle: 'What people need in Ogbomoso and LAUTECH', description: 'Open requests from customers around LAUTECH and Ogbomoso. Businesses and artisans reply with quotes.' },
 
   // Posting and selling
@@ -54,7 +54,7 @@ const ROUTES: RouteDef[] = [
   { page: 'Post Product Request', path: '/post/product', title: 'Request a product', noindex: true },
   { page: 'Post Service Request', path: '/post/service', title: 'Request a service', noindex: true },
   { page: 'Post Pre-owned Request', path: '/post/pre-owned', title: 'Request a used item', noindex: true },
-  { page: 'Sell Pre-owned Item', path: '/sell', title: 'Sell a pre-owned item', noindex: true },
+  { page: 'Sell Pre-owned Item', path: '/sell', title: 'Sell a used item', noindex: true },
 
   // Account
   { page: 'Auth', path: '/sign-in', aliases: ['/login', '/signin', '/join', '/sign-up', '/signup'], title: 'Sign in', noindex: true },
@@ -166,6 +166,10 @@ export const publicRoutes = (): { path: string; title: string; description?: str
   ROUTES.filter(r => !r.noindex).map(r => ({ path: r.path, title: r.seoTitle || r.title || SITE_TITLE, description: r.description }));
 
 /** Pages whose search filters live in the address, e.g. /artisans?q=tailor&area=...&category=... */
+/** A sale in Used items whose seller marked it brand new: it is shown with Products instead,
+    so Used items only holds second-hand things (owner's decision, 21 December) */
+export const isNewSale = (item: any) => item?.request_type === 'PREOWNED_SALE' && /brand\s*new|sealed|^new\b/i.test(String(item.condition || ''));
+
 export const FILTER_PAGES = ['Businesses', 'Products', 'Artisans', 'Professionals', 'Services', 'Pre-owned', 'Requests'];
 
 export interface UrlFilters {

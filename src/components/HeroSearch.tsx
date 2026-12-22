@@ -11,7 +11,7 @@ export const SEARCH_SCOPES = [
   { value: 'Products', label: 'Products' },
   { value: 'Artisans', label: 'Artisans' },
   { value: 'Services', label: 'Services' },
-  { value: 'Pre-owned', label: 'Pre-owned' },
+  { value: 'Pre-owned', label: 'Used items' },
 ] as const;
 
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['value'];

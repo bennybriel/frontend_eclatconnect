@@ -2420,10 +2420,38 @@
   .hx-rail-block {
     margin-top: 20px;
   }
-  /* Shop cards: name, area and Verified only; the description waits for the shop page */
-  .hx-card-desc,
+  /* Shop cards: name (2 lines), what and where, then 2 lines of what they offer in their own
+     words. That fills the card, so it lines up with product cards beside it with no empty gap
+     above Chat (iPhone screenshots, 22 December). */
+  .hx-card.is-profile .hx-card-title {
+    -webkit-line-clamp: 2;
+    min-height: 2.6em;
+    font-size: 13.5px;
+  }
+  .hx-card-desc {
+    -webkit-line-clamp: 2;
+    min-height: calc(2 * 1.45em);
+    margin-top: 2px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
   .hx-card-more {
     display: none;
+  }
+  /* Smooth sideways swiping on iPhone: a gentle snap, and a sideways swipe never pulls the page */
+  .hx-rail {
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hx-card {
+    transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .hx-card:active {
+    transform: scale(0.98);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hx-card:active { transform: none; }
   }
   .hx-card-foot:not(:has(.hx-card-verified)) {
     display: none;

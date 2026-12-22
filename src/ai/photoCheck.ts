@@ -1,15 +1,19 @@
 // ECLAT AI photo check: is the shop picture a logo or photo of the work, or a selfie?
 //
-// Uses MediaPipe's free, open-source face detector (Apache 2.0), which runs in the admin's
+// Uses MediaPipe's free, open-source face and person detectors (Apache 2.0), which runs in the admin's
 // browser: the photo is never sent anywhere. Only the detector's program and model files are
 // fetched once (pinned versions, below). Results are remembered on this device by picture address.
 
 import { useEffect, useState } from 'react';
+// The detector engine ships with our own site (hashed files in the build), so the check does not
+// depend on an outside CDN. Only the two small model files still come from Google's model storage.
+import wasmLoaderPath from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url';
+import wasmBinaryPath from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url';
 
-const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 const CACHE_KEY = 'ec_ai_photo_checks';
-const CHECK_VERSION = 1;
+const PERSON_MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+const CHECK_VERSION = 2;
 
 export interface PhotoResult {
   /** A face takes up a real part of the picture: most likely a personal photo or selfie */
@@ -18,6 +22,10 @@ export interface PhotoResult {
   /** Share of the picture covered by the biggest face (0 to 1) */
   faceShare: number;
   confidence: number;
+  /** People found, the biggest one's share of the picture (0 to 1) and how sure the detector is */
+  people: number;
+  personShare: number;
+  personConfidence: number;
   v: number;
 }
 
@@ -25,8 +33,14 @@ export interface PhotoResult {
     - close-up selfies: face 12-17% of the picture, confidence 0.87-0.95 (caught)
     - half-body photos: face about 6%, confidence 0.9 (caught by the second bar)
     - flyers with models 2-5%, a banner on a shop front 6% at 0.7, face-like logos at about 0.5 (not caught)
-    Full-body photos (face 3-4%) look like flyers to this check and are missed; admins still see them. */
-const isSelfie = (share: number, confidence: number) => (share >= 0.08 && confidence >= 0.7) || (share >= 0.05 && confidence >= 0.88);
+    - full-body photos: face only 3-4%, so a person detector checks them: one person filling 30% or
+      more of the picture at 0.85 or surer caught 12 personal photos out of 169 pictures, with one
+      perfume flyer caught by mistake. Flyers with several people, hands showing nails or henna, and
+      people the detector is unsure of stay below it. */
+export const isSelfie = (r: Pick<PhotoResult, 'faceShare' | 'confidence' | 'people' | 'personShare' | 'personConfidence'>) =>
+  (r.faceShare >= 0.08 && r.confidence >= 0.7) ||
+  (r.faceShare >= 0.05 && r.confidence >= 0.88) ||
+  (r.people === 1 && r.personShare >= 0.3 && r.personConfidence >= 0.85);
 
 let cache: Record<string, PhotoResult> | null = null;
 const loadCache = () => {
@@ -56,21 +70,30 @@ export function photoResult(url?: string | null): PhotoResult | null {
   const r = loadCache()[url];
   // The selfie call is worked out from the measurements each time, so the bar can be tuned
   // without checking every picture again
-  return r && r.v === CHECK_VERSION ? { ...r, selfie: isSelfie(r.faceShare, r.confidence) } : null;
+  return r && r.v === CHECK_VERSION ? { ...r, selfie: isSelfie(r) } : null;
 }
 
-// One detector for the page, made the first time it is needed
-let detector: Promise<any> | null = null;
+// One pair of detectors for the page, made the first time they are needed
+let detector: Promise<{ face: any; person: any }> | null = null;
 const getDetector = () => {
   if (!detector)
     detector = (async () => {
-      const { FaceDetector, FilesetResolver } = await import('@mediapipe/tasks-vision');
-      const files = await FilesetResolver.forVisionTasks(WASM);
-      return FaceDetector.createFromOptions(files, {
-        baseOptions: { modelAssetPath: MODEL },
-        runningMode: 'IMAGE',
-        minDetectionConfidence: 0.5,
-      });
+      const { FaceDetector, ObjectDetector } = await import('@mediapipe/tasks-vision');
+      const files = { wasmLoaderPath, wasmBinaryPath };
+      const [face, person] = await Promise.all([
+        FaceDetector.createFromOptions(files, {
+          baseOptions: { modelAssetPath: MODEL },
+          runningMode: 'IMAGE',
+          minDetectionConfidence: 0.5,
+        }),
+        ObjectDetector.createFromOptions(files, {
+          baseOptions: { modelAssetPath: PERSON_MODEL },
+          runningMode: 'IMAGE',
+          scoreThreshold: 0.4,
+          categoryAllowlist: ['person'],
+        }),
+      ]);
+      return { face, person };
     })().catch(err => {
       detector = null;
       throw err;
@@ -105,9 +128,20 @@ export function checkPhoto(url?: string | null): Promise<PhotoResult | null> {
     if (again) return again;
     try {
       const [d, img] = await Promise.all([getDetector(), loadImage(url)]);
-      const found = d.detect(img).detections || [];
+      const found = d.face.detect(img).detections || [];
+      const bodies = d.person.detect(img).detections || [];
       const area = img.width * img.height || 1;
       img.close();
+      let personShare = 0;
+      let personConfidence = 0;
+      for (const p of bodies) {
+        const b = p.boundingBox;
+        const share = b ? (b.width * b.height) / area : 0;
+        if (share > personShare) {
+          personShare = share;
+          personConfidence = p.categories?.[0]?.score ?? 0;
+        }
+      }
       let faceShare = 0;
       let confidence = 0;
       for (const f of found) {
@@ -119,12 +153,16 @@ export function checkPhoto(url?: string | null): Promise<PhotoResult | null> {
         }
       }
       const r: PhotoResult = {
-        selfie: isSelfie(faceShare, confidence),
+        selfie: false,
         faces: found.length,
         faceShare: Math.round(faceShare * 1000) / 1000,
         confidence: Math.round(confidence * 100) / 100,
+        people: bodies.length,
+        personShare: Math.round(personShare * 100) / 100,
+        personConfidence: Math.round(personConfidence * 100) / 100,
         v: CHECK_VERSION,
       };
+      r.selfie = isSelfie(r);
       loadCache()[url] = r;
       saveCache();
       notify();

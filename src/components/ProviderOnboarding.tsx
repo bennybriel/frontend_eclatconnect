@@ -95,7 +95,7 @@ const COPY = {
     next: [
       { icon: <Package size={18} />, t: 'Get your product photos ready', d: 'You can add products the moment you are approved.' },
       { icon: <Megaphone size={18} />, t: 'See what people are asking for', d: 'Customer requests show what sells around campus.' },
-      { icon: <Tag size={18} />, t: 'Sell a used item meanwhile', d: 'Pre-owned listings do not need approval.' },
+      { icon: <Tag size={18} />, t: 'Sell a used item meanwhile', d: 'Used item listings do not need approval.' },
     ],
   },
   ARTISAN: {

@@ -16,7 +16,7 @@ export const SITE_ORIGIN = 'https://frontend.eclatconnect.com';
 export const SITE_NAME = 'ECLAT CONNECT';
 export const DEFAULT_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
 export const DEFAULT_DESCRIPTION =
-  'Find local businesses, artisans, services and pre-owned items around LAUTECH and Ogbomoso. Chat with sellers in the app, or post what you need and get quotes.';
+  'Find local businesses, artisans, services and used items around LAUTECH and Ogbomoso. Chat with sellers in the app, or post what you need and get quotes.';
 
 export interface SeoInput {
   title: string;

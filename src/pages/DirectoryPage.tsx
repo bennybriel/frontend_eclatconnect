@@ -136,14 +136,14 @@ const PAGES: Record<string, PageConfig> = {
   },
   'Pre-owned Items': {
     eyebrow: 'Student deals',
-    title: 'Pre-owned',
+    title: 'Used items',
     promise: 'Gently used laptops, fans, books and furniture from people near you.',
     icon: Recycle,
     unit: ['item', 'items'],
     listingType: 'PRODUCT',
-    primary: { label: 'Sell a pre-owned item', target: 'Sell Pre-owned Item' },
+    primary: { label: 'Sell a used item', target: 'Sell Pre-owned Item' },
     secondary: { label: 'Request a used item', target: 'Post Pre-owned Request' },
-    emptyTitle: 'No pre-owned items yet',
+    emptyTitle: 'No used items yet',
     emptyNote: 'Got something you no longer use? List it in a minute, or ask for the item you need.',
   },
 };
@@ -249,7 +249,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
           {category && <span className="dx-card-cat">{category}</span>}
           <TrustBadge item={item} />
           {item.kind === 'PROJECT' && <span className="dx-card-tag">Past work</span>}
-          {isPreowned && <span className="dx-card-tag is-green">{item.condition || 'Pre-owned'}</span>}
+          {isPreowned && <span className="dx-card-tag is-green">{item.condition || 'Used'}</span>}
           {(isPreowned || item.availability_status) && (
             <AvailabilityBadge status={item.availability_status || 'AVAILABLE'} size="sm" />
           )}

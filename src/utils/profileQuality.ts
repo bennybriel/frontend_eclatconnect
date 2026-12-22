@@ -17,7 +17,56 @@ export interface ProfileIssue {
   how: string;
   /** The field in the vendor's profile form */
   fieldId?: string;
+  /** An admin read it and accepted it as good enough for this shop */
+  accepted?: boolean;
 }
+
+/* "Good enough": the rules stay strict for everyone, but an admin who has read a shop can accept
+   one of the judgement calls below for that shop (a description that is short but clear, a name
+   that is the owner's but is how customers know them, no landmark in a small area). The check
+   then stops blocking that shop: no fix request, ECLAT AI treats it as done, and the approval
+   records which checks were accepted. Facts the server needs (phone, WhatsApp, email, area,
+   photo, numbers in the description) can never be accepted this way. Kept on this device. */
+export const OVERLOOKABLE: Record<string, string> = {
+  description_short: 'description',
+  description: 'description',
+  name_is_person: 'shop name',
+  name_short: 'shop name',
+  landmark: 'landmark',
+  category: 'category',
+};
+const ACCEPT_KEY = 'ec_admin_accepted';
+const ACCEPT_EVENT = 'ec-admin-accepted';
+const readAccepted = (): Record<string, string[]> => {
+  try {
+    return JSON.parse(localStorage.getItem(ACCEPT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+};
+/** The checks an admin accepted as good enough for this shop */
+export const acceptedChecks = (providerId?: string): string[] => (providerId ? readAccepted()[providerId] || [] : []);
+export function setAccepted(providerId: string, key: string, on: boolean) {
+  const all = readAccepted();
+  const now = new Set(all[providerId] || []);
+  if (on) now.add(key);
+  else now.delete(key);
+  if (now.size) all[providerId] = [...now];
+  else delete all[providerId];
+  try {
+    localStorage.setItem(ACCEPT_KEY, JSON.stringify(all));
+  } catch {
+    // private browsing: lasts until the page closes
+  }
+  window.dispatchEvent(new Event(ACCEPT_EVENT));
+}
+/** Re-runs a component when an admin accepts or undoes a check */
+export const onAcceptedChange = (f: () => void) => {
+  window.addEventListener(ACCEPT_EVENT, f);
+  return () => window.removeEventListener(ACCEPT_EVENT, f);
+};
+/** Words for the approval reason, e.g. "description, landmark" */
+export const acceptedSummary = (providerId?: string) => [...new Set(acceptedChecks(providerId).map(k => OVERLOOKABLE[k]).filter(Boolean))].join(', ');
 
 /** Text the server adds to a new shop; it does not describe anything */
 const FILLER = [/^welcome to my (campus )?(catalog|catalogue|shop|store)/i, /^lorem ipsum/i, /^(test|testing|asdf|qwerty|hello|hi)\b/i];
@@ -168,6 +217,9 @@ export function checkProfile(p: Provider & Record<string, any>, ownerName?: stri
     out.push({ key: 'cac_photo', level: 'tip', title: `Add a photo of your ${t} certificate`, how: 'It helps our team check your number faster.', fieldId: 'vd-p-cac' });
   }
 
+  // Checks an admin accepted for this shop become suggestions, not blockers
+  const ok = acceptedChecks(p.id);
+  if (ok.length) return out.map(i => (i.level === 'fix' && OVERLOOKABLE[i.key] && ok.includes(i.key) ? { ...i, level: 'tip', accepted: true } : i));
   return out;
 }
 

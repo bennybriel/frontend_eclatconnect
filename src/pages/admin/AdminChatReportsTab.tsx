@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { safeUrl } from '../../utils/safeUrl';
 import { Check, CheckCircle2, Clock, Eye, EyeOff, Flag, Mail, MessagesSquare, RotateCw, ShieldAlert, X } from 'lucide-react';
 import { request } from '../../api/client';
 import { StatusPill, dateTime } from './adminShared';
@@ -217,7 +218,7 @@ export const AdminChatReportsTab: React.FC<Props> = ({ onToast }) => {
                               String(f.type || '').startsWith('audio') ? (
                                 <audio key={f.url} controls preload="none" src={f.url} />
                               ) : (
-                                <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className="adm-chat-photo">
+                                <a key={f.url} href={safeUrl(f.url)} target="_blank" rel="noopener noreferrer" className="adm-chat-photo">
                                   <img src={f.url} alt="Photo in the chat" loading="lazy" />
                                 </a>
                               )
