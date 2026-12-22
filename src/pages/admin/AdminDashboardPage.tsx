@@ -413,7 +413,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <nav aria-label="Marketplace">
           <NavBtn page="Products" icon={<Box size={19} />} label="Products" />
           <NavBtn page="Services" icon={<Briefcase size={19} />} label="Services" />
-          <NavBtn page="Pre-owned" icon={<Tag size={19} />} label="Pre-owned items" />
+          <NavBtn page="Pre-owned" icon={<Tag size={19} />} label="Used items" />
           <NavBtn page="Requests" icon={<ClipboardList size={19} />} label="Customer requests" />
         </nav>
 

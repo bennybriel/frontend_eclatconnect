@@ -43,7 +43,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <strong>Vendor & Business Showcase Data:</strong> For registered providers, we collect business name, trade category, campus hub location (e.g. Under G, Adenike, Aroje, General, Takie), physical landmark, business description, service showcase images, and public phone/WhatsApp contact lines.
             </li>
             <li>
-              <strong>Customer Requests & Marketplace Listings:</strong> Details submitted in &quot;Post What I Need&quot; or pre-owned item sales, including item title, category, description, budget, uploaded photos, and availability status.
+              <strong>Customer Requests & Marketplace Listings:</strong> Details submitted in &quot;Post What I Need&quot; or used item sales, including item title, category, description, budget, uploaded photos, and availability status.
             </li>
             <li>
               <strong>Direct Contact & Interaction Telemetry:</strong> When you tap &quot;Chat now&quot; or &quot;Call&quot; to contact a provider, we log lead activity timestamps to help artisans and administrators monitor marketplace reach.

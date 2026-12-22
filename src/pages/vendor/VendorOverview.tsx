@@ -285,8 +285,8 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
     { label: 'Post what I need', icon: <Send size={22} />, run: () => onNavigate('Post What I Need') },
     ...(isArtisan ? [] : [{ label: 'Find products', icon: <Search size={22} />, run: () => onNavigate('Products') }]),
     { label: 'Find skilled professionals', icon: <Wrench size={22} />, run: () => onNavigate('Artisans') },
-    { label: 'Buy pre-owned item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
-    { label: 'Sell pre-owned item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
+    { label: 'Buy a used item', icon: <ShoppingCart size={22} />, run: () => onNavigate('Pre-owned') },
+    { label: 'Sell a used item', icon: <Tag size={22} />, run: () => onNavigate('Sell Pre-owned Item') },
     { label: 'Messages', icon: <MessageSquareQuote size={22} />, run: () => onNavigate('Messages') },
   ];
 
@@ -475,7 +475,7 @@ export const VendorOverview: React.FC<VendorOverviewProps> = ({
   if (!isApproved) {
     const WAIT = [
       { label: 'See what customers need', note: leads.length ? `${leads.length} open request${leads.length === 1 ? '' : 's'} near you` : 'Requests appear here as people post them', icon: <Megaphone size={20} />, run: () => onTab('leads') },
-      { label: 'Sell a used item', note: 'Pre-owned listings do not need approval', icon: <Tag size={20} />, run: () => onNavigate('Sell Pre-owned Item') },
+      { label: 'Sell a used item', note: 'Used item listings do not need approval', icon: <Tag size={20} />, run: () => onNavigate('Sell Pre-owned Item') },
       { label: 'Post what I need', note: isArtisan ? 'Tools, materials or a helping hand' : 'Stock, supplies or a service', icon: <Send size={20} />, run: () => onNavigate('Post What I Need') },
       { label: isArtisan ? 'Gather photos of past work' : 'Get product photos ready', note: 'You can upload them the moment you are approved', icon: isArtisan ? <Camera size={20} /> : <Package size={20} />, run: () => onTab(isArtisan ? 'projects' : 'products') },
     ];

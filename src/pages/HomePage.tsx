@@ -3,7 +3,7 @@ import { allPublicShops, allPublicListings } from '../utils/publicShops';
 import { providerCta, roleOf } from '../utils/access';
 import { dedupePublicShops } from '../utils/primaryProvider';
 import { useAuth } from '../context/AuthContext';
-import { handleLinkClick, itemHref } from '../routing';
+import { handleLinkClick, isNewSale, itemHref } from '../routing';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
@@ -120,7 +120,7 @@ const BROWSE_TILES: BrowseTileConfig[] = [
   },
   {
     key: 'preowned',
-    title: 'Pre-owned',
+    title: 'Used items',
     badge: 'Student deals',
     desc: 'Gently used electronics, furniture, books and appliances',
     icon: Recycle,
@@ -231,7 +231,7 @@ const ListingCard: React.FC<ListingCardProps> = ({ item, icon: Icon, isFavorite,
   const area = placeOf(item).line;
   const isProfileCard = isProfile && !(price > 0);
   const kindLabel = isPreowned
-    ? 'Pre-owned'
+    ? isNewSale(item) ? 'New' : 'Used'
     : isWantedRequest
       ? 'Wanted'
       : item.kind === 'ARTISAN'
@@ -490,7 +490,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     uploadedItems.forEach(it => {
       const haystack = `${it.name || ''} ${it.description || ''} ${it.category_name || ''}`.toLowerCase();
       if (!haystack.includes(term)) return;
-      if (it.request_type === 'PREOWNED_SALE') counts['Pre-owned'] += 1;
+      if (it.request_type === 'PREOWNED_SALE') counts[isNewSale(it) ? 'Products' : 'Pre-owned'] += 1;
       else if (it.request_type) return;
       else if (it.type === 'PROFESSIONAL') counts.Artisans += 1;
       else if (it.type === 'BUSINESS') counts.Businesses += 1;
@@ -954,7 +954,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               {[
                 { icon: Store, label: 'Your shop here', meta: 'Businesses' },
                 { icon: Hammer, label: 'Your skill here', meta: 'Artisans' },
-                { icon: Recycle, label: 'Your item here', meta: 'Pre-owned' },
+                { icon: Recycle, label: 'Your item here', meta: 'Used item' },
               ].map(({ icon: CardIcon, label, meta }, i) => (
                 <li key={label} className="hx-launch-card" style={{ '--hx-k': i } as React.CSSProperties}>
                   <span className="hx-launch-card-tick"><BadgeCheck size={14} strokeWidth={2.6} /> Listed</span>

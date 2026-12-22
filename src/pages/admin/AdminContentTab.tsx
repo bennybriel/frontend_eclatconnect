@@ -106,8 +106,8 @@ export const AdminContentTab: React.FC<Props> = ({ providers, onToast, focus }) 
             kind: 'requests',
             id: r.id,
             title: r.title || 'Untitled request',
-            by: r.customer_name || (r.request_type === 'PREOWNED_SALE' ? 'Pre-owned seller' : 'Customer'),
-            detail: [r.request_type === 'PREOWNED_SALE' ? 'Pre-owned sale' : 'Request', r.budget != null ? naira(r.budget) : null, r.location_area].filter(Boolean).join(' · '),
+            by: r.customer_name || (r.request_type === 'PREOWNED_SALE' ? 'Used item seller' : 'Customer'),
+            detail: [r.request_type === 'PREOWNED_SALE' ? 'Used item sale' : 'Request', r.budget != null ? naira(r.budget) : null, r.location_area].filter(Boolean).join(' · '),
             image: r.image_url || null,
             date: r.created_at,
             href: linkTo(r, r.id),
@@ -197,7 +197,7 @@ export const AdminContentTab: React.FC<Props> = ({ providers, onToast, focus }) 
           {(
             [
               ['listings', 'Listings', Package],
-              ['requests', 'Requests and pre-owned', MessageSquareQuote],
+              ['requests', 'Requests and used items', MessageSquareQuote],
               ['reviews', 'Reviews', Star],
             ] as [Kind, string, any][]
           ).map(([k, l, Icon]) => (

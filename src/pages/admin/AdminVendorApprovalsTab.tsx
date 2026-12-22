@@ -10,7 +10,7 @@ import { AdminEditShopDialog } from './AdminEditShopDialog';
 import { clock, nextAskAt, noteAsked } from './askAgain';
 import { inOthers, placeholderName, suggestCategory } from './shopCategory';
 import { communityKind, communityName, communityReady, invitedPhones, sendCommunityInvite, vendorPhone } from './vendorCommunity';
-import { blockingIssues, checkProfile, fixRequestMessage } from '../../utils/profileQuality';
+import { acceptedSummary, blockingIssues, checkProfile, fixRequestMessage, onAcceptedChange } from '../../utils/profileQuality';
 import { AdmSearch, ConfirmDialog, ReasonDialog, StatusPill, shortDate, typeLabel } from './adminShared';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 import { collapseCopies } from '../../utils/primaryProvider';
@@ -56,6 +56,9 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
   const copiesOf = new Map(grouped.map(g => [g.provider.id, g.copies]));
   const [status, setStatus] = useState<StatusFilter>('WAITING');
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Good enough on a check (in Full details) changes the counts here straight away
+  const [, setAcceptTick] = useState(0);
+  useEffect(() => onAcceptedChange(() => setAcceptTick(t => t + 1)), []);
   const [dialog, setDialog] = useState<{ provider: Provider; kind: 'MORE_INFO' | 'REJECTED' | 'REACTIVATE'; text?: string } | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -102,13 +105,27 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
     }
   };
 
-  const handleUpdateStatus = async (providerId: string, newStatus: string, reason?: string) => {
+  const handleUpdateStatus = async (providerId: string, newStatus: string, reason?: string, opts?: { reviewed?: boolean }) => {
     setBusyId(providerId);
     try {
-      const res: any = await request(`/admin/providers/${providerId}/status`, 'PATCH', {
-        status: newStatus,
-        reason: reason || `Application ${newStatus} by administrator`,
-      });
+      // Approvals record any checks the admin accepted as good enough
+      const accepted = (status: string) => (status === 'APPROVED' && acceptedSummary(providerId) ? ` Accepted by the admin as good enough: ${acceptedSummary(providerId)}.` : '');
+      const send = (status: string, anyway = false) =>
+        request(`/admin/providers/${providerId}/status${anyway ? '?approve_anyway=true' : ''}`, 'PATCH', {
+          status,
+          reason: (reason || `Application ${status} by administrator.`) + accepted(status) + (anyway ? ' Approved after review, with the profile not yet complete.' : ''),
+          // The server's own switch for an admin who has read the shop: "Supply approve_anyway=true only after review"
+          ...(anyway ? { approve_anyway: true } : {}),
+        });
+      let res: any;
+      try {
+        res = await send(newStatus);
+      } catch (first: any) {
+        // Only from the single-shop Approve dialog, where the admin has seen what is missing.
+        // The one-tap "Approve the ready shops" never overrides.
+        if (newStatus !== 'APPROVED' || !opts?.reviewed || !/approve_anyway|incomplete/i.test(first?.message || '')) throw first;
+        res = await send('APPROVED', true);
+      }
       // Every decision teaches ECLAT AI (src/ai/eclatAi.ts)
       const decided = allRows.find(p => p.id === providerId);
       if (decided && (newStatus === 'APPROVED' || newStatus === 'REJECTED' || newStatus === 'MORE_INFO')) recordDecision(decided as any, newStatus);
@@ -801,7 +818,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
         const stillMissing = (confirmAction.provider.missing_fields || []).filter(Boolean);
         const gaps = stillMissing.length ? stillMissing.map(String) : problems.map(i => i.title);
         const warn = gaps.length
-          ? `\n\nStill missing: ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ', and more' : ''}.\n\nYou can still approve them now. They stay on People to call until they fill these in.`
+          ? `\n\nStill missing: ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ', and more' : ''}.\n\nYou have read their shop, so you can still approve them now. They stay on People to call until they fill these in.`
           : '';
         return (
         <ConfirmDialog
@@ -829,7 +846,7 @@ export const AdminVendorApprovalsTab: React.FC<AdminVendorApprovalsTabProps> = (
           tone={confirmAction.kind === 'VERIFY_OFF' ? 'danger' : 'lime'}
           onConfirm={async () => {
             if (confirmAction.kind === 'APPROVE') {
-              await handleUpdateStatus(confirmAction.provider.id, 'APPROVED');
+              await handleUpdateStatus(confirmAction.provider.id, 'APPROVED', undefined, { reviewed: true });
             } else {
               await handleToggleVerified(confirmAction.provider.id, confirmAction.kind === 'VERIFY_OFF');
             }

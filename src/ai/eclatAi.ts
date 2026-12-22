@@ -126,7 +126,7 @@ function ruleCheck(p: Provider & Record<string, any>): { score: number; reasons:
   // Picture check (photoCheck.ts): a face filling the picture is a personal photo, not a brand logo
   const photo = photoResult(p.image_url);
   if (photo?.selfie) {
-    reasons.unshift('Picture looks like a personal photo (a face), not a logo or photo of their work');
+    reasons.unshift('Picture looks like a personal photo of someone, not a logo or photo of their work');
     score -= 15;
     worry = true;
   }

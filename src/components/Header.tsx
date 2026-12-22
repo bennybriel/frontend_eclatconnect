@@ -52,7 +52,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'Products', label: 'Products', icon: ShoppingBag },
   { id: 'Artisans', label: 'Artisans', icon: Hammer },
   { id: 'Services', label: 'Services', icon: Wrench },
-  { id: 'Pre-owned', label: 'Pre-owned', icon: Recycle },
+  { id: 'Pre-owned', label: 'Used items', icon: Recycle },
   { id: 'Requests', label: 'Requests', icon: Megaphone },
 ];
 

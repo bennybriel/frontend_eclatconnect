@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Sparkles, Store, Wrench, X } from 'lucide-react';
 import { request } from '../../api/client';
 import { Category, Provider } from '../../types';
-import { isArtisanType, placeholderName, suggestCategory } from './shopCategory';
+import { isArtisanType, placeholderName, rememberCategories, suggestCategory } from './shopCategory';
 import { roleNamesOf } from '../../utils/userRoles';
 
 /* Tidy a shop for its owner: put it in the right category, switch it between business vendor and
@@ -33,7 +33,11 @@ export const AdminEditShopDialog: React.FC<Props> = ({ provider: p, ownerIsAdmin
 
   useEffect(() => {
     request<Category[]>('/public/categories')
-      .then(d => setCats(Array.isArray(d) ? d : []))
+      .then(d => {
+        const list = Array.isArray(d) ? d : [];
+        rememberCategories(list.map(c => c.name));
+        setCats(list);
+      })
       .catch(() => setCats([]));
   }, []);
 
@@ -121,7 +125,11 @@ export const AdminEditShopDialog: React.FC<Props> = ({ provider: p, ownerIsAdmin
         </select>
         {suggested && String(suggested.id) !== categoryId && (
           <button type="button" className="adm-edit-suggest" onClick={() => setCategoryId(String(suggested.id))}>
-            <Sparkles size={14} aria-hidden="true" /> What they sell points to <b>{suggested.name}</b>. Use it
+            <Sparkles size={14} aria-hidden="true" />
+            <span className="adm-edit-suggest-text">
+              Better fit from what they sell: <b>{suggested.name}</b>
+            </span>
+            <span className="adm-edit-suggest-use">Use it</span>
           </button>
         )}
 

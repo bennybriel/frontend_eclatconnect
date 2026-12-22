@@ -16,6 +16,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { AppPrompt } from './components/AppPrompt';
+import { rememberCategories } from './pages/admin/shopCategory';
 import { PointsPopper } from './points/PointsPopper';
 import { useActivityPing } from './utils/activity';
 import { Toast, ToastNotice } from './components/Toast';
@@ -29,7 +30,7 @@ import { PostRequestPage, RETURN_TO_KEY } from './pages/PostRequestPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SignInGate } from './components/SignInGate';
 import { Access, WORKSPACE_TAB_KEY, accessFor, homeFor, roleOf } from './utils/access';
-import { FILTER_PAGES, NOT_FOUND, buildUrl, filtersFrom, isDynamicPage, pageFor, pathFor, sectionPageFor, seoFor, titleFor } from './routing';
+import { FILTER_PAGES, NOT_FOUND, isNewSale, buildUrl, filtersFrom, isDynamicPage, pageFor, pathFor, sectionPageFor, seoFor, titleFor } from './routing';
 import { HOME_JSONLD } from './seo/homeData';
 import { SITE_ORIGIN, breadcrumbs, setSeo } from './seo/seo';
 import { recordRecent } from './utils/recent';
@@ -134,7 +135,7 @@ export const App: React.FC = () => {
 
   // Initial Taxonomy fetch
   useEffect(() => {
-    request<Category[]>('/public/categories').then(setCategories).catch(() => {});
+    request<Category[]>('/public/categories').then(c => { setCategories(c); rememberCategories((Array.isArray(c) ? c : []).map(x => x.name)); }).catch(() => {});
     // One entry per area: the server lists some areas twice (see utils/areas.ts)
     request<Location[]>('/public/locations').then(d => setLocations(tidyLocations(d))).catch(() => {});
   }, []);
@@ -298,14 +299,18 @@ export const App: React.FC = () => {
         const data = await publicShops('ARTISAN', params);
         setItems(byArea(dedupePublicShops(data)).filter((p: any) => p.type === 'PROFESSIONAL'));
       } else if (page === 'Products') {
-        const data = await publicListings('PRODUCT', params);
-        setItems(byArea(data));
+        // Brand-new things people listed as a personal sale are products, not used items
+        const [data, sales] = await Promise.all([
+          publicListings('PRODUCT', params),
+          request<any[]>(`/public/requests?request_type=PREOWNED_SALE${qs ? `&${params.toString()}` : ''}`).catch(() => []),
+        ]);
+        setItems(byArea([...data, ...(Array.isArray(sales) ? sales : []).filter(isNewSale).map(soldIfMet)]));
       } else if (page === 'Pre-owned') {
         const [preownedReqs, usedListings] = await Promise.all([
           request<any[]>(`/public/requests?request_type=PREOWNED_SALE${qs ? `&${params.toString()}` : ''}`).catch(() => []),
           request<any[]>(`/public/listings?kind=PRODUCT&q=used${activeCat ? `&category_id=${activeCat}` : ''}`).catch(() => []),
         ]);
-        setItems(byArea([...(Array.isArray(preownedReqs) ? preownedReqs : []).map(soldIfMet), ...usedListings]));
+        setItems(byArea([...(Array.isArray(preownedReqs) ? preownedReqs : []).filter(r => !isNewSale(r)).map(soldIfMet), ...usedListings]));
       } else if (page === 'Services') {
         const data = await publicListings('SERVICE', params);
         setItems(byArea(data));
@@ -370,7 +375,24 @@ export const App: React.FC = () => {
         ]);
         setAdminOverview(overview);
         // A deleted shop (a spare copy an admin removed) is kept by the server for its history only
-        setAdminProviders(Array.isArray(provs) ? provs.filter((p: any) => p?.status !== 'DELETED') : provs);
+        let adminRows: any[] = Array.isArray(provs) ? provs.filter((p: any) => p?.status !== 'DELETED') : [];
+        // The server sends at most 200 shops here, whatever is asked (22 December: 172 approved,
+        // only 146 of them in the list). Approved shops it leaves out are added from the public
+        // lists, which load in full, so no approved shop disappears from Admin.
+        if (Array.isArray(provs) && provs.length >= 200) {
+          try {
+            const have = new Set(adminRows.map((p: any) => String(p.id)));
+            const pub = (await Promise.all([publicShops('BUSINESS').catch(() => []), publicShops('ARTISAN').catch(() => [])])).flat();
+            for (const p of pub) {
+              if (!p?.id || have.has(String(p.id))) continue;
+              have.add(String(p.id));
+              adminRows.push({ ...p, status: 'APPROVED', category_name: p.category_name || p.category, from_public_list: true });
+            }
+          } catch {
+            // the 200 the server sent still show
+          }
+        }
+        setAdminProviders(Array.isArray(provs) ? adminRows : provs);
         setAdminUsers(us);
         setAdminRoles(rls);
         setAdminPermissions(perms);

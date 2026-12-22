@@ -126,6 +126,19 @@
   user-select: auto;
 }
 
+.fx-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fx-install:hover,
 .fx-contact a:hover {
   color: var(--brand-electric);
 }

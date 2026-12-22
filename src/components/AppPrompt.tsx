@@ -17,7 +17,11 @@ import '../styles/appPrompt.css';
    1. Signed in, alerts not decided yet: "Get message alerts" (turns on phone notifications).
    2. Otherwise, the app not installed yet: "Install the ECLAT CONNECT app" (Android and desktop
       use the browser's install; iPhone shows the two taps: Share, then Add to Home Screen).
-   "Not now" hides it for a week. */
+   "Not now" hides it for a week. openInstallCard() (the "Install the app" buttons on Account and
+   in the footer) brings the install card back any time. */
+
+const OPEN_EVENT = 'eclat:install-app';
+export const openInstallCard = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 const INSTALL_KEY = 'eclat_install_dismissed';
 const dismissedInstall = () => {
@@ -36,7 +40,7 @@ interface InstallEvent extends Event {
 export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'success' | 'error') => void }> = ({ onToast }) => {
   const { user } = useAuth();
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
-  const [show, setShow] = useState<'alerts' | 'install' | 'ios' | null>(null);
+  const [show, setShow] = useState<'alerts' | 'install' | 'ios' | 'manual' | null>(null);
   const [iosSteps, setIosSteps] = useState(false);
 
   useEffect(() => {
@@ -58,6 +62,29 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Asked for from a button: show the right way to install on this device, ignoring "Not now"
+  useEffect(() => {
+    const onOpen = () => {
+      try {
+        localStorage.removeItem(INSTALL_KEY);
+      } catch {
+        // private browsing
+      }
+      if (isInstalledApp()) {
+        onToast?.('You are already using the ECLAT CONNECT app.', 'info');
+        return;
+      }
+      if (installEvent) setShow('install');
+      else if (isIos()) {
+        setShow('ios');
+        setIosSteps(true);
+      } else setShow('manual');
+    };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installEvent]);
 
   // Already allowed (and not switched off): make sure the server has this phone's push address
   useEffect(() => {
@@ -136,6 +163,18 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
               </li>
             </ol>
           </>
+        ) : show === 'manual' ? (
+          <>
+            <p id="ap-title" className="apr-title">Install from your browser menu</p>
+            <ol className="apr-steps">
+              <li>
+                Tap the menu <b>&#8942;</b> at the top right of Chrome
+              </li>
+              <li>
+                Choose <b>Install app</b> or <b>Add to Home screen</b>
+              </li>
+            </ol>
+          </>
         ) : (
           <>
             <p id="ap-title" className="apr-title">Get the ECLAT CONNECT app</p>
@@ -159,7 +198,7 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
             </button>
           )}
           <button type="button" className="apr-later" onClick={close}>
-            {iosSteps ? 'Done' : 'Not now'}
+            {iosSteps || show === 'manual' ? 'Done' : 'Not now'}
           </button>
         </div>
       </div>

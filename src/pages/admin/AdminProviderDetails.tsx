@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { Provider } from '../../types';
 import { StatusPill, shortDate, typeLabel } from './adminShared';
-import { blockingIssues, checkProfile } from '../../utils/profileQuality';
+import { OVERLOOKABLE, blockingIssues, checkProfile, onAcceptedChange, setAccepted } from '../../utils/profileQuality';
 import { daysLeft, isSuspendedIncomplete, requiredItems } from '../../utils/providerProgress';
 import { lockScroll } from '../../utils/scrollLock';
 
@@ -77,6 +77,8 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
   const missing = items.filter(i => !i.done);
   const cacDoc: string | undefined = x.cac_document_url || x.cac_certificate_url;
   const desc = (p.description || '').trim();
+  const [, setTick] = useState(0);
+  useEffect(() => onAcceptedChange(() => setTick(t => t + 1)), []);
   const issues = checkProfile(p);
   const fixes = blockingIssues(issues);
 
@@ -161,11 +163,22 @@ export const AdminProviderDetails: React.FC<Props> = ({ provider: p, busy, onClo
                 </p>
                 <ul className="adm-pd-issues">
                   {issues.map(i => (
-                    <li key={i.key} className={`is-${i.level}`}>
-                      {i.level === 'fix' ? <AlertTriangle size={14} aria-hidden="true" /> : <HelpCircle size={14} aria-hidden="true" />}
+                    <li key={i.key} className={`is-${i.accepted ? 'ok' : i.level}`}>
+                      {i.accepted ? <ShieldCheck size={14} aria-hidden="true" /> : i.level === 'fix' ? <AlertTriangle size={14} aria-hidden="true" /> : <HelpCircle size={14} aria-hidden="true" />}
                       <span>
-                        <b>{i.title}.</b> {i.how}
+                        <b>{i.title}.</b> {i.accepted ? 'You accepted this as good enough for this shop.' : i.how}
                       </span>
+                      {p.status !== 'APPROVED' && OVERLOOKABLE[i.key] && (i.level === 'fix' || i.accepted) && (
+                        <button
+                          type="button"
+                          className="adm-pd-accept"
+                          disabled={busy}
+                          onClick={() => setAccepted(p.id, i.key, !i.accepted)}
+                          title={i.accepted ? 'Count this as a problem again' : 'You read it and it is clear enough for customers'}
+                        >
+                          {i.accepted ? 'Undo' : 'Good enough'}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

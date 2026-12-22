@@ -96,7 +96,7 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
       onToast?.(
         failed
           ? `${who} is hidden from the public, but ${failed} of their requests could not be taken down. Try again.`
-          : `${who} is hidden from the public: their shop, listings and pre-owned items${done ? `, and ${done} open request${done === 1 ? '' : 's'}` : ''}. Anything they post later stays hidden too.`,
+          : `${who} is hidden from the public: their shop, listings and used items${done ? `, and ${done} open request${done === 1 ? '' : 's'}` : ''}. Anything they post later stays hidden too.`,
         failed ? 'error' : 'success'
       );
       onRefresh?.();
@@ -259,7 +259,7 @@ export const AdminPersonDetails: React.FC<Props> = ({ user: u, roleLabel, provid
               <h3>What the public sees</h3>
               <p className="adm-pd-note">
                 {publicHidden
-                  ? 'Hidden from the public: their shop, listings, pre-owned items and reviewer name are not shown, including anything they post later. Their account still works.'
+                  ? 'Hidden from the public: their shop, listings, used items and reviewer name are not shown, including anything they post later. Their account still works.'
                   : showing.length
                   ? `${showing.length} shop${showing.length === 1 ? ' is' : 's are'} public. Hiding takes their shops off the marketplace and takes down their open requests. Their account still works; to stop them signing in, use Suspend.`
                   : 'None of their shops are public now. Hiding still takes down any open requests they posted.'}

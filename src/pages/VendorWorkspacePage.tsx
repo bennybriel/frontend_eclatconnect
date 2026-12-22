@@ -803,7 +803,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     leads: 'Customer requests',
     reviews: 'Reviews and ratings',
     settings: isArtisan ? 'My artisan profile' : 'My shop profile',
-    preowned: isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings',
+    preowned: isArtisan ? 'Sell used items' : 'My used items',
     enquiries: isArtisan ? 'Customer enquiries and bookings' : 'Customer enquiries',
     insights: isArtisan ? 'Artisan insights' : 'Shop insights',
     messages: 'Messages',
@@ -863,12 +863,12 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
               <NavBtn tab="services" icon={<Wrench size={19} />} label="My skills" count={serviceCount} />
               <NavBtn tab="projects" icon={<Images size={19} />} label="Past work" count={projectCount} />
               {productCount > 0 && <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />}
-              <NavBtn tab="preowned" icon={<Tag size={19} />} label="Sell pre-owned" count={mySales.length} />
+              <NavBtn tab="preowned" icon={<Tag size={19} />} label="Sell used items" count={mySales.length} />
             </>
           ) : (
             <>
               <NavBtn tab="products" icon={<Box size={19} />} label="My products" count={productCount} />
-              <NavBtn tab="preowned" icon={<Tag size={19} />} label="Pre-owned listings" count={mySales.length} />
+              <NavBtn tab="preowned" icon={<Tag size={19} />} label="My used items" count={mySales.length} />
               {serviceCount > 0 && <NavBtn tab="services" icon={<Wrench size={19} />} label="My services" count={serviceCount} />}
               {projectCount > 0 && <NavBtn tab="projects" icon={<Images size={19} />} label="Work showcase" count={projectCount} />}
             </>
@@ -879,7 +879,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         <nav aria-label="What I need">
           <NavBtn page="Products" icon={<Search size={19} />} label="Find products" />
           <NavBtn page="Artisans" icon={<Wrench size={19} />} label="Find professionals" />
-          <NavBtn page="Pre-owned" icon={<ShoppingCart size={19} />} label="Buy pre-owned" />
+          <NavBtn page="Pre-owned" icon={<ShoppingCart size={19} />} label="Buy used items" />
           <NavBtn page="My Requests" icon={<Send size={19} />} label="My requests" count={myOpenRequestCount} />
           <NavBtn page="Responses" icon={<MessageSquareQuote size={19} />} label="My responses" count={quotesReceived} />
         </nav>
@@ -1639,7 +1639,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   <span className="vd-psec-icon" aria-hidden="true"><Phone size={20} /></span>
                   <div>
                     <h2 className="vd-psec-title">How customers reach you</h2>
-                    <p>Calls and chat alerts. Never shown in your description.</p>
+                    <p>Keep your number in these boxes. Only take it out of your description.</p>
                   </div>
                   <span className="vd-psec-n">3</span>
                 </header>
@@ -1650,6 +1650,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                     <Phone size={17} aria-hidden="true" />
                     <input id="vd-p-phone" type="tel" inputMode="tel" required value={profilePhone} onChange={e => setProfilePhone(e.target.value)} />
                   </div>
+                  <p className="vd-hint">Needed. Customers call you through the Call button, and the number stays on your account.</p>
                 </div>
                 <div className="vd-field">
                   <label className="vd-label" htmlFor="vd-p-wa">WhatsApp number <span className="vd-label-note">for chat alerts</span> {needMark('whatsapp')}</label>
@@ -1815,7 +1816,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                       </div>
                       <div className="vd-listing-body">
                         <p className="vd-listing-meta">
-                          {[r.custom_category || r.category_name || r.category, placeOf(r).line].filter(Boolean).join(' · ') || 'Pre-owned'}
+                          {[r.custom_category || r.category_name || r.category, placeOf(r).line].filter(Boolean).join(' · ') || 'Used item'}
                         </p>
                         <h3 className="vd-listing-title">{r.title}</h3>
                         {r.description && <p className="vd-listing-desc">{r.description}</p>}
@@ -1909,7 +1910,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                   ? { q: 'How do I list a service?', a: 'Go to My services and tap Add service. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' }
                   : { q: 'How do I list a product?', a: 'Go to My products and tap Add product. Give it a clear name, a category, your area, a price or "price on request", photos and a short description.' },
                 ...(isArtisan ? [{ q: 'How do I add to my portfolio?', a: 'Go to Portfolio / work gallery and tap Add past work. Add a title, photos of the finished job and a few words about it.' }] : []),
-                { q: 'How do I sell a used item?', a: `Open ${isArtisan ? 'Sell pre-owned items' : 'My pre-owned listings'} and tap Add used item. Add photos, the condition and your asking price. Mark it Reserved or Sold when a buyer comes.` },
+                { q: 'How do I sell a used item?', a: `Open ${isArtisan ? 'Sell used items' : 'My used items'} and tap Add used item. Add photos, the condition and your asking price. Mark it Reserved or Sold when a buyer comes.` },
                 { q: 'How do I post something I need?', a: 'Tap Post what I need. Say what you need, pick a category and your area, add a budget if you like, and post. Quotes you receive appear under My responses.' },
                 { q: 'How do I respond to customer requests?', a: `Open Customer requests. Requests in your category show first. Tap Send a quote, write your offer and price, and send. Only approved ${isArtisan ? 'artisans' : 'vendors'} can send quotes.` },
                 { q: 'Why can I not add items yet?', a: 'New profiles are reviewed first. Once yours is approved, adding and editing items unlocks. Check Notifications for any message from the team.' },

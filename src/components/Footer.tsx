@@ -2,7 +2,9 @@ import { useAuth } from '../context/AuthContext';
 import { providerCta, roleOf } from '../utils/access';
 import React from 'react';
 import { handleLinkClick, pathFor } from '../routing';
-import { Mail, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Download, Mail, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { openInstallCard } from './AppPrompt';
+import { isInstalledApp } from '../utils/notify';
 import { SUPPORT_WHATSAPP } from '../utils/providerProgress';
 import { EclatLogo } from './EclatLogo';
 import './Footer.css';
@@ -16,13 +18,13 @@ const EXPLORE_LINKS = [
   { label: 'Products', page: 'Products' },
   { label: 'Artisans', page: 'Artisans' },
   { label: 'Services', page: 'Services' },
-  { label: 'Pre-owned items', page: 'Pre-owned' },
+  { label: 'Used items', page: 'Pre-owned' },
   { label: 'Customer requests', page: 'Requests' },
 ];
 
 const ACTION_LINKS = [
   { label: 'Post what I need', page: 'Post What I Need' },
-  { label: 'Sell a pre-owned item', page: 'Sell Pre-owned Item' },
+  { label: 'Sell a used item', page: 'Sell Pre-owned Item' },
   { label: 'List your business or trade', page: 'Provider Application' },
 ];
 
@@ -49,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="fx-brand">
             <EclatLogo light size={40} onClick={() => onNavigate('Home')} />
             <p className="fx-about">
-              The local marketplace for LAUTECH and Ogbomoso. Find businesses, artisans, services and pre-owned items,
+              The local marketplace for LAUTECH and Ogbomoso. Find businesses, artisans, services and used items,
               and contact them directly.
             </p>
             <p className="fx-pill">
@@ -110,6 +112,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <MessageCircle size={16} aria-hidden="true" /> Help from our team: 0810 514 8246 (WhatsApp)
               </a>
             </p>
+            {!isInstalledApp() && (
+              <p className="fx-contact">
+                <button type="button" className="fx-install" onClick={openInstallCard}>
+                  <Download size={16} aria-hidden="true" /> Install the ECLAT CONNECT app
+                </button>
+              </p>
+            )}
           </div>
         </div>
 

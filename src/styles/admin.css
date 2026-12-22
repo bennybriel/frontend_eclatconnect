@@ -3289,6 +3289,12 @@
 .adm-pd-issues li.is-fix svg { color: #b54708; margin-top: 3px; }
 .adm-pd-issues li.is-tip { background: #f6f3f8; color: #4a4450; }
 .adm-pd-issues li.is-tip svg { color: #6b6470; margin-top: 3px; }
+.adm-pd-issues li:has(.adm-pd-accept) { grid-template-columns: auto 1fr auto; }
+.adm-pd-issues li.is-ok { background: #f3fed6; color: #1e1d1b; }
+.adm-pd-issues li.is-ok svg { color: #3d6b00; margin-top: 3px; }
+.adm-pd-accept { align-self: center; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #4c016a; background: #fff; color: #4c016a; font: inherit; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.adm-pd-accept:hover { background: #4c016a; color: #fff; }
+.adm-pd-accept:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) {
   .adm-fixbar { grid-template-columns: 1fr; }
   .adm-fixbar > svg { display: none; }
@@ -3952,7 +3958,12 @@ button.adm-copychip { font: inherit; cursor: pointer; text-decoration: underline
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+  width: 100%;
+  text-align: left;
 }
+.adm-edit-suggest > svg { flex: none; color: #4c016a; }
+.adm-edit-suggest-text { flex: 1; min-width: 0; line-height: 1.4; }
+.adm-edit-suggest-use { flex: none; padding: 4px 10px; border-radius: 999px; background: #4c016a; color: #fff; font-weight: 700; font-size: 12px; }
 .adm-edit-kind {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

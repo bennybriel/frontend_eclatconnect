@@ -56,7 +56,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
               <strong>Administrative Approval:</strong> Provider profiles are subject to review and verification by the ECLAT CONNECT administration team prior to public directory indexing. We reserve the right to suspend or reject any listing that fails our quality and safety criteria.
             </li>
             <li>
-              <strong>Availability Management:</strong> Vendors and sellers must promptly update pre-owned items and products to <code>AVAILABLE</code>, <code>RESERVED</code>, or <code>SOLD</code> to maintain platform accuracy.
+              <strong>Availability Management:</strong> Vendors and sellers must promptly update used items and products to <code>AVAILABLE</code>, <code>RESERVED</code>, or <code>SOLD</code> to maintain platform accuracy.
             </li>
           </ul>
         </section>

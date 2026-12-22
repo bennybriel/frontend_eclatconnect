@@ -289,7 +289,7 @@ export const AdminUserRolesTab: React.FC<AdminUserRolesTabProps> = ({ users: all
                       </span>
                     )}
                     {(u as any).public_hidden && (
-                      <span className="adm-ul-state is-pending" title="Their shop, listings, pre-owned items and reviewer name are not shown to the public">
+                      <span className="adm-ul-state is-pending" title="Their shop, listings, used items and reviewer name are not shown to the public">
                         <EyeOff size={13} aria-hidden="true" /> Hidden
                       </span>
                     )}

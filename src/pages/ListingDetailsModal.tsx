@@ -304,7 +304,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               {category && <span className="ld-cat">{category}</span>}
               <TrustBadge item={item} />
               {isProjectShowcase && <span className="ld-tag">Past work</span>}
-              {isPreowned && <span className="ld-tag is-green">{item.condition || 'Pre-owned'}</span>}
+              {isPreowned && <span className="ld-tag is-green">{item.condition || 'Used'}</span>}
               {(isPreowned || (item.kind === 'PRODUCT' && !isRequestItem(item) && item.availability_status)) && (
                 <AvailabilityBadge
                   status={availabilityStatus}
@@ -471,7 +471,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                   {isPreowned && (
                     <div>
                       <dt>Condition</dt>
-                      <dd>{item.condition || 'Pre-owned'}</dd>
+                      <dd>{item.condition || 'Used'}</dd>
                     </div>
                   )}
                 </dl>

@@ -147,7 +147,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
   let pageSubtitle = 'Tell providers around LAUTECH and Ogbomoso what you need. They come to you with quotes.';
   let switchOffer: { text: string; actionText: string; targetPage: string } | null = {
     text: 'Looking to buy or sell a used item instead?',
-    actionText: 'Pre-owned Marketplace →',
+    actionText: 'Used items →',
     targetPage: 'Pre-owned',
   };
 
@@ -164,7 +164,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
     pageSubtitle = 'Tell students and residents what second-hand item you want to buy.';
     switchOffer = {
       text: 'Have a used item to sell instead?',
-      actionText: 'Sell Pre-owned Item →',
+      actionText: 'Sell a used item →',
       targetPage: 'Sell Pre-owned Item',
     };
   } else if (isProduct) {
@@ -235,9 +235,9 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
       });
 
       if (isPreownedSale) {
-        onToast('Your pre-owned item is now live for buyers across LAUTECH & Ogbomoso!', 'success');
+        onToast('Your used item is now live for buyers across LAUTECH & Ogbomoso!', 'success');
       } else if (isPreownedRequest) {
-        onToast('Your request for a pre-owned item is published! Sellers in the area will reach out.', 'success');
+        onToast('Your request for a used item is published! Sellers in the area will reach out.', 'success');
       } else if (isProduct) {
         onToast('Your product request has been published. Sellers can now see it and send quotes.', 'success');
       } else {
@@ -387,7 +387,7 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
 
   const howSteps = isPreownedSale
     ? [
-        ['You list it', 'Your item shows in Pre-owned with your general area.'],
+        ['You list it', 'Your item shows in Used items with your general area.'],
         ['Buyers reach out', 'Interested buyers chat with you in the app.'],
         ['Meet and sell', 'Meet in a public place and get paid.'],
       ]
@@ -476,6 +476,11 @@ export const PostRequestPage: React.FC<PostRequestPageProps> = ({
           {c}
         </button>
       ))}
+      {isPreownedSale && /brand new/i.test(condition) && (
+        <p className="pw-new-note" role="note">
+          Brand-new items show with Products, not Used items. Selling new things often? Open a free shop so customers can find all of them in one place.
+        </p>
+      )}
     </div>
   );
 

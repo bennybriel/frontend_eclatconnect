@@ -19,7 +19,7 @@ export { SEARCH_SCOPES } from './HeroSearch';
 export type { SearchScope, SearchSuggestion } from './HeroSearch';
 
 /** Phrases that cycle in the headline: "Find ___ near you." */
-const ROTATING_PHRASES = ['skilled artisans', 'local businesses', 'everyday services', 'pre-owned items'];
+const ROTATING_PHRASES = ['skilled artisans', 'local businesses', 'everyday services', 'used items'];
 const ROTATE_EVERY_MS = 2600;
 
 /** How often to check whether a circling card is passing her phone */
@@ -167,7 +167,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
     ? [
         { key: 'providers', value: stats.providers, label: plural(stats.providers, 'provider', 'providers') },
         { key: 'listings', value: stats.listings, label: plural(stats.listings, 'listing', 'listings') },
-        { key: 'preowned', value: stats.preowned, label: plural(stats.preowned, 'pre-owned item', 'pre-owned items') },
+        { key: 'preowned', value: stats.preowned, label: plural(stats.preowned, 'used item', 'used items') },
         { key: 'areas', value: stats.areas, label: plural(stats.areas, 'area', 'areas') },
         { key: 'new', value: stats.newToday, label: 'new today', highlight: true },
       ].filter(item => item.value > 0)
@@ -189,7 +189,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
 
           <h1 id="hh-title" className="hh-title hh-anim" style={delay(60)}>
             <span className="hh-sr-only">
-              Buy, sell and hire. Find skilled artisans, local businesses, everyday services and pre-owned items near you.
+              Buy, sell and hire. Find skilled artisans, local businesses, everyday services and used items near you.
             </span>
             <span aria-hidden="true">
               <span className="hh-title-line">Buy, sell and hire.</span>
@@ -214,11 +214,11 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
 
           <p className="hh-lead hh-anim" style={delay(120)}>
             <span className="hh-lead-full">
-              Discover local businesses, products, artisans, services and pre-owned items across LAUTECH and the wider
+              Discover local businesses, products, artisans, services and used items across LAUTECH and the wider
               Ogbomoso community. Chat with sellers right here in the app. No checkout or payment fees.
             </span>
             {/* Phones: the same promise in two lines, so the search fits on the first screen */}
-            <span className="hh-lead-short">Shops, artisans, services and pre-owned items around LAUTECH and Ogbomoso.</span>
+            <span className="hh-lead-short">Shops, artisans, services and used items around LAUTECH and Ogbomoso.</span>
           </p>
 
           {/* Live numbers: proof the marketplace is active. The line keeps its height while loading,
