@@ -2,11 +2,13 @@ import { placeOf } from '../utils/areas';
 import { allPublicShops, allPublicListings } from '../utils/publicShops';
 import { providerCta, roleOf } from '../utils/access';
 import { dedupePublicShops } from '../utils/primaryProvider';
+import { canWorkRemotely, isRemote } from '../utils/remote';
 import { useAuth } from '../context/AuthContext';
 import { handleLinkClick, isNewSale, itemHref } from '../routing';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
+  Laptop,
   BadgeCheck,
   BookOpen,
   ChevronRight,
@@ -645,6 +647,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     return list;
   }, [categories, uploadedItems, hubs]);
 
+  // Freelancers taking jobs online, for the Remote work band
+  const remoteCount = React.useMemo(() => uploadedItems.filter(it => (it.type === 'PROFESSIONAL' || it.type === 'BUSINESS') && isRemote(it) && canWorkRemotely(it)).length, [uploadedItems]);
+
   // Live counts and up to three listing photos for each browse tile, from the listings this page
   // already loaded, plus the newest customer requests for the Requests tile
   const browseData = React.useMemo(() => {
@@ -909,6 +914,34 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </li>
         </ul>
+      </section>
+
+      {/* ================================================================ */}
+      {/* Remote work: freelancers who take jobs online                    */}
+      {/* ================================================================ */}
+      <section className="hx-section hx-frame" aria-labelledby="hx-remote-title">
+        <div className="hx-remote">
+          <span className="hx-remote-icon" aria-hidden="true"><Laptop size={28} strokeWidth={2} /></span>
+          <div className="hx-remote-text">
+            <p className="hx-eyebrow">Remote work</p>
+            <h2 id="hx-remote-title" className="hx-h2">Hire someone online</h2>
+            <p>
+              Web developers, graphic designers, writers, video editors and tutors who do the job without meeting you. Agree it in the
+              chat, get the work in the chat.
+              {remoteCount > 0 && <strong> {remoteCount} {remoteCount === 1 ? 'freelancer' : 'freelancers'} taking jobs now.</strong>}
+            </p>
+          </div>
+          <div className="hx-remote-actions">
+            <a className="hx-remote-btn is-main" href="/remote-work" onClick={e => handleLinkClick(e, () => onNavigate('Remote Work'))}>
+              See freelancers <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            {(homeRole === 'ARTISAN' || homeRole === 'VENDOR') ? (
+              <button type="button" className="hx-remote-btn" onClick={() => onNavigate('Vendor Workspace')}>Take jobs online too</button>
+            ) : homeRole !== 'ADMIN' ? (
+              <button type="button" className="hx-remote-btn" onClick={() => onNavigate('Provider Application')}>Offer your skill online</button>
+            ) : null}
+          </div>
+        </div>
       </section>
 
       {/* ================================================================ */}

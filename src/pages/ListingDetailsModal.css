@@ -1183,3 +1183,8 @@
   }
 }
 
+
+.ld-tag.is-online {
+  background: var(--brand-sage, #f3fed6);
+  color: #3d5400;
+}

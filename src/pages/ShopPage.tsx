@@ -1,10 +1,12 @@
 import { mapLink, placeOf } from '../utils/areas';
+import { isRemote, withoutRemoteLine } from '../utils/remote';
+import { RemoteWorkNote } from '../components/RemoteWorkNote';
 import { allPublicListings } from '../utils/publicShops';
 import { registrationLabel, splitRegistration } from '../utils/registration';
 import { QrButton } from '../components/QrCode';
 import { TrustChecks } from '../components/TrustChecks';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Landmark, MapPin, Navigation, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarDays, Copy, Flag, Globe, Landmark, MapPin, Navigation, Package, PenLine, Share2, ShieldCheck, Star, Store, Wrench } from 'lucide-react';
 import { request } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ChatCta } from '../chat/ChatCta';
@@ -207,6 +209,11 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
                   <MapPin size={15} aria-hidden="true" /> {area}
                 </li>
               )}
+              {isRemote(shop) && (
+                <li className="sp-online">
+                  <Globe size={15} aria-hidden="true" /> Works online
+                </li>
+              )}
               {shop.landmark && (
                 <li>
                   <Landmark size={15} aria-hidden="true" /> {shop.landmark}
@@ -276,10 +283,11 @@ export const ShopPage: React.FC<Props> = ({ onNavigate, onToast, onReport }) => 
 
       <div className="sp-layout">
         <div className="sp-main">
-          {shop.description && (
+          {isRemote(shop) && <RemoteWorkNote name={shop.name} />}
+          {withoutRemoteLine(shop.description) && (
             <section className="sp-section" aria-labelledby="sp-about">
               <h2 id="sp-about">About {shop.name}</h2>
-              <p className="sp-about">{hideContacts(shop.description)}</p>
+              <p className="sp-about">{hideContacts(withoutRemoteLine(shop.description))}</p>
             </section>
           )}
 

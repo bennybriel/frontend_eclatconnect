@@ -1,0 +1,32 @@
+.rwn {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--brand-sage, #f3fed6);
+  color: var(--brand-charcoal, #1e1d1b);
+}
+.rwn-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--brand-royal, #4c016a);
+  color: var(--brand-electric, #baf80f);
+}
+.rwn-title {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.rwn-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #3f3d44;
+}

@@ -1362,3 +1362,90 @@
 
 /* A sold pre-owned item: kept as a record of a sale, clearly not for sale */
 .dx-card.is-sold .dx-card-media img { filter: grayscale(0.7); opacity: 0.8; }
+
+/* ------------------------------------------------------------------ */
+/* Remote work                                                          */
+/* ------------------------------------------------------------------ */
+.dx-card-tag.is-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--brand-sage, #f3fed6);
+  color: #3d5400;
+}
+
+.dx-chip svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.dx-remote {
+  margin: 20px 0 8px;
+  padding: 20px;
+  border: 1px solid #e6dcef;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.dx-remote h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--brand-charcoal, #1e1d1b);
+}
+
+.dx-remote-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .dx-remote-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.dx-remote-steps li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+}
+
+.dx-remote-icon {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--brand-royal-tint);
+  color: var(--brand-royal);
+}
+
+.dx-remote-steps strong {
+  font-size: 15px;
+  color: var(--brand-charcoal, #1e1d1b);
+}
+
+.dx-remote-steps span:not(.dx-remote-icon) {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #5b5862;
+}
+
+.dx-remote-safe {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff8e6;
+  color: #6b4a00;
+  font-size: 13.5px;
+  line-height: 1.5;
+}

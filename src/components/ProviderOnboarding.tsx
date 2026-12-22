@@ -1,5 +1,6 @@
 import { tidyLocations } from '../utils/areas';
 import { numberInTextProblem } from '../chat/offPlatform';
+import { REMOTE_LINE, canWorkRemotely, serverHasRemoteField, setRemoteLine } from '../utils/remote';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -11,6 +12,7 @@ import {
   Hammer,
   Home,
   Hourglass,
+  Globe,
   Images,
   LayoutDashboard,
   MapPin,
@@ -40,7 +42,7 @@ import { ContactNotice } from './ContactNotice';
    It sends exactly what the business form sends: POST /providers. */
 
 type Role = 'VENDOR' | 'ARTISAN';
-type WorkMode = '' | 'travel' | 'workshop' | 'both';
+type WorkMode = '' | 'travel' | 'workshop' | 'both' | 'online';
 
 interface ProviderOnboardingProps {
   user: User;
@@ -137,6 +139,8 @@ const WORK_MODES: { id: Exclude<WorkMode, ''>; label: string; line: string; icon
   { id: 'travel', label: 'I go to customers', line: 'Home service: I come to you', icon: <Home size={18} /> },
   { id: 'workshop', label: 'Customers come to me', line: 'Workshop: customers come to me', icon: <Store size={18} /> },
   { id: 'both', label: 'Both', line: 'Home service and workshop available', icon: <Check size={18} /> },
+  // Remote work: web developers, designers, writers... the job is agreed and sent in the app
+  { id: 'online', label: 'Online only', line: REMOTE_LINE, icon: <Globe size={18} /> },
 ];
 
 export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
@@ -164,6 +168,8 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
   const [whatsapp, setWhatsapp] = useState('');
   const [sameWhatsapp, setSameWhatsapp] = useState(true);
   const [workMode, setWorkMode] = useState<WorkMode>('');
+  // Also takes jobs online, on top of working in person (artisans and service businesses)
+  const [alsoOnline, setAlsoOnline] = useState(false);
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [problem, setProblem] = useState<{ field: string; msg: string } | null>(null);
@@ -198,6 +204,7 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
       setWhatsapp(d.whatsapp || '');
       setSameWhatsapp(d.sameWhatsapp !== false);
       setWorkMode(d.workMode || '');
+      setAlsoOnline(d.alsoOnline === true);
       setDescription(d.description || '');
       setImageUrl(d.imageUrl || '');
     } catch {}
@@ -207,10 +214,10 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ userId: user.id, name, categoryId, customCategory, locationId, landmark, phone, whatsapp, sameWhatsapp, workMode, description, imageUrl })
+        JSON.stringify({ userId: user.id, name, categoryId, customCategory, locationId, landmark, phone, whatsapp, sameWhatsapp, workMode, alsoOnline, description, imageUrl })
       );
     } catch {}
-  }, [user.id, name, categoryId, customCategory, locationId, landmark, phone, whatsapp, sameWhatsapp, workMode, description, imageUrl]);
+  }, [user.id, name, categoryId, customCategory, locationId, landmark, phone, whatsapp, sameWhatsapp, workMode, alsoOnline, description, imageUrl]);
 
   useEffect(() => setProblem(null), [name, categoryId, customCategory, locationId, phone, whatsapp, workMode, description]);
 
@@ -227,7 +234,10 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
   const chosenCat = categories.find(x => x.id === categoryId);
   const isOthers = chosenCat?.name?.trim().toLowerCase() === 'others';
   const area = locations.find(l => l.id === locationId);
-  const modeLine = WORK_MODES.find(m => m.id === workMode)?.line || '';
+  const modeLine = workMode === 'online' ? '' : WORK_MODES.find(m => m.id === workMode)?.line || '';
+  // Who may offer online work: every artisan, and businesses whose work can be sent (design, writing, tech)
+  const onlineAllowed = canWorkRemotely({ type: role === 'VENDOR' ? 'BUSINESS' : 'PROFESSIONAL' }, isOthers ? customCategory : chosenCat?.name);
+  const worksOnline = onlineAllowed && (workMode === 'online' || alsoOnline);
 
   const go = (n: number) => {
     setStep(n);
@@ -265,7 +275,8 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
 
   const fullDescription = () => {
     const d = description.trim();
-    return role === 'ARTISAN' && modeLine && !d.includes(modeLine) ? `${d}\n${modeLine}` : d;
+    const withMode = role === 'ARTISAN' && modeLine && !d.includes(modeLine) ? `${d}\n${modeLine}` : d;
+    return setRemoteLine(withMode, worksOnline);
   };
 
   const submit = async () => {
@@ -285,6 +296,8 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
         whatsapp: (sameWhatsapp ? cleanPhone : whatsapp.replace(/\s/g, '')) || cleanPhone,
         image_url: imageUrl.split(',')[0]?.trim() || undefined,
         description: fullDescription(),
+        // The server's own setting, once it has one (until then the description line carries it)
+        ...(serverHasRemoteField() ? { works_remotely: worksOnline } : {}),
       };
       // One account, one shop: if it already has one, update that instead of making a copy
       const res = await createShopOnce(payload);
@@ -499,6 +512,17 @@ export const ProviderOnboarding: React.FC<ProviderOnboardingProps> = ({
               <p className="fl-hint">We add this to your profile so customers know what to expect.</p>
               {err('mode')}
             </div>
+          )}
+
+          {onlineAllowed && workMode !== 'online' && (
+            <label className="fl-toggle po-toggle" htmlFor="po-online">
+              <input type="checkbox" id="po-online" checked={alsoOnline} onChange={e => setAlsoOnline(e.target.checked)} />
+              <span className="fl-toggle-track" aria-hidden="true" />
+              <span className="fl-toggle-text">
+                <strong>I also take jobs online</strong>
+                For work you can do and send without meeting, like design, writing or tech. Clients anywhere can find you under Remote work.
+              </span>
+            </label>
           )}
 
           <div className="fl-field" id="po-phone">

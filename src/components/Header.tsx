@@ -5,6 +5,7 @@ import {
   FileText,
   ChevronDown,
   Hammer,
+  Laptop,
   House,
   LayoutDashboard,
   LifeBuoy,
@@ -55,6 +56,9 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'Pre-owned', label: 'Used items', icon: Recycle },
   { id: 'Requests', label: 'Requests', icon: Megaphone },
 ];
+
+/** In the menu only (the bar is full): freelancers who take jobs online */
+const MENU_SECTIONS = [...SECTIONS, { id: 'Remote Work', label: 'Remote work', icon: Laptop }];
 
 const isSectionActive = (sectionId: string, currentPage: string) =>
   currentPage === sectionId || (sectionId === 'Artisans' && currentPage === 'Professionals');
@@ -429,7 +433,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
 
               <p className="nv-drawer-label">Browse</p>
               <ul className="nv-drawer-list">
-                {SECTIONS.map(section => {
+                {MENU_SECTIONS.map(section => {
                   const Icon = section.icon;
                   const active = isSectionActive(section.id, currentPage);
                   return (

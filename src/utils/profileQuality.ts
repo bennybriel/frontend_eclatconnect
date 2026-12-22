@@ -1,4 +1,5 @@
 import { Provider } from '../types';
+import { isRemote, withoutRemoteLine } from './remote';
 import { looksLikePhone, savedRegistrationProblem, splitRegistration } from './registration';
 
 /* Automatic profile check: what stops the team from approving a vendor or artisan.
@@ -119,7 +120,8 @@ export function checkProfile(p: Provider & Record<string, any>, ownerName?: stri
   const isArtisan = p.type === 'PROFESSIONAL';
   const owner = ownerName || p.owner_name;
   const name = (p.name || '').trim();
-  const desc = (p.description || '').trim();
+  // The app's "Works online" line is not part of what they wrote about their work
+  const desc = withoutRemoteLine(p.description).trim();
 
   // Name
   if (!name) {
@@ -189,7 +191,9 @@ export function checkProfile(p: Provider & Record<string, any>, ownerName?: stri
     );
   }
   if (!(p.location_id || p.location_area)) out.push({ key: 'location', level: 'fix', title: 'Your area is missing', how: 'Pick your area so nearby customers find you.', fieldId: 'vd-p-area' });
-  if (!(p.landmark || '').trim()) out.push({ key: 'landmark', level: 'fix', title: 'No landmark', how: 'Add a place customers know, e.g. "Opposite LAUTECH second gate".', fieldId: 'vd-p-landmark' });
+  // Freelancers who work online meet clients in the chat, so a landmark is only a tip for them
+  if (!(p.landmark || '').trim())
+    out.push({ key: 'landmark', level: isRemote(p) ? 'tip' : 'fix', title: 'No landmark', how: 'Add a place customers know, e.g. "Opposite LAUTECH second gate".', fieldId: 'vd-p-landmark' });
 
   // Contacts
   if (!phoneOk(p.phone)) out.push({ key: 'phone', level: 'fix', title: 'Your phone number is missing or wrong', how: 'Use an 11-digit Nigerian number, e.g. 08012345678.', fieldId: 'vd-p-phone' });

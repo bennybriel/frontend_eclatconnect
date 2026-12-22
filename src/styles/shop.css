@@ -830,3 +830,8 @@
     transform: none;
   }
 }
+
+.sp-facts li.sp-online {
+  font-weight: 700;
+  color: var(--brand-royal, #4c016a);
+}

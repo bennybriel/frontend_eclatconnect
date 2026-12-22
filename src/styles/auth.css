@@ -1153,8 +1153,13 @@
 
 .po-modes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+@media (min-width: 560px) {
+  .po-modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .fl button.po-mode {

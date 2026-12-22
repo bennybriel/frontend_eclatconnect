@@ -11,7 +11,11 @@ import {
   ChevronDown,
   Clock,
   Hammer,
+  Globe,
+  Handshake,
   Heart,
+  Laptop,
+  Send,
   LayoutGrid,
   List,
   MapPin,
@@ -42,6 +46,7 @@ import { hideContacts } from '../chat/offPlatform';
 import { canSaveFavourite } from '../utils/favorites';
 
 import { sized, PHOTO } from '../utils/media';
+import { isRemote, withoutRemoteLine } from '../utils/remote';
 interface DirectoryPageProps {
   pageTitle: string;
   items: any[];
@@ -148,6 +153,20 @@ const PAGES: Record<string, PageConfig> = {
   },
 };
 
+// Remote work: freelancers who take jobs online. Added after the others so it reads alone.
+PAGES['Remote Work'] = {
+  eyebrow: 'Remote work',
+  title: 'Hire online',
+  promise: 'Web developers, graphic designers, writers, video editors and tutors who do the job online. No need to meet: agree it in the chat and get the work in the chat.',
+  icon: Laptop,
+  unit: ['freelancer', 'freelancers'],
+  listingType: 'ALL',
+  primary: { label: 'Post a job', target: 'Post Service Request' },
+  secondary: { label: 'Offer your skill online', target: 'Provider Application' },
+  emptyTitle: 'The first freelancers are joining now',
+  emptyNote: 'Freelancers who work online show here once they turn on "I also take jobs online" in their profile. Post the job you need and let them come to you.',
+};
+
 const FALLBACK_PAGE: PageConfig = {
   eyebrow: 'Around you',
   title: 'Listings',
@@ -250,6 +269,11 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
           <TrustBadge item={item} />
           {item.kind === 'PROJECT' && <span className="dx-card-tag">Past work</span>}
           {isPreowned && <span className="dx-card-tag is-green">{item.condition || 'Used'}</span>}
+          {isRemote(item) && (
+            <span className="dx-card-tag is-online">
+              <Globe size={12} aria-hidden="true" /> Works online
+            </span>
+          )}
           {(isPreowned || item.availability_status) && (
             <AvailabilityBadge status={item.availability_status || 'AVAILABLE'} size="sm" />
           )}
@@ -262,7 +286,7 @@ const DirectoryCard: React.FC<CardProps> = ({ item, index, isFavorite, onOpen, o
           </a>
         </h3>
 
-        {item.description && <p className="dx-card-desc">{hideContacts(item.description)}</p>}
+        {item.description && <p className="dx-card-desc">{hideContacts(withoutRemoteLine(item.description))}</p>}
 
         <div className="dx-card-meta">
           {price > 0 && <span className="dx-card-price">₦{price.toLocaleString()}</span>}
@@ -333,6 +357,11 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
   const secondary = adapt(config.secondary);
   const PageIcon = config.icon;
   const isPreownedPage = pageTitle === 'Pre-owned Items';
+  const isRemotePage = pageTitle === 'Remote Work';
+  // Artisans: show only those who also take jobs online
+  const canFilterOnline = pageTitle === 'Campus Artisans';
+  const [onlineOnly, setOnlineOnly] = useState(false);
+  const searchWord = isRemotePage ? 'freelancers' : config.title.toLowerCase();
 
   const [availabilityFilter, setAvailabilityFilter] = useState<'ALL' | AvailabilityStatus>('ALL');
   const [sort, setSort] = useState<SortKey>('recommended');
@@ -370,7 +399,13 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
   const PAGE_SIZE = 12;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const relevantCategories = getCategoriesForType(categories, config.listingType);
+  // Remote work lists every kind of shop, so only the skills someone there actually offers are shown
+  const relevantCategories = useMemo(() => {
+    const all = getCategoriesForType(categories, config.listingType);
+    if (!isRemotePage) return all;
+    const used = new Set(items.map(it => it.category_id).filter(Boolean));
+    return all.filter(c => used.has(c.id));
+  }, [categories, config.listingType, isRemotePage, items]);
 
   // One entry per area name (the location list can contain the same area twice)
   const areas = useMemo(() => {
@@ -395,6 +430,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
 
   const displayedItems = useMemo(() => {
     const filtered = items.filter(item => {
+      if (canFilterOnline && onlineOnly && !isRemote(item)) return false;
       if (!isPreownedPage || availabilityFilter === 'ALL') return true;
       return (item.availability_status || 'AVAILABLE').toUpperCase() === availabilityFilter;
     });
@@ -407,9 +443,9 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
     const sold = (x: any) => Number(String(x.availability_status || '').toUpperCase() === 'SOLD');
     sorted.sort((a, b) => sold(a) - sold(b));
     return sorted;
-  }, [items, isPreownedPage, availabilityFilter, sort]);
+  }, [items, isPreownedPage, availabilityFilter, sort, canFilterOnline, onlineOnly]);
 
-  useEffect(() => setVisibleCount(PAGE_SIZE), [items, sort, availabilityFilter]);
+  useEffect(() => setVisibleCount(PAGE_SIZE), [items, sort, availabilityFilter, onlineOnly]);
   const shownItems = displayedItems.slice(0, visibleCount);
 
   // Spotlight: verified or well-rated providers, when the visitor is browsing without filters
@@ -420,13 +456,14 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
 
   const areaName = areas.find(a => a.id === locationFilter)?.area || locations.find(l => l.id === locationFilter)?.area;
   const categoryName = relevantCategories.find(c => c.id === categoryFilter)?.name || categories.find(c => c.id === categoryFilter)?.name;
-  const hasFilters = Boolean(q || locationFilter || categoryFilter || (isPreownedPage && availabilityFilter !== 'ALL'));
+  const hasFilters = Boolean(q || locationFilter || categoryFilter || (isPreownedPage && availabilityFilter !== 'ALL') || (canFilterOnline && onlineOnly));
   const count = displayedItems.length;
   const countText = `${count} ${count === 1 ? config.unit[0] : config.unit[1]}`;
 
   const clearAll = () => {
     window.clearTimeout(searchTimer.current);
     setAvailabilityFilter('ALL');
+    setOnlineOnly(false);
     if (onResetFilters) onResetFilters();
     else {
       onSearchChange('');
@@ -447,7 +484,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
           <p className="dx-head-promise">{config.promise}</p>
           <p className="dx-head-count" aria-live="polite">
             <span className="dx-head-dot" aria-hidden="true" />
-            {loading ? 'Loading…' : hasFilters ? `${countText} found` : count === 0 ? 'Just launching' : `${countText} near you`}
+            {loading ? 'Loading…' : hasFilters ? `${countText} found` : count === 0 ? 'Just launching' : isRemotePage ? `${countText} taking jobs online` : `${countText} near you`}
           </p>
         </div>
         <div className="dx-head-actions">
@@ -473,10 +510,10 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
       <div className="dx-filters" role="search">
         <label className="dx-field dx-field-search">
           <Search size={19} aria-hidden="true" />
-          <span className="dx-visually-hidden">Search {config.title.toLowerCase()}</span>
+          <span className="dx-visually-hidden">Search {searchWord}</span>
           <input
             type="search"
-            placeholder={`Search ${config.title.toLowerCase()}…`}
+            placeholder={`Search ${searchWord}…`}
             value={q}
             onChange={e => runSearch(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && runSearch(q, true)}
@@ -509,7 +546,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
       </div>
 
       {/* Areas as quick chips, since students think in areas */}
-      {areas.length > 1 && (
+      {areas.length > 1 && !isRemotePage && (
         <div className="dx-chips dx-chips-areas" role="group" aria-label="Areas">
           <span className="dx-chips-label"><MapPin size={15} aria-hidden="true" /> Near</span>
           {areas.map(loc => (
@@ -549,6 +586,42 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
             </button>
           ))}
         </div>
+      )}
+
+      {/* Artisans: only those who also work online */}
+      {canFilterOnline && (
+        <div className="dx-chips dx-chips-small" role="group" aria-label="How they work">
+          <button type="button" className={`dx-chip${onlineOnly ? ' is-on' : ''}`} aria-pressed={onlineOnly} onClick={() => setOnlineOnly(v => !v)}>
+            <Globe size={14} aria-hidden="true" /> Works online
+          </button>
+        </div>
+      )}
+
+      {/* Remote work: how a job done online goes, so nobody is caught out */}
+      {isRemotePage && !hasFilters && !loading && (
+        <section className="dx-remote" aria-labelledby="dx-remote-title">
+          <h2 id="dx-remote-title">How an online job works</h2>
+          <ol className="dx-remote-steps">
+            <li>
+              <span className="dx-remote-icon" aria-hidden="true"><MessageCircle size={20} /></span>
+              <strong>Agree in the chat</strong>
+              <span>The job, the price, the delivery date and how many changes are included. Write it down in the chat.</span>
+            </li>
+            <li>
+              <span className="dx-remote-icon" aria-hidden="true"><Send size={20} /></span>
+              <strong>Get the work in the chat</strong>
+              <span>Drafts and the finished files are sent in the chat, so you both have a record.</span>
+            </li>
+            <li>
+              <span className="dx-remote-icon" aria-hidden="true"><Handshake size={20} /></span>
+              <strong>Confirm the deal</strong>
+              <span>Confirm it in the chat when you are happy. You both earn Connect Points and can leave a review.</span>
+            </li>
+          </ol>
+          <p className="dx-remote-safe">
+            Stay safe: pay in parts (for example half to start and half when you see the work), never pay everything before you see a draft, and keep every message in the ECLAT CONNECT chat.
+          </p>
+        </section>
       )}
 
       {/* Pre-owned: availability */}

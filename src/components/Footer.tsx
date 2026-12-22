@@ -21,6 +21,7 @@ const EXPLORE_LINKS = [
   { label: 'Artisans', page: 'Artisans' },
   { label: 'Services', page: 'Services' },
   { label: 'Used items', page: 'Pre-owned' },
+  { label: 'Remote work', page: 'Remote Work' },
   { label: 'Customer requests', page: 'Requests' },
 ];
 

@@ -1,5 +1,6 @@
 import { UpdateNotice } from './components/UpdateNotice';
-import { publicShops, publicListings } from './utils/publicShops';
+import { publicShops, publicListings, allPublicShops } from './utils/publicShops';
+import { canWorkRemotely, isRemote, isRemoteArea } from './utils/remote';
 import { dedupePublicShops, sortMyProviders } from './utils/primaryProvider';
 import { inArea, tidyLocations } from './utils/areas';
 import { AUTH_TAB_KEY, activateAccount, activationTokenFromUrl } from './utils/activation';
@@ -311,6 +312,10 @@ export const App: React.FC = () => {
           request<any[]>(`/public/listings?kind=PRODUCT&q=used${activeCat ? `&category_id=${activeCat}` : ''}`).catch(() => []),
         ]);
         setItems(byArea([...(Array.isArray(preownedReqs) ? preownedReqs : []).filter(r => !isNewSale(r)).map(soldIfMet), ...usedListings]));
+      } else if (page === 'Remote Work') {
+        // Freelancers who take jobs online: artisans and service businesses, from anywhere (no area filter)
+        const data = await allPublicShops(params);
+        setItems(dedupePublicShops(data).filter((p: any) => isRemote(p) && canWorkRemotely(p)));
       } else if (page === 'Services') {
         const data = await publicListings('SERVICE', params);
         setItems(byArea(data));
@@ -492,7 +497,7 @@ export const App: React.FC = () => {
     // Shop and listing pages name the tab after the shop or item themselves
     if (isDynamicPage(page)) return;
     const seo = seoFor(page);
-    const isSection = ['Businesses', 'Products', 'Artisans', 'Services', 'Pre-owned', 'Requests'].includes(page);
+    const isSection = ['Businesses', 'Products', 'Artisans', 'Services', 'Pre-owned', 'Requests', 'Remote Work'].includes(page);
     setSeo({
       title: seo.title,
       description: seo.description,
@@ -543,7 +548,8 @@ export const App: React.FC = () => {
     setSelectedItem(item);
     recordRecent(item);
     if (!item?.id) return;
-    const section = sectionPageFor(item);
+    // A freelancer opened from Remote work stays on Remote work, so closing returns there
+    const section = page === 'Remote Work' ? 'Remote Work' : sectionPageFor(item);
     const keepFilters = pathFor(section) === pathFor(page);
     const url = buildUrl(pathFor(section), {
       q: keepFilters ? q.trim() || undefined : undefined,
@@ -602,7 +608,7 @@ export const App: React.FC = () => {
   // Header search: search the section the visitor is browsing, otherwise Products.
   // Clears category and area filters so a new keyword search starts fresh.
   const handleHeaderSearch = (searchQ: string) => {
-    const searchableSections = ['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned', 'Requests'];
+    const searchableSections = ['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned', 'Requests', 'Remote Work'];
     const target = searchableSections.includes(page) ? page : 'Products';
     setQ(searchQ);
     setCategoryFilter('');
@@ -706,9 +712,9 @@ export const App: React.FC = () => {
         )}
 
         {/* 2. Directory Modules (Businesses, Products, Artisans, Services, Pre-owned) */}
-        {['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned'].includes(shownPage) && (
+        {['Businesses', 'Products', 'Professionals', 'Artisans', 'Services', 'Pre-owned', 'Remote Work'].includes(shownPage) && (
           <DirectoryPage
-            pageTitle={shownPage === 'Professionals' || shownPage === 'Artisans' ? 'Campus Artisans' : shownPage === 'Pre-owned' ? 'Pre-owned Items' : page}
+            pageTitle={shownPage === 'Professionals' || shownPage === 'Artisans' ? 'Campus Artisans' : shownPage === 'Pre-owned' ? 'Pre-owned Items' : shownPage === 'Remote Work' ? 'Remote Work' : page}
             items={items}
             categories={categories}
             locations={locations}
@@ -1051,7 +1057,7 @@ export const App: React.FC = () => {
 
       {/* Public Footer (hidden when inside full Portal layout) */}
       {!isPortalPage && (
-        <Footer onNavigate={handleNavigate} areas={locations.map(l => l.area).filter(Boolean) as string[]} />
+        <Footer onNavigate={handleNavigate} areas={locations.map(l => l.area).filter(a => a && !isRemoteArea(a)) as string[]} />
       )}
 
       {/* Docked Mobile Bottom Navigation Bar (Visible on mobile viewports) */}

@@ -1,4 +1,6 @@
 import { mapLink, placeOf } from '../utils/areas';
+import { isRemote, withoutRemoteLine } from '../utils/remote';
+import { RemoteWorkNote } from '../components/RemoteWorkNote';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BadgeCheck,
@@ -230,7 +232,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const hasContact = !isWantedRequest && Boolean(item.id); // every listing can be chatted about in the app
   const category = item.category || item.category_name || item.custom_category || item.kind || item.type;
   const moreLikeThis = related.filter(r => String(r.id) !== String(item.id)).slice(0, 6);
-  const { specs, lines: descLines } = useMemo(() => parseDescription(hideContacts(item.description)), [item.description]);
+  const { specs, lines: descLines } = useMemo(() => parseDescription(hideContacts(withoutRemoteLine(item.description))), [item.description]);
   const isProfile = Boolean(item.type) && !item.provider_id;
   const verified = item.verified === true || item.provider_verified === true;
   const sellerName: string | undefined = isProfile ? undefined : item.provider_name;
@@ -303,6 +305,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
             <div className="ld-tags">
               {category && <span className="ld-cat">{category}</span>}
               <TrustBadge item={item} />
+              {isRemote(item) && <span className="ld-tag is-online">Works online</span>}
               {isProjectShowcase && <span className="ld-tag">Past work</span>}
               {isPreowned && <span className="ld-tag is-green">{item.condition || 'Used'}</span>}
               {(isPreowned || (item.kind === 'PRODUCT' && !isRequestItem(item) && item.availability_status)) && (
@@ -448,6 +451,7 @@ export const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
             </div>
           </div>
 
+          {isProfile && isRemote(item) && <RemoteWorkNote name={name} />}
           {/* ================= Details: specifications and description ================= */}
           <section className="ld-detailsbox" aria-labelledby="ld-details-title">
             <div className="ld-section-head">

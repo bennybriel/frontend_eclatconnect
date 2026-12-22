@@ -1,4 +1,5 @@
 import { request } from '../api/client';
+import { noteRemoteField } from './remote';
 
 /* The live server returns at most 100 rows per list call (newest first) and ignores page, size,
    limit, offset and provider_id. On 20 December 2026 there were 114 approved shops, so the
@@ -48,7 +49,9 @@ async function loadWhole(path: string, params: URLSearchParams): Promise<any[]> 
 export async function publicShops(type: 'BUSINESS' | 'ARTISAN', params?: URLSearchParams): Promise<any[]> {
   const p = new URLSearchParams(params);
   p.set('type', type);
-  return loadWhole('/public/providers', p);
+  const list = await loadWhole('/public/providers', p);
+  noteRemoteField(list);
+  return list;
 }
 
 /** All approved shops: businesses and artisans together, each shop once */

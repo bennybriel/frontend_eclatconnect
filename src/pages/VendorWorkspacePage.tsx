@@ -1,4 +1,5 @@
 import { roleNamesOf } from '../utils/userRoles';
+import { canWorkRemotely, hasRemoteLine, noteRemoteField, serverHasRemoteField, setRemoteLine } from '../utils/remote';
 import { numberInTextProblem } from '../chat/offPlatform';
 import { CommunityCard } from '../components/CommunityCard';
 import { communityKind } from './admin/vendorCommunity';
@@ -305,6 +306,18 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
   const [profileLandmark, setProfileLandmark] = useState(primaryProvider?.landmark || '');
   const [profileCategoryId, setProfileCategoryId] = useState(primaryProvider?.category_id || '');
   const [profileCustomCategory, setProfileCustomCategory] = useState(primaryProvider?.custom_category || '');
+  // Remote work: on when the description carries the line (or the server's setting says so)
+  useEffect(() => noteRemoteField(primaryProvider ? [primaryProvider] : []), [primaryProvider]);
+  const [profileOnline, setProfileOnline] = useState(hasRemoteLine(primaryProvider?.description) || (primaryProvider as any)?.works_remotely === true);
+  const profileCategoryName = categories.find(c => c.id === profileCategoryId)?.name;
+  const onlineAllowed = canWorkRemotely(
+    { type: isArtisan ? 'PROFESSIONAL' : 'BUSINESS' },
+    profileCategoryName && profileCategoryName.trim().toLowerCase() !== 'others' ? profileCategoryName : profileCustomCategory
+  );
+  const chooseOnline = (on: boolean) => {
+    setProfileOnline(on);
+    setProfileDescription(d => setRemoteLine(d, on));
+  };
   const [profileLocationId, setProfileLocationId] = useState(keptLocationId(primaryProvider?.location_id));
   const [profileImageUrl, setProfileImageUrl] = useState(primaryProvider?.image_url || '');
   // CAC or SMEDAN: both are saved in cac_number (a SMEDAN number starts "SMEDAN ")
@@ -321,6 +334,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
     if (!primaryProvider) return;
     setProfileName(primaryProvider.name || user?.name || '');
     setProfileDescription(isFillerDescription(primaryProvider.description) ? '' : primaryProvider.description || '');
+    setProfileOnline(hasRemoteLine(primaryProvider.description) || (primaryProvider as any).works_remotely === true);
     setProfilePhone(primaryProvider.phone || user?.phone || '');
     setProfileWhatsapp(primaryProvider.whatsapp || '');
     // Only a real address: old defaults like "Under G / LAUTECH, Ogbomoso" are not shown
@@ -679,6 +693,8 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
         category_id: profileCategoryId || undefined,
         custom_category: profileCustomCategory.trim() || undefined,
         location_id: profileLocationId || undefined,
+        // Remote work: the server's own setting once it has one; the description line works today
+        ...(serverHasRemoteField() ? { works_remotely: onlineAllowed && profileOnline } : {}),
         image_url: profileImageUrl || undefined,
         cac_number: cac || undefined,
         cac_document_url: profileCacDoc || undefined,
@@ -1690,6 +1706,21 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
                 <label className="vd-label" htmlFor="vd-p-loc">Address or directions</label>
                 <input id="vd-p-loc" className="vd-input" value={profileLocation} onChange={e => setProfileLocation(e.target.value)} />
               </div>
+              {onlineAllowed && (
+                <label className="vd-online" htmlFor="vd-p-online">
+                  <input
+                    type="checkbox"
+                    id="vd-p-online"
+                    checked={profileOnline}
+                    onChange={e => chooseOnline(e.target.checked)}
+                  />
+                  <span className="vd-online-text">
+                    <strong>I also take jobs online</strong>
+                    Clients anywhere can find you under Remote work. Agree the job in the chat, send the work in the chat, then confirm the deal.
+                    {profileOnline && <em> Your description now ends with a "Works online" line.</em>}
+                  </span>
+                </label>
+              )}
               </section>
 
               <section className="vd-psec">

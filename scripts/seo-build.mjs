@@ -123,7 +123,12 @@ const listings = listingsRaw.filter(l => safeId(l.id) && l.name);
 const seenShop = new Set();
 const shops = providersRaw.filter(p => safeId(p.id) && p.name && !seenShop.has(String(p.id)) && seenShop.add(String(p.id)));
 
-const SECTION_OF = { Businesses: p => p.type === 'BUSINESS', Artisans: p => p.type === 'PROFESSIONAL' || p.type === 'ARTISAN' };
+const SECTION_OF = {
+  Businesses: p => p.type === 'BUSINESS',
+  Artisans: p => p.type === 'PROFESSIONAL' || p.type === 'ARTISAN',
+  // Same rule as src/utils/remote.ts (the description line or the server's setting)
+  'Remote Work': p => p.works_remotely === true || /^[ \t]*works online:/im.test(p.description || ''),
+};
 const LISTING_SECTION = { Products: 'PRODUCT', Services: 'SERVICE' };
 
 const linkList = items => (items.length ? `<ul>${items.map(i => `<li><a href="${esc(i.href)}">${esc(i.name)}</a></li>`).join('')}</ul>` : '');
