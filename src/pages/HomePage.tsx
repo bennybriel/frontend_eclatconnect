@@ -1153,6 +1153,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
+            // "<" is escaped so no text inside can close this script tag early
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'FAQPage',
@@ -1161,7 +1162,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 name: item.q,
                 acceptedAnswer: { '@type': 'Answer', text: item.a },
               })),
-            }),
+            }).replace(/</g, '\\u003c'),
           }}
         />
       </section>

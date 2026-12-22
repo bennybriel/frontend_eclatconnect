@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { safeUrl } from '../utils/safeUrl';
 import {
   Archive,
   ArchiveRestore,
@@ -811,7 +812,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigate, onToast 
                               return pics.length > 0 ? (
                                 <div className={`ch-photos n${Math.min(pics.length, 4)}`}>
                                   {pics.slice(0, 5).map((f, i) => (
-                                    <a key={i} href={f.url} target="_blank" rel="noopener noreferrer">
+                                    <a key={i} href={safeUrl(f.url)} target="_blank" rel="noopener noreferrer">
                                       <img src={f.url} alt={`Photo ${i + 1}`} loading="lazy" />
                                     </a>
                                   ))}

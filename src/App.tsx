@@ -1051,7 +1051,7 @@ export const App: React.FC = () => {
 
       {/* Public Footer (hidden when inside full Portal layout) */}
       {!isPortalPage && (
-        <Footer onNavigate={handleNavigate} />
+        <Footer onNavigate={handleNavigate} areas={locations.map(l => l.area).filter(Boolean) as string[]} />
       )}
 
       {/* Docked Mobile Bottom Navigation Bar (Visible on mobile viewports) */}

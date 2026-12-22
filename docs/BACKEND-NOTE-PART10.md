@@ -62,4 +62,8 @@ is saved on the admin's own device only, and written into the approval reason
 for example `accepted_checks: ["description_short"]` returned on `/admin/providers` and set with
 `PATCH /admin/providers/{id}`, so every admin sees the same thing.
 
+## 7. Security
+
+A separate security note was sent to you privately, Sir. It is not kept in this public repository.
+
 Thank you, Sir.

@@ -5,8 +5,11 @@
 // fetched once (pinned versions, below). Results are remembered on this device by picture address.
 
 import { useEffect, useState } from 'react';
+// The detector engine ships with our own site (hashed files in the build), so the check does not
+// depend on an outside CDN. Only the two small model files still come from Google's model storage.
+import wasmLoaderPath from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url';
+import wasmBinaryPath from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url';
 
-const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 const CACHE_KEY = 'ec_ai_photo_checks';
 const PERSON_MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
@@ -34,7 +37,7 @@ export interface PhotoResult {
       more of the picture at 0.85 or surer caught 12 personal photos out of 169 pictures, with one
       perfume flyer caught by mistake. Flyers with several people, hands showing nails or henna, and
       people the detector is unsure of stay below it. */
-const isSelfie = (r: Pick<PhotoResult, 'faceShare' | 'confidence' | 'people' | 'personShare' | 'personConfidence'>) =>
+export const isSelfie = (r: Pick<PhotoResult, 'faceShare' | 'confidence' | 'people' | 'personShare' | 'personConfidence'>) =>
   (r.faceShare >= 0.08 && r.confidence >= 0.7) ||
   (r.faceShare >= 0.05 && r.confidence >= 0.88) ||
   (r.people === 1 && r.personShare >= 0.3 && r.personConfidence >= 0.85);
@@ -75,8 +78,8 @@ let detector: Promise<{ face: any; person: any }> | null = null;
 const getDetector = () => {
   if (!detector)
     detector = (async () => {
-      const { FaceDetector, ObjectDetector, FilesetResolver } = await import('@mediapipe/tasks-vision');
-      const files = await FilesetResolver.forVisionTasks(WASM);
+      const { FaceDetector, ObjectDetector } = await import('@mediapipe/tasks-vision');
+      const files = { wasmLoaderPath, wasmBinaryPath };
       const [face, person] = await Promise.all([
         FaceDetector.createFromOptions(files, {
           baseOptions: { modelAssetPath: MODEL },

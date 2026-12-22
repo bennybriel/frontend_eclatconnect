@@ -46,7 +46,7 @@ const ROUTES: RouteDef[] = [
   { page: 'Products', path: '/products', title: 'Products', seoTitle: 'Buy products in Ogbomoso and LAUTECH', description: 'Products from local shops around LAUTECH and Ogbomoso, with prices and areas. Chat with the seller in the app before you buy.' },
   { page: 'Artisans', path: '/artisans', aliases: ['/professionals'], title: 'Artisans', seoTitle: 'Artisans in Ogbomoso and LAUTECH: tailors, plumbers, repairers', description: 'Hire skilled artisans near LAUTECH and in Ogbomoso: tailors, hair stylists, plumbers, electricians, phone and laptop repairers. See past work and chat in the app.' },
   { page: 'Services', path: '/services', title: 'Services', seoTitle: 'Everyday services in Ogbomoso and LAUTECH', description: 'Laundry, repairs, printing, cleaning, beauty and more near LAUTECH and in Ogbomoso. Compare providers and chat in the app.' },
-  { page: 'Pre-owned', path: '/pre-owned', title: 'Used items', seoTitle: 'Used items for sale in Ogbomoso and LAUTECH', description: 'Used phones, laptops, furniture and more from students and residents around LAUTECH and Ogbomoso. Chat with the seller in the app.' },
+  { page: 'Pre-owned', path: '/pre-owned', aliases: ['/used-items', '/used'], title: 'Used items', seoTitle: 'Used items for sale in Ogbomoso and LAUTECH', description: 'Used phones, laptops, furniture and more from students and residents around LAUTECH and Ogbomoso. Chat with the seller in the app.' },
   { page: 'Requests', path: '/requests', title: 'Requests', seoTitle: 'What people need in Ogbomoso and LAUTECH', description: 'Open requests from customers around LAUTECH and Ogbomoso. Businesses and artisans reply with quotes.' },
 
   // Posting and selling

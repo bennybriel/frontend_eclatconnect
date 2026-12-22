@@ -168,7 +168,7 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
             <p id="ap-title" className="apr-title">Install from your browser menu</p>
             <ol className="apr-steps">
               <li>
-                Tap the menu <b>&#8942;</b> at the top right of Chrome
+                Open your browser menu (<b>&#8942;</b> in Chrome or Edge, at the top right)
               </li>
               <li>
                 Choose <b>Install app</b> or <b>Add to Home screen</b>

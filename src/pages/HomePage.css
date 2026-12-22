@@ -2450,6 +2450,9 @@
   .hx-card:active {
     transform: scale(0.98);
   }
+  @media (prefers-reduced-motion: reduce) {
+    .hx-card:active { transform: none; }
+  }
   .hx-card-foot:not(:has(.hx-card-verified)) {
     display: none;
   }

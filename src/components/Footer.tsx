@@ -11,6 +11,8 @@ import './Footer.css';
 
 interface FooterProps {
   onNavigate: (page: string) => void;
+  /** Every area on ECLAT CONNECT, from the server (one entry per area) */
+  areas?: string[];
 }
 
 const EXPLORE_LINKS = [
@@ -28,9 +30,11 @@ const ACTION_LINKS = [
   { label: 'List your business or trade', page: 'Provider Application' },
 ];
 
+// Shown only until the server's list arrives
 const AREAS = ['Under G', 'Adenike', 'Aroje', 'LAUTECH Campus', 'Takie Square', 'Sabo Market'];
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, areas }) => {
+  const shownAreas = areas && areas.length ? areas : AREAS;
   // "List your business" becomes "Go to my dashboard" for vendors and artisans; admins post nothing
   const { user } = useAuth();
   const role = roleOf(user);
@@ -84,7 +88,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="fx-col">
             <h2 className="fx-title">Areas we cover</h2>
             <ul className="fx-areas">
-              {AREAS.map(area => (
+              {shownAreas.map(area => (
                 <li key={area}>
                   <MapPin size={14} aria-hidden="true" /> {area}
                 </li>
