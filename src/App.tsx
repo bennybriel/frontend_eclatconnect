@@ -16,6 +16,8 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { AppPrompt } from './components/AppPrompt';
+import { SeasonGreeting } from './components/Season';
+import { isAndroidDevice } from './native/nativeFeel';
 import { rememberCategories } from './pages/admin/shopCategory';
 import { PointsPopper } from './points/PointsPopper';
 import { useActivityPing } from './utils/activity';
@@ -656,6 +658,12 @@ export const App: React.FC = () => {
   // Dashboards with their own sidebar hide the site header and phone menu
   const isPortalPage = shownPage === 'Vendor Workspace' || shownPage === 'Vendor Dashboard' || (shownPage === 'Admin' && isAdmin);
 
+  // The strip behind the phone's clock matches the bar under it: purple over the dashboards, white over the
+  // site's header (Android keeps the brand purple everywhere)
+  useEffect(() => {
+    if (!isAndroidDevice) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isPortalPage ? '#4C016A' : '#FFFFFF');
+  }, [isPortalPage]);
+
   return (
     <>
       {!isPortalPage && (
@@ -1059,6 +1067,7 @@ export const App: React.FC = () => {
 
       {/* Install the app / turn on message alerts */}
       <AppPrompt onToast={showToast} />
+      <SeasonGreeting active={!authResolving && (shownPage === 'Home' || shownPage === 'Vendor Workspace' || shownPage === 'Vendor Dashboard')} />
       {/* "+20 Connect Points" whenever points arrive */}
       <PointsPopper onNavigate={handleNavigate} />
     </>

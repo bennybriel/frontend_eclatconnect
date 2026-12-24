@@ -3,6 +3,8 @@ import { Bell, CheckCircle2, Eye, Megaphone, MessageCircle, RefreshCw, Send, Use
 import { BroadcastItem } from '../../types';
 import { request } from '../../api/client';
 import { dateTime } from './adminShared';
+import { SeasonKey } from '../../utils/season';
+import { seasonBroadcast } from '../../utils/seasonMessages';
 
 interface AdminBroadcastTabProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
@@ -75,6 +77,20 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
   const handleAudienceChange = (newAudience: string) => {
     setTargetAudience(newAudience);
     loadAudienceEstimates(newAudience);
+  };
+
+  /** Fills in the form only; nothing goes out until an admin reviews and confirms it */
+  const fillReadyMessage = (key: SeasonKey) => {
+    const ready = seasonBroadcast(key);
+    setTitle(ready.title);
+    setMessage(ready.message);
+    setActionUrl('https://eclatconnect.com');
+    handleAudienceChange('WEB_ONLY');
+    setChannelInApp(true);
+    setChannelEmail(true);
+    setChannelWhatsApp(false);
+    setPreviewTab('IN_APP');
+    onToast('Message filled in. Read it, then tap Review & send.', 'info');
   };
 
   const handleOpenConfirm = (e: React.FormEvent) => {
@@ -166,6 +182,20 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ onToast })
           </header>
 
           <form onSubmit={handleOpenConfirm} className="adm-form-stack">
+            <div>
+              <span className="vd-label">Ready-made messages</span>
+              <div className="adm-check-row">
+                <button type="button" className="vd-btn vd-btn-outline adm-sm" onClick={() => fillReadyMessage('christmas')}>
+                  Christmas message
+                </button>
+                <button type="button" className="vd-btn vd-btn-outline adm-sm" onClick={() => fillReadyMessage('new-year')}>
+                  New Year message
+                </button>
+              </div>
+              <p className="adm-page-sub" style={{ fontSize: 12.5, marginTop: 6 }}>
+                Fills in the form for every registered account, by email and in the app. You still review it before it goes out.
+              </p>
+            </div>
             <div>
               <label className="vd-label" htmlFor="adm-bc-audience">
                 1. Target audience

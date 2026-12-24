@@ -197,6 +197,8 @@ export function initNativeFeel() {
   const root = document.documentElement;
   root.classList.add(isIosDevice ? 'plat-ios' : isAndroidDevice ? 'plat-android' : 'plat-other');
   if (isTouch) root.classList.add('is-touch');
+  // The strip behind the clock: white on iPhone (index.html), one surface with the header. Android keeps the brand purple.
+  if (isAndroidDevice) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#4C016A');
   const markApp = () => root.classList.toggle('is-app', isStandalone());
   markApp();
   matchMedia('(display-mode: standalone)').addEventListener?.('change', markApp);

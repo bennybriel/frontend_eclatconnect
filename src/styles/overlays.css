@@ -29,11 +29,11 @@ html body:has(:is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .a
 
 /* Windows that scroll inside themselves: size them to the visible screen */
 @supports (height: 100dvh) {
-  html body .ld { max-height: calc(100dvh - 32px); }
-  html body .pp { max-height: min(calc(100dvh - 32px), 860px); }
-  html body .rq-sheet { max-height: min(calc(100dvh - 32px), 820px); }
-  html body .modal-content { max-height: calc(100dvh - 32px); }
-  html body .vd-modal { max-height: calc(100dvh - 32px); }
+  html body .ld { max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))); }
+  html body .pp { max-height: min(calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))), 860px); }
+  html body .rq-sheet { max-height: min(calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))), 820px); }
+  html body .modal-content { max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))); }
+  html body .vd-modal { max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))); }
 }
 
 /* On phones these four open as bottom sheets: keep them on the bottom edge */
@@ -41,16 +41,17 @@ html body:has(:is(.ch-proof-back, .ld-backdrop, .modal-backdrop, .ap-overlay, .a
   html body :is(.ld-backdrop, .rq-backdrop, .vd-modal-backdrop) { padding-bottom: 0; }
   html body :is(.ld-backdrop, .rq-backdrop, .vd-modal-backdrop) > * { margin-bottom: 0; }
   @supports (height: 100dvh) {
-    html body .ld { max-height: 94dvh; }
-    html body .rq-sheet { max-height: 92dvh; }
-    html body .vd-modal { max-height: 92dvh; }
+    /* On iPhone never under the clock, where the close button could not be tapped */
+    html body .ld { max-height: min(94dvh, calc(100dvh - max(16px, env(safe-area-inset-top)))); }
+    html body .rq-sheet { max-height: min(92dvh, calc(100dvh - max(16px, env(safe-area-inset-top)))); }
+    html body .vd-modal { max-height: min(92dvh, calc(100dvh - max(16px, env(safe-area-inset-top)))); }
   }
 }
 @media (max-width: 640px) {
   html body .pp-backdrop { padding-bottom: 0; }
   html body .pp-backdrop > * { margin-bottom: 0; }
   @supports (height: 100dvh) {
-    html body .pp { max-height: 94dvh; }
+    html body .pp { max-height: min(94dvh, calc(100dvh - max(16px, env(safe-area-inset-top)))); }
   }
 }
 
