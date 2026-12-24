@@ -26,7 +26,7 @@ const SPECIFIC: { category: string; fallback: string; words: RegExp }[] = [
   { category: 'Cakes & Pastries', fallback: 'Food & Groceries', words: /\b(cakes?|cupcakes?|bak(e|er|es|ing|ery)|pastr(y|ies)|confection(ery|eries)?|chin ?chin|small chops|treats)\b/i },
   { category: 'Catering & Events', fallback: 'Food & Groceries', words: /\b(cater(er|ing)|event (planner|planning|decor)|decorat(or|ion)|party (cooking|souvenirs?)|souvenirs?)\b/i },
   { category: 'Gifts, Frames & Printing', fallback: 'Design and Print', words: /\b(frames?|gift (items?|boxes)|gifts?|customi[sz]ed|personali[sz]ed|throw pillows?|printing|branding)\b/i },
-  { category: 'Jewellery & Accessories', fallback: 'Fashion & Beauty', words: /\b(jewel(le)?r(y|ies)|wrist ?watch(es)?|bracelets?|necklaces?|earrings?|shades|sunglass(es)?|accessories)\b/i },
+  { category: 'Jewellery & Accessories', fallback: 'Fashion & Beauty', words: /\b(jewel(le)?r(y|ies)|wrist ?watch(es)?|bracelets?|necklaces?|earrings?|shades|sunglass(es)?)\b/i },
   { category: 'Beading & Crafts', fallback: 'Skilled Trades', words: /\b(beader|beaded|beading|waist beads|crochet(s|ed|ing)?|crchets|handmade|craft(s|ed)?)\b/i },
   { category: 'Makeup & Nails', fallback: 'Fashion & Beauty', words: /\b(make-?up( artist)?|mua|nail (tech|technician)|nails|lashes|gele|brows?)\b/i },
   { category: 'Photography & Video', fallback: 'Photography', words: /\b(photograph(er|y)|photo ?shoots?|videograph(er|y)|videos?|visuals|lens|shoots?)\b/i },
@@ -45,26 +45,46 @@ export const rememberCategories = (names: (string | null | undefined)[]) => {
 };
 const exists = (name: string) => !known || known.has(name.toLowerCase());
 
-/** The category a shop's own words point to, if it is not already there */
-export function suggestCategory(p: Provider): string | null {
+/** The sharper categories, in the order Admin offers them */
+export const CLEAR_CATEGORIES = SPECIFIC.map(r => r.category);
+
+const hitsOf = (text: string, words: RegExp) => (text.match(new RegExp(words.source, 'gi')) || []).length;
+
+// Count matches per category and take the strongest, so "perfume and drinks" goes to the larger one.
+// A sharper category beats the broad one it was split from however many words match: a baker who
+// also mentions snacks is Cakes & Pastries, not Food & Groceries.
+function bestCategory(p: Provider, has: (name: string) => boolean): string | null {
   const text = `${p.name || ''} ${p.description || ''} ${(p as any).custom_category || ''}`;
-  const now = String(p.category_name || (p as any).category || '').trim().toLowerCase();
-  // Count matches per category and take the strongest, so "perfume and drinks" goes to the larger one.
-  // A sharper category wins a tie with a broad one (perfume: Perfumes & Fragrances over Fashion & Beauty).
-  let best: { category: string; hits: number } | null = null;
+  let best: { category: string; hits: number; within?: string } | null = null;
   for (const r of SPECIFIC) {
-    const hits = (text.match(new RegExp(r.words.source, 'gi')) || []).length;
+    const hits = hitsOf(text, r.words);
     if (!hits) continue;
-    const category = known && known.has(r.category.toLowerCase()) ? r.category : r.fallback;
-    if (!exists(category)) continue;
-    if (!best || hits + 0.5 > best.hits) best = { category, hits: hits + 0.5 };
+    const sharp = has(r.category);
+    const category = sharp ? r.category : r.fallback;
+    if (!has(category)) continue;
+    if (!best || hits + 0.5 > best.hits) best = { category, hits: hits + 0.5, within: sharp ? r.fallback : undefined };
   }
   for (const r of RULES) {
-    const hits = (text.match(new RegExp(r.words.source, 'gi')) || []).length;
-    if (hits && (!best || hits > best.hits)) best = { category: r.category, hits };
+    const hits = hitsOf(text, r.words);
+    if (hits && (!best || (hits > best.hits && best.within !== r.category))) best = { category: r.category, hits };
   }
-  if (!best || best.category.toLowerCase() === now) return null;
-  return best.category;
+  return best && best.category;
+}
+
+/** The category a shop's own words point to, if it is not already there */
+export function suggestCategory(p: Provider): string | null {
+  const now = String(p.category_name || (p as any).category || '').trim().toLowerCase();
+  const best = bestCategory(p, exists);
+  if (!best || best.toLowerCase() === now) return null;
+  // A tailor describes fashion, but sews it: Tailoring is already the clearer place
+  if (now === 'tailoring' && best === 'Fashion & Beauty') return null;
+  return best;
+}
+
+/** The sharper category a shop fits, whether or not an admin has added it yet */
+export function clearCategoryFor(p: Provider): string | null {
+  const best = bestCategory(p, () => true);
+  return best && CLEAR_CATEGORIES.includes(best) ? best : null;
 }
 
 /** Shops that sit in "Others" (or have no category), where a better home is worth a look */

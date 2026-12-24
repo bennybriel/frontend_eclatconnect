@@ -46,3 +46,11 @@ once the field exists.
 
 If the server replaces `{{first_name}}` in a broadcast's title and message for each person,
 messages from the admin can greet people by name, as these emails do.
+
+## 5. Products follow their shop to a new category (useful after this)
+
+The admin can now add clearer categories (Cakes & Pastries, Catering & Events, Perfumes &
+Fragrances and others) and move shops into them with `PATCH /providers/{id}` and `category_id`.
+The shop's own products keep their old category, so a cake still shows under Food & Groceries on
+the Products page. When a shop's category changes, please also move those of its listings that
+are in the shop's old category to the new one.

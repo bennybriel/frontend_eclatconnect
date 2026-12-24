@@ -4014,3 +4014,72 @@ button.adm-copychip { font: inherit; cursor: pointer; text-decoration: underline
 .adm-email-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; min-height: 220px; resize: vertical; white-space: pre; overflow: auto; }
 .adm-email-edit-foot { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-email-edit-open { margin: 12px 0 4px; }
+
+/* Why Admin and the home page count different numbers */
+.adm-not-shown summary {
+  min-height: 28px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.adm-not-shown p {
+  margin: 10px 0 8px;
+}
+.adm-not-shown ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+/* Clear categories */
+.adm-cc-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+.adm-cc-pick,
+.adm-cc-shop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.adm-cc-pick input,
+.adm-cc-shop input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-royal);
+}
+.adm-cc-pick small,
+.adm-cc-shop small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.adm-cc-shop em {
+  font-size: 12.5px;
+  font-style: normal;
+}
+.adm-cc-step {
+  margin-top: 20px;
+}
+.adm-cc-group {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.adm-cc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.adm-cc-head h3 {
+  margin: 0;
+  font-size: 15px;
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { allPublicListings } from '../../utils/publicShops';
+import { allPublicListings, allPublicShops } from '../../utils/publicShops';
+import { dedupePublicShops } from '../../utils/primaryProvider';
 import {
   ArrowRight,
   CheckCircle2,
@@ -88,6 +89,17 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
       alive = false;
     };
   }, [overviewData?.active_listings]);
+  // The shops customers see, counted exactly as the home page counts them, so the two numbers can be compared
+  const [shown, setShown] = useState<{ count: number; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    allPublicShops()
+      .then(d => alive && d.length && setShown({ count: dedupePublicShops(d).length, ids: new Set(d.map((p: any) => String(p.id))) }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const pending = providers.filter(p => p.status === 'PENDING' || p.status === 'MORE_INFO');
   const approved = providers.filter(p => p.status === 'APPROVED');
   const openReports = reports.filter(r => r.status === 'OPEN');
@@ -98,9 +110,14 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
   const usersWithDates = users.filter(u => u.created_at);
   const newThisMonth = usersWithDates.filter(u => new Date(u.created_at as string).getTime() >= monthStart.getTime()).length;
 
-  const stats = [
+  const approvedTotal = num(o.approved_providers) ?? approved.length;
+  const notShown = shown ? Math.max(0, approvedTotal - shown.count) : 0;
+  const notShownShops = shown ? approved.filter(p => !shown.ids.has(String(p.id))) : [];
+  const notListed = Math.max(0, notShown - notShownShops.length);
+
+  const stats: { icon: React.ReactNode; value: React.ReactNode; label: string; note?: string; go: () => void; tone: string }[] = [
     { icon: <FilePen size={22} />, value: initialLoading ? '…' : providers.length ? pending.length : num(o.pending_providers) ?? pending.length, label: 'Applications to review', go: () => onTab('approvals', { type: 'ALL' }), tone: pending.length ? 'warn' : '' },
-    { icon: <CheckCircle2 size={22} />, value: initialLoading ? '…' : num(o.approved_providers) ?? approved.length, label: 'Approved providers', go: () => onTab('approvals', { type: 'ALL' }), tone: 'lime' },
+    { icon: <CheckCircle2 size={22} />, value: initialLoading ? '…' : approvedTotal, label: 'Approved providers', note: shown && !initialLoading ? `${shown.count} on the home page${notShown ? `, ${notShown} not shown` : ''}` : undefined, go: () => onTab('approvals', { type: 'ALL' }), tone: 'lime' },
     { icon: <Layers size={22} />, value: initialLoading ? '…' : num(o.active_listings) ?? publicListings ?? '—', label: 'Active listings', go: () => onNavigate('Products'), tone: '' },
     { icon: <ClipboardList size={22} />, value: initialLoading ? '…' : num(o.open_requests) ?? '—', label: 'Open customer requests', go: () => onNavigate('Requests'), tone: '' },
     { icon: <Flag size={22} />, value: initialLoading ? '…' : num(o.open_reports) ?? openReports.length, label: 'Unresolved reports', go: () => onTab('reports'), tone: openReports.length ? 'danger' : '' },
@@ -201,9 +218,34 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ overviewData, prov
             </span>
             <span className="vd-stat-value">{s.value}</span>
             <span className="vd-stat-label">{s.label}</span>
+            {s.note && <span className="vd-stat-note">{s.note}</span>}
           </button>
         ))}
       </section>
+
+      {!initialLoading && notShown > 0 && (
+        <details className="vd-card adm-not-shown">
+          <summary>
+            Why Admin says {approvedTotal} and the home page says {shown?.count}
+          </summary>
+          <p>The home page counts only the shops customers can open. These are approved but not shown to customers:</p>
+          <ul>
+            {notShownShops.map(p => (
+              <li key={p.id}>
+                <strong>{p.name}</strong> {p.active === false ? 'Hidden by an admin' : 'Approved, but the server does not show it to customers'}
+              </li>
+            ))}
+            {notListed > 0 && (
+              <li>
+                {notListed} more {notListed === 1 ? 'is' : 'are'} a spare copy of a shop, or not in the list the server sends to Admin.
+              </li>
+            )}
+          </ul>
+          <button type="button" className="vd-link" onClick={() => onTab('approvals', { type: 'ALL' })}>
+            Open the shops list <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </details>
+      )}
 
       <div className="adm-row adm-row-a">
         {/* Approval queue */}

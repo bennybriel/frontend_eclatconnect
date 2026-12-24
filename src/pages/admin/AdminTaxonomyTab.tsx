@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Check, CheckCircle2, FolderTree, MapPin, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
-import { Category, Location, CategorySuggestion } from '../../types';
+import { Category, Location, CategorySuggestion, Provider } from '../../types';
 import { request } from '../../api/client';
+import { AdminClearCategories } from './AdminClearCategories';
 
 interface AdminTaxonomyTabProps {
   categories: Category[];
   locations: Location[];
+  providers: Provider[];
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
@@ -13,6 +15,7 @@ interface AdminTaxonomyTabProps {
 export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
   categories,
   locations,
+  providers,
   onRefresh,
   onToast,
 }) => {
@@ -150,6 +153,8 @@ export const AdminTaxonomyTab: React.FC<AdminTaxonomyTabProps> = ({
 
   return (
     <div className="adm-stack">
+      <AdminClearCategories categories={categories} providers={providers} onRefresh={onRefresh} onToast={onToast} />
+
       {/* Pending Custom Category Submissions */}
       <section className="vd-card">
         <header className="vd-card-head">
