@@ -29,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { useChat } from '../chat/ChatContext';
 import { MessageSquare } from 'lucide-react';
 import { EclatLogo } from './EclatLogo';
+import { SeasonHat } from './Season';
 import { useIsAmbassador } from '../ambassador/useIsAmbassador';
 import { Crown, Sparkles } from 'lucide-react';
 import { usePoints } from '../points/usePoints';
@@ -191,6 +192,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
               onClick={e => handleLinkClick(e, () => go('Home'))}
             >
               <EclatLogo size={38} />
+              <SeasonHat />
             </a>
           </div>
 

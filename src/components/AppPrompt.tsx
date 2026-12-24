@@ -93,14 +93,21 @@ export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'succ
 
   // Decide which card, a few seconds after the page settles (never on top of the first look)
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    let t = 0;
+    const decide = () => {
+      // Wait while a pop-up is open, so two never stack
+      if (document.querySelector('[aria-modal="true"]')) {
+        t = window.setTimeout(decide, 2000);
+        return;
+      }
       if (user && notificationPermission() === 'default' && !askedRecently()) setShow('alerts');
       else if (!isInstalledApp() && !dismissedInstall()) {
         if (installEvent) setShow('install');
         else if (isIos()) setShow('ios');
         else setShow(null);
       } else setShow(null);
-    }, 6000);
+    };
+    t = window.setTimeout(decide, 6000);
     return () => window.clearTimeout(t);
   }, [user, installEvent]);
 

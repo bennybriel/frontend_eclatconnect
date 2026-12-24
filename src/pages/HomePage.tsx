@@ -39,6 +39,7 @@ import { DirectoryCardsSkeleton } from '../components/SkeletonLoader';
 import { HomeHero, HeroStats, SearchScope, SearchSuggestion } from '../components/HomeHero';
 import { isFillerDescription } from '../utils/profileQuality';
 import { mixAcross, mixByShop, seededRandom, shopCount, shuffle } from '../utils/mixShops';
+import { SeasonBanner } from '../components/Season';
 import './HomePage.css';
 import { canSaveFavourite } from '../utils/favorites';
 import { isMet, soldIfMet } from '../utils/requestState';
@@ -736,6 +737,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="hx">
+      <SeasonBanner />
       <HomeHero
         areas={hubs}
         suggestions={searchSuggestions}

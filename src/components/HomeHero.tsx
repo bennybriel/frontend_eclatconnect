@@ -13,6 +13,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Location } from '../types';
 import { HeroSearch } from './HeroSearch';
 import type { SearchScope, SearchSuggestion } from './HeroSearch';
+import { SeasonHeroDecor } from './Season';
 import './HomeHero.css';
 
 export { SEARCH_SCOPES } from './HeroSearch';
@@ -175,6 +176,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({ areas, suggestions, stats = 
 
   return (
     <section className="hh" aria-labelledby="hh-title">
+      <SeasonHeroDecor />
       <div className="hh-grid">
         {/* The Eclat brand swoosh: sweeps up from the bottom corner, behind the photo */}
         <svg className="hh-swoosh hh-anim" style={delay(200)} viewBox="0 0 800 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">

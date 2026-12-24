@@ -34,12 +34,13 @@ SITE = 'https://eclatconnect.com'
 
 
 def button(label, url_var, tone='lime'):
+    href = url_var if url_var.startswith('https://') else '{{' + url_var + '}}'
     bg, fg = (LIME, CHARCOAL) if tone == 'lime' else (ROYAL, '#FFFFFF')
     return f'''
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;">
   <tr>
     <td align="center" bgcolor="{bg}" style="border-radius:999px;">
-      <a href="{{{{{url_var}}}}}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:{FONT};font-size:16px;font-weight:800;color:{fg};text-decoration:none;border-radius:999px;">{label}</a>
+      <a href="{href}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:{FONT};font-size:16px;font-weight:800;color:{fg};text-decoration:none;border-radius:999px;">{label}</a>
     </td>
   </tr>
 </table>'''
@@ -78,10 +79,11 @@ def steps(items):
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 6px;">{rows}</table>'
 
 
-def layout(subject, preheader, kicker, title, body, tone='royal'):
-    band = {'royal': ROYAL, 'danger': RED, 'good': GREEN}[tone]
-    kicker_bg = {'royal': LIME, 'danger': '#FFFFFF', 'good': LIME}[tone]
-    kicker_fg = {'royal': CHARCOAL, 'danger': RED, 'good': CHARCOAL}[tone]
+def layout(subject, preheader, kicker, title, body, tone='royal', picture=None):
+    band = {'royal': ROYAL, 'danger': RED, 'good': GREEN, 'christmas': '#8E1022'}[tone]
+    kicker_bg = '#FFFFFF' if tone == 'danger' else LIME
+    kicker_fg = RED if tone == 'danger' else CHARCOAL
+    art = f'<img src="{SITE}/season/{picture}" width="110" height="110" alt="" style="display:block;border:0;width:110px;height:110px;margin:0 0 14px;">' if picture else ''
     return f'''<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -117,7 +119,7 @@ def layout(subject, preheader, kicker, title, body, tone='royal'):
         </tr>
         <tr>
           <td class="pad" style="padding:30px 32px 28px;background:{band};">
-            <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:{kicker_bg};font-family:{FONT};font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:{kicker_fg};">{kicker}</span>
+            {art}<span style="display:inline-block;padding:5px 12px;border-radius:999px;background:{kicker_bg};font-family:{FONT};font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:{kicker_fg};">{kicker}</span>
             <h1 class="title" style="margin:14px 0 0;font-family:{FONT};font-size:28px;line-height:1.2;font-weight:900;color:#FFFFFF;">{title}</h1>
           </td>
         </tr>
@@ -281,6 +283,40 @@ EMAILS = [
         + f'<p style="margin:6px 0 16px;font-family:{FONT};font-size:30px;font-weight:900;letter-spacing:8px;color:{ROYAL};">{{{{code}}}}</p>'
         + p('The code expires in {{expires_in_minutes}} minutes. If you did not ask for this, ignore this email; your password stays the same.', 13, INK2),
     },
+    # The same words as src/utils/seasonMessages.ts, with the person's name
+    {
+        'file': 'season-christmas.html',
+        'key': 'SEASON_CHRISTMAS',
+        'subject': 'Merry Christmas from all of us at ECLAT CONNECT',
+        'preheader': 'Thank you for being part of our community. We value you.',
+        'when': 'Once to every active account (customers, vendors and artisans) at Christmas.',
+        'kicker': 'We value you',
+        'title': 'Merry Christmas, {{first_name}}!',
+        'tone': 'christmas',
+        'picture': 'christmas-tree.png',
+        'body': p('From all of us at ECLAT CONNECT, we wish you and your family a joyful Christmas.')
+        + p('Thank you for being part of our community. Every time you buy from a local shop, hire an artisan, answer a customer or share the app with a friend, you help someone around LAUTECH and Ogbomoso to grow. We value you, and we do not take it for granted.')
+        + p('As you celebrate, ECLAT CONNECT is here for you. Find food, fashion, gifts and trusted hands near you, or list what you offer so customers can find you.')
+        + p('Have a peaceful and happy Christmas.')
+        + button('Open ECLAT CONNECT', SITE)
+        + p('With love,<br><strong>The ECLAT CONNECT Team</strong>', margin='14px 0 14px'),
+    },
+    {
+        'file': 'season-new-year.html',
+        'key': 'SEASON_NEW_YEAR',
+        'subject': 'Happy New Year 2027 from ECLAT CONNECT',
+        'preheader': 'Thank you for the trust you gave us in 2026.',
+        'when': 'Once to every active account (customers, vendors and artisans), automatically at 00:00 on 1 January 2027, Nigerian time.',
+        'kicker': 'Welcome to 2027',
+        'title': 'Happy New Year, {{first_name}}!',
+        'picture': 'party-popper.png',
+        'body': p('Happy New Year from all of us at ECLAT CONNECT.')
+        + p('Thank you for the trust you gave us in 2026. You bought, sold, hired and told your friends about us, and that is why our community keeps growing. We value you.')
+        + p('We wish you good health, peace and progress in 2027. May your business find more customers, and may you always find the right person for the job.')
+        + p('Keep using ECLAT CONNECT this year. Whatever you need, or whatever you offer, start here.')
+        + button('Open ECLAT CONNECT', SITE)
+        + p('With love,<br><strong>The ECLAT CONNECT Team</strong>', margin='14px 0 14px'),
+    },
 ]
 
 SAMPLE = {
@@ -310,7 +346,7 @@ def fill(s):
 def main():
     cards = []
     for e in EMAILS:
-        page = layout(e['subject'], e['preheader'], e['kicker'], e['title'], e['body'], e.get('tone', 'royal'))
+        page = layout(e['subject'], e['preheader'], e['kicker'], e['title'], e['body'], e.get('tone', 'royal'), e.get('picture'))
         with open(os.path.join(HERE, e['file']), 'w', encoding='utf-8') as f:
             f.write(page)
         placeholders = sorted(set(re.findall(r'\{\{(\w+)\}\}', page)))

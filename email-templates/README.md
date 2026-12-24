@@ -1,6 +1,7 @@
 # ECLAT CONNECT email templates
 
-Nine transactional emails for sign-up, the provider profile deadline, review and account recovery.
+Nine transactional emails for sign-up, the provider profile deadline, review and account recovery, and two
+greetings for Christmas and New Year.
 They follow the "Vendor onboarding spec" tab of the product report.
 
 Open `preview.html` in a browser to see every email filled with sample values.
@@ -18,6 +19,8 @@ Open `preview.html` in a browser to see every email filled with sample values.
 | `provider-approved.html` | `PROVIDER_APPROVED` | An admin approves the profile |
 | `account-reactivated.html` | `PROVIDER_REACTIVATED` | Support reactivates a suspended account after payment |
 | `password-reset.html` | `AUTH_PASSWORD_RESET` | `POST /auth/recover` (6-digit code, same as the current flow) |
+| `season-christmas.html` | `SEASON_CHRISTMAS` | Once to every active account at Christmas |
+| `season-new-year.html` | `SEASON_NEW_YEAR` | Once to every active account, automatically at 00:00 on 1 January 2027 (Nigerian time) |
 
 ## Placeholders
 

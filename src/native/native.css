@@ -83,6 +83,12 @@ html .vd-side {
 html .mobile-drawer-header {
   padding-top: calc(16px + env(safe-area-inset-top, 0px));
 }
+html .nv-drawer-head {
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+html .adm-pd-viewer .adm-dialog-close {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+}
 
 /* --- Pull to refresh (installed app) --- */
 .ptr {
