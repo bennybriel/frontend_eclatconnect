@@ -1,3 +1,4 @@
+import { InstallBanner } from '../components/AppPrompt';
 import { roleNamesOf } from '../utils/userRoles';
 import { numberInTextProblem } from '../chat/offPlatform';
 import { CommunityCard } from '../components/CommunityCard';
@@ -1010,6 +1011,7 @@ export const VendorWorkspacePage: React.FC<VendorWorkspacePageProps> = ({
           {/* ======================================================== */}
           {/* OVERVIEW                                                 */}
           {/* ======================================================== */}
+          {activeTab === 'dashboard' && <InstallBanner />}
           {activeTab === 'dashboard' && isApproved && <CommunityCard kind={communityKind(primaryProvider)} />}
           {activeTab === 'dashboard' && isApproved && primaryProvider && <ShareCardPromo provider={primaryProvider} onToast={onToast} />}
           {activeTab === 'dashboard' && primaryProvider && (

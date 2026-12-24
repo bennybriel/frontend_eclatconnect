@@ -6,6 +6,15 @@ import { useAuth } from '../context/AuthContext';
 import { handleLinkClick, isNewSale, itemHref } from '../routing';
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  CakeSlice,
+  ChefHat,
+  SprayCan,
+  Gem,
+  Gift,
+  Brush,
+  Baby,
+  Snowflake,
+  Laptop,
   ArrowRight,
   BadgeCheck,
   BookOpen,
@@ -181,9 +190,28 @@ const SAFETY_TIPS = [
   'Report any listing or person that seems suspicious.',
 ];
 
+/** A category open to every kind of seller: "See all" goes to the page where most of its cards are */
+const mostCommonPage = (items: any[]): string => {
+  const n: Record<string, number> = {};
+  items.forEach(it => {
+    const page = it.request_type ? '' : it.type === 'PROFESSIONAL' ? 'Artisans' : it.type === 'BUSINESS' ? 'Businesses' : it.kind === 'SERVICE' ? 'Services' : 'Products';
+    if (page) n[page] = (n[page] || 0) + 1;
+  });
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Products';
+};
+
 /** Lucide icon for a category name, so sections never rely on emoji. */
 const categoryIconFor = (categoryName: string): LucideIcon => {
   const name = (categoryName || '').toLowerCase();
+  if (name.includes('cake') || name.includes('pastr')) return CakeSlice;
+  if (name.includes('cater')) return ChefHat;
+  if (name.includes('perfume') || name.includes('fragran')) return SprayCan;
+  if (name.includes('jewel') || name.includes('bead')) return Gem;
+  if (name.includes('gift')) return Gift;
+  if (name.includes('nail') || name.includes('makeup')) return Brush;
+  if (name.includes('baby')) return Baby;
+  if (name.includes('refriger')) return Snowflake;
+  if (name.includes('web &')) return Laptop;
   if (name.includes('electrical') || name.includes('solar')) return Zap;
   if (name.includes('electr') || name.includes('gadget') || name.includes('phone') || name.includes('laptop')) return Smartphone;
   if (name.includes('food') || name.includes('grocer') || name.includes('snack')) return UtensilsCrossed;
@@ -508,7 +536,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     onNavigate(scope === 'ALL' ? bestScopeFor(q) : scope);
   };
 
-  const handleViewMoreCategory = (cat: { id?: string; name: string; target_type?: string }) => {
+  const handleViewMoreCategory = (cat: { id?: string; name: string; target_type?: string; items?: any[] }) => {
     if (cat.id && !cat.id.startsWith('custom-')) {
       onSelectCategory(cat.id);
       onSearch?.('', cat.id, undefined);
@@ -527,6 +555,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         ? 'Pre-owned'
         : cat.name === 'Customer Requests'
         ? 'Requests'
+        : cat.target_type === 'ALL' && cat.items?.length
+        ? mostCommonPage(cat.items)
         : 'Products';
 
     onNavigate(pageTarget);

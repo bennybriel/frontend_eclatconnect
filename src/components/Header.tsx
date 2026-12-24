@@ -1,7 +1,10 @@
+import { openInstallCard } from './AppPrompt';
+import { isInstalledApp } from '../utils/notify';
 import React, { useEffect, useRef, useState } from 'react';
 import { handleLinkClick, pathFor } from '../routing';
 import {
   Bell,
+  Download,
   FileText,
   ChevronDown,
   Hammer,
@@ -318,6 +321,19 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                         <Crown size={18} aria-hidden="true" /> Ambassador dashboard
                       </button>
                     )}
+                    {!isInstalledApp() && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="nv-menu-item"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          openInstallCard();
+                        }}
+                      >
+                        <Download size={18} aria-hidden="true" /> Install the app
+                      </button>
+                    )}
                     <div className="nv-menu-divider" role="separator" />
                     <button type="button" role="menuitem" className="nv-menu-item nv-menu-danger" onClick={handleSignOut}>
                       <LogOut size={18} aria-hidden="true" /> Sign out
@@ -428,6 +444,19 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate, onSearc
                   enterKeyHint="search"
                 />
               </form>
+
+              {!isInstalledApp() && (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn-ghost nv-drawer-dash"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openInstallCard();
+                  }}
+                >
+                  <Download size={18} aria-hidden="true" /> Install the app
+                </button>
+              )}
 
               <p className="nv-drawer-label">Browse</p>
               <ul className="nv-drawer-list">

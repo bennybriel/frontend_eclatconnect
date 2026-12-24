@@ -612,7 +612,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               )}
 
               {tab === 'roles' && <AdminRolesPermissionsTab roles={roles} permissions={permissions} onRefresh={onRefresh} onToast={onToast} />}
-              {tab === 'taxonomy' && <AdminTaxonomyTab categories={categories} locations={locations} onRefresh={onRefresh} onToast={onToast} />}
+              {tab === 'taxonomy' && <AdminTaxonomyTab categories={categories} locations={locations} providers={shops} onRefresh={onRefresh} onToast={onToast} />}
               {tab === 'notifications' && (
                 <AdminNotificationTemplatesTab
                   onOpenBroadcasts={() => goTab('broadcasts')}

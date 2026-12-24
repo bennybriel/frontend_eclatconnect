@@ -160,3 +160,79 @@
     animation: none;
   }
 }
+
+/* The install offer at the top of a dashboard */
+.apr-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #4c016a;
+  color: #fff;
+}
+.apr-banner img {
+  flex: none;
+  border-radius: 12px;
+}
+.apr-banner div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.apr-banner strong {
+  font-size: 15px;
+}
+.apr-banner div span {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.apr-banner button.apr-banner-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #baf80f;
+  color: #1e1d1b;
+  font-weight: 800;
+  cursor: pointer;
+}
+.apr-banner button.apr-banner-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .apr-banner {
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .apr-banner div {
+    flex-basis: calc(100% - 110px);
+    padding-right: 32px;
+  }
+  .apr-banner button.apr-banner-go {
+    width: 100%;
+    justify-content: center;
+  }
+  .apr-banner button.apr-banner-x {
+    position: absolute;
+    top: 4px;
+    right: 12px;
+  }
+}

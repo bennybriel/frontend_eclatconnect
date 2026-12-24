@@ -17,8 +17,8 @@ import '../styles/appPrompt.css';
    1. Signed in, alerts not decided yet: "Get message alerts" (turns on phone notifications).
    2. Otherwise, the app not installed yet: "Install the ECLAT CONNECT app" (Android and desktop
       use the browser's install; iPhone shows the two taps: Share, then Add to Home Screen).
-   "Not now" hides it for a week. openInstallCard() (the "Install the app" buttons on Account and
-   in the footer) brings the install card back any time. */
+   "Not now" hides the install card for 3 days. openInstallCard() (the "Install" buttons on the dashboard, in
+   the menus, on Account and in the footer) brings the install card back any time. */
 
 const OPEN_EVENT = 'eclat:install-app';
 export const openInstallCard = () => window.dispatchEvent(new Event(OPEN_EVENT));
@@ -26,7 +26,7 @@ export const openInstallCard = () => window.dispatchEvent(new Event(OPEN_EVENT))
 const INSTALL_KEY = 'eclat_install_dismissed';
 const dismissedInstall = () => {
   try {
-    return Date.now() - Number(localStorage.getItem(INSTALL_KEY) || 0) < 7 * 86400000;
+    return Date.now() - Number(localStorage.getItem(INSTALL_KEY) || 0) < 3 * 86400000;
   } catch {
     return false;
   }
@@ -36,6 +36,54 @@ interface InstallEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
+
+const HAVE_KEY = 'eclat_install_have';
+
+/** The install offer at the top of a dashboard, until the app is on this device. The cross is for
+    people who already have it: a browser cannot tell a page that its app is installed. */
+export const InstallBanner: React.FC = () => {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return isInstalledApp() || Date.now() - Number(localStorage.getItem(HAVE_KEY) || 0) < 30 * 86400000;
+    } catch {
+      return isInstalledApp();
+    }
+  });
+  useEffect(() => {
+    const done = () => setHidden(true);
+    window.addEventListener('appinstalled', done);
+    return () => window.removeEventListener('appinstalled', done);
+  }, []);
+  if (hidden) return null;
+  return (
+    <section className="apr-banner" aria-label="Install the app">
+      <img src="/icon-192.png" alt="" width={44} height={44} />
+      <div>
+        <strong>Install the ECLAT CONNECT app</strong>
+        <span>Open it from your home screen and never miss a customer.</span>
+      </div>
+      <button type="button" className="apr-banner-go" onClick={openInstallCard}>
+        <Download size={16} aria-hidden="true" /> Install
+      </button>
+      <button
+        type="button"
+        className="apr-banner-x"
+        aria-label="I already have the app"
+        title="I already have the app"
+        onClick={() => {
+          try {
+            localStorage.setItem(HAVE_KEY, String(Date.now()));
+          } catch {
+            // private browsing
+          }
+          setHidden(true);
+        }}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+    </section>
+  );
+};
 
 export const AppPrompt: React.FC<{ onToast?: (msg: string, type?: 'info' | 'success' | 'error') => void }> = ({ onToast }) => {
   const { user } = useAuth();
